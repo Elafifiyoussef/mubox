@@ -883,14 +883,14 @@ const ItemList = ({
     items,
     view,
 }: {
-    empty: string;
+    empty?: string;
     items: Item[];
     view: 'grid' | 'list';
 }) => {
     const { i18n } = useTranslation();
     const { isAdmin } = useMuboxAccess();
 
-    if (items.length === 0) return <p className={styles.empty}>{empty}</p>;
+    if (items.length === 0) return empty ? <p className={styles.empty}>{empty}</p> : null;
     if (view === 'grid') {
         return (
             <ul className={styles.cardGrid}>
@@ -1070,10 +1070,9 @@ export const ActivityPanel = ({
             />
             <FoundActionsContext.Provider value={foundActions}>
                 <ItemList
+                    // nothing at all yet: the area stays empty until the first card
                     empty={
-                        all.length === 0
-                            ? t('mubox.downloader.activity.idle')
-                            : t('mubox.downloader.toolbar.nothingShown')
+                        all.length === 0 ? undefined : t('mubox.downloader.toolbar.nothingShown')
                     }
                     items={shown}
                     view={view.view}

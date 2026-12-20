@@ -165,7 +165,6 @@ export const muboxEn = {
                 youtubeMusic: 'Best result',
             },
             failed: 'Failed',
-            idle: 'Nothing in progress',
             inProgress: 'In progress',
             needsCheck: 'Needs check',
             networkError: "Couldn't reach YouTube. Check the internet connection, then retry",
