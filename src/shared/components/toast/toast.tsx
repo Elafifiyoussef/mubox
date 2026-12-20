@@ -14,8 +14,11 @@ import styles from './toast.module.css';
 import { Button } from '/@/shared/components/button/button';
 
 interface NotificationProps extends Omit<NotificationData, 'message'> {
-    /** a small button on the right, lined up with the close button (e.g. Undo); it closes the toast */
-    action?: { label: string; onClick: () => void };
+    /**
+     * a small button on the right, lined up with the close button (e.g. Undo); it closes the toast.
+     * `below` puts it under the message instead, for long messages that would be squeezed.
+     */
+    action?: { below?: boolean; label: string; onClick: () => void };
     message?: string;
     onClose?: () => void;
     type?: 'error' | 'info' | 'success' | 'warning';
@@ -36,7 +39,10 @@ const showToast = ({ action, message, onClose, type, ...props }: NotificationPro
     return notifications.show({
         ...props,
         classNames: {
-            body: clsx(styles.body, { [styles.bodyWithAction]: action }),
+            body: clsx(styles.body, {
+                [styles.bodyActionBelow]: action?.below,
+                [styles.bodyWithAction]: action,
+            }),
             closeButton: styles.closeButton,
             description: clsx(styles.description, { [styles.descriptionWithAction]: action }),
             loader: styles.loader,
@@ -53,7 +59,7 @@ const showToast = ({ action, message, onClose, type, ...props }: NotificationPro
             <>
                 <span className={styles.message}>{message}</span>
                 <Button
-                    className={styles.action}
+                    className={clsx(styles.action, { [styles.actionBelow]: action.below })}
                     onClick={() => {
                         action.onClick();
                         if (id) hideNotification(id);
