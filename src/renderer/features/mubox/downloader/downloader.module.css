@@ -182,6 +182,11 @@
     &[data-picked] {
         background-color: var(--theme-colors-surface);
     }
+
+    /* a song that can be picked is picked by clicking anywhere on its card */
+    &[data-pickable] {
+        cursor: pointer;
+    }
 }
 
 /* A cover with no picture: the plain tile with the bigger music icon */

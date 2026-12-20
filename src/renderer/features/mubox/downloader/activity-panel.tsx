@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { createContext, memo, ReactNode, useContext, useMemo, useState } from 'react';
+import { createContext, memo, MouseEvent, ReactNode, useContext, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -767,13 +767,28 @@ const CardTitle = ({ item }: { item: Item }) => {
  */
 const ActivityCard = memo(({ item }: { item: Item }) => {
     const { busy, chip, menu } = useItemActions(item);
+    const setChecked = useDownloaderStore((state) => state.setChecked);
     const meta = [item.artist, formatDuration(item.duration)].filter(Boolean).join(' · ');
     const picked = Boolean(item.found?.picked);
+    const { found } = item;
+    const pickable = Boolean(found && !found.owned);
+
+    // a click anywhere on the card picks the song, a second one unpicks it; the checkbox, the ⋮ menu (and what
+    // it opens), Retry or Choose and the title's link keep their own clicks
+    const onClick = (event: MouseEvent<HTMLLIElement>) => {
+        if (!found || found.owned) return;
+        const target = event.target as HTMLElement;
+        if (!event.currentTarget.contains(target)) return;
+        if (target.closest('a, button, input, label, [role="menu"], [role="menuitem"]')) return;
+        setChecked((current) => pickFound(current, found, !found.picked));
+    };
 
     return (
         <li
             className={`${cardStyles.container} ${styles.card} ${picked ? cardStyles.selected : ''}`}
+            data-pickable={pickable || undefined}
             data-picked={picked || undefined}
+            onClick={pickable ? onClick : undefined}
         >
             <div className={cardStyles.imageContainer}>
                 <CardCover item={item} />
