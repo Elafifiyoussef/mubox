@@ -23,8 +23,15 @@ Display, in grid and in list:
 ## Setup
 
 1. Pull `feat/spotify-import-clean` in the player (`C:\Users\Phos10\Projects\feishin-mubox`) and the backend (`C:\Users\Phos10\Projects\mubox`). `pnpm dev` in the player runs the backend from `..\mubox\app`.
-2. Optional, to start clean: quit the app, then move away (do not delete) the app data folder's `data\mubox.db` (`%APPDATA%\mubox\data\mubox.db`) and empty the music folder, or point the app at a new, empty music folder.
-3. Keep the backend log open: the local app's Open logs button opens the logs folder; the file is `backend.log`.
+2. `pnpm dev` keeps its data in `%APPDATA%\mubox-dev`. The installed app uses `%APPDATA%\mubox`, so don't check a dev round against that one.
+3. Optional, to start clean without touching your library: quit the app, then start it on a throwaway profile:
+
+   ```powershell
+   pnpm exec electron-vite dev -- --user-data-dir="$env:TEMP\mubox-test"
+   ```
+
+   Its data is in `%TEMP%\mubox-test-dev`. On the setup screen, click Change... and choose a new, empty music folder before Start: the screen proposes your real one.
+4. Keep the backend log open: the local app's Open logs button opens the logs folder; the file is `backend.log`.
 
 ## Links to try
 
@@ -42,8 +49,9 @@ Use a variety, each once, then each a second time:
 After each round, from the backend folder (`C:\Users\Phos10\Projects\mubox\app`), with the app's database:
 
 ```powershell
-python report.py --db "$env:APPDATA\mubox\data\mubox.db"
-python report.py --db "$env:APPDATA\mubox\data\mubox.db" --json > report.json
+$db = "$env:APPDATA\mubox-dev\data\mubox.db"   # throwaway profile: "$env:TEMP\mubox-test-dev\data\mubox.db"
+python report.py --db $db
+python report.py --db $db --json > report.json
 ```
 
 It changes nothing. It lists every Spotify song with its state, the video it went to, whether that download ran or was skipped, and why (for example `YouTube Topic upload, same title, artist and length` or `Already in library: Same title and artist, length 4:16 (Spotify 4:15)`), the Spotify songs remembered, and the possible duplicates: library songs with the same title and artist under two videos. **Exit code 1 means a duplicate was found**, so a test round passes when it exits 0.
