@@ -226,8 +226,9 @@ export function estimateSecondsPerTrack(jobs: JobLike[]): null | number {
  * there is nothing to clear.
  */
 export function recentClearMark(jobs: JobLike[]): number {
+    // Recently downloaded lists the songs already in the library (skipped) with the downloaded ones
     return jobs
-        .filter((job) => job.state === 'done' || isCopyJob(job))
+        .filter((job) => job.state === 'done' || job.state === 'skipped')
         .reduce((mark, job) => Math.max(mark, job.updated), 0);
 }
 

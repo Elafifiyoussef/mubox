@@ -275,10 +275,13 @@ export const useChooseSong = () => {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: ({ id, url, videoId }: { id: number; url?: string; videoId?: string }) =>
-            muboxFetch<{ ok: boolean }>(`/finds/${id}/choose`, {
-                body: url ? { url } : { video_id: videoId },
-                method: 'POST',
-            }),
+            muboxFetch<{ job?: { job_id: null | number; state: string }; ok: boolean }>(
+                `/finds/${id}/choose`,
+                {
+                    body: url ? { url } : { video_id: videoId },
+                    method: 'POST',
+                },
+            ),
         onSettled: () => {
             queryClient.invalidateQueries({ queryKey: muboxKeys.finds() });
             queryClient.invalidateQueries({ queryKey: muboxKeys.jobs() });

@@ -91,12 +91,15 @@ interface JobLike {
     video_title?: null | string;
 }
 
+// a skipped download is a song already in the library (or added to another album as a copy): it is listed with
+// the downloaded songs, with its own mark, rather than left out without a word
 const JOB_STATUS: Record<string, ItemStatus | undefined> = {
     canceled: 'failed',
     done: 'done',
     failed: 'failed',
     queued: 'progress',
     running: 'progress',
+    skipped: 'done',
 };
 
 const FIND_STATUS: Record<string, ItemStatus | undefined> = {
@@ -134,11 +137,8 @@ const NETWORK = [
 
 export const MAX_ERROR = 200;
 
-/** A skipped download is listed only when it added the song as a copy to another album. */
-const isCopy = (job: JobLike) => job.state === 'skipped' && (job.error ?? '').includes('as a copy');
-
 const fromJob = <J extends JobLike, F>(job: J): ActivityItem<J, F> | null => {
-    const status = isCopy(job) ? 'done' : JOB_STATUS[job.state];
+    const status = JOB_STATUS[job.state];
     if (!status) return null;
     return {
         artist: job.uploader ?? null,

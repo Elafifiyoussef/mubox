@@ -14,6 +14,7 @@ import {
     useJobAction,
     useJobsBulkAction,
     useQueuePause,
+    useWrongSong,
 } from '/@/renderer/features/mubox/api/mubox-api';
 import { Find, FindState, Job, JobState } from '/@/renderer/features/mubox/api/types';
 import { MuboxCover, YoutubeCover } from '/@/renderer/features/mubox/components/mubox-cover';
@@ -428,10 +429,14 @@ const formatRelative = (updatedSeconds: number, locale: string) => {
 const RecentRow = memo(
     ({ canDelete, job, locale }: { canDelete: boolean; job: Job; locale: string }) => {
         const { t } = useTranslation();
+        const notThisSong = useNotThisSong();
+        // a copy says where it went; a song already in the library says so, without its file's path
         const copyNote =
-            job.state === 'skipped'
-                ? (job.error ?? '').replace('Already in library · a', 'A')
-                : null;
+            job.state !== 'skipped'
+                ? null
+                : (job.error ?? '').startsWith('Already in library:')
+                  ? t('mubox.downloader.activity.alreadyInLibrary')
+                  : (job.error ?? '').replace('Already in library · a', 'A');
 
         return (
             <li className={styles.row}>
@@ -453,10 +458,45 @@ const RecentRow = memo(
                         </Button>
                     </div>
                 )}
+                {job.state === 'skipped' && Boolean(job.find_id) && (
+                    <div className={styles.actions}>
+                        <Button
+                            loading={notThisSong.isPending}
+                            onClick={() => notThisSong.run(job.id, jobTitle(job))}
+                            size="compact-sm"
+                            variant="default"
+                        >
+                            {t('mubox.downloader.activity.actions.notThisSong')}
+                        </Button>
+                    </div>
+                )}
             </li>
         );
     },
 );
+
+/**
+ * A Spotify song that was matched to a song already in the library, and is not that song: nothing is deleted,
+ * the Spotify song waits under Needs check (or is searched again) for the right one.
+ */
+const useNotThisSong = () => {
+    const { t } = useTranslation();
+    const wrongSong = useWrongSong();
+    const run = (jobId: number, title: string) =>
+        wrongSong.mutate(jobId, {
+            onError: (error) => toast.error({ message: getMuboxErrorMessage(error) }),
+            onSuccess: (result) =>
+                toast.success({
+                    message: t(
+                        result.state === 'needs_check'
+                            ? 'mubox.downloader.activity.notThisSong.choose'
+                            : 'mubox.downloader.activity.notThisSong.searching',
+                        { title },
+                    ),
+                }),
+        });
+    return { isPending: wrongSong.isPending, run };
+};
 
 /** What a found song's ⋮ menu can ask the page for, by the index of its search result. */
 export interface FoundActions {
@@ -478,6 +518,7 @@ const useItemActions = (item: Item) => {
     const findAction = useFindAction();
     const { open } = useOpenInLibrary();
     const setChecked = useDownloaderStore((state) => state.setChecked);
+    const notThisSong = useNotThisSong();
     const foundActions = useContext(FoundActionsContext);
     const { find, found, job } = item;
     const onError = (error: Error) => toast.error({ message: getMuboxErrorMessage(error) });
@@ -569,6 +610,14 @@ const useItemActions = (item: Item) => {
                 key: 'wrong',
                 label: t('mubox.downloader.activity.actions.wrongSong'),
                 onClick: () => openWrongSongDialog(job.id, item.title),
+            });
+        }
+        if (job.state === 'skipped' && job.find_id) {
+            menu.push({
+                icon: 'warn',
+                key: 'not-this',
+                label: t('mubox.downloader.activity.actions.notThisSong'),
+                onClick: () => notThisSong.run(job.id, item.title),
             });
         }
     }
@@ -800,8 +849,9 @@ const ActivityCard = memo(({ item }: { item: Item }) => {
                         </span>
                     ) : item.found ? (
                         <FoundPick item={item} />
-                    ) : item.status === 'done' ? (
-                        // a downloaded song (Recently downloaded) needs no mark; the empty corner keeps ⋮ on the right
+                    ) : item.job?.state === 'done' ? (
+                        // a downloaded song (Recently downloaded) needs no mark; the empty corner keeps ⋮ on the right.
+                        // One already in the library (skipped) keeps its mark: nothing was downloaded for it
                         <span />
                     ) : (
                         <ItemMark item={item} />

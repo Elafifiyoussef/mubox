@@ -150,8 +150,10 @@ export const muboxEn = {
                 retryAll: 'Retry all',
                 showDetails: 'Show details',
                 undo: 'Undo',
+                notThisSong: 'Not this song',
                 wrongSong: 'Wrong song',
             },
+            alreadyInLibrary: 'Already in your library, not downloaded again',
             cancelAllBody:
                 'The {{count}} songs still waiting are canceled. You can retry them from the Failed filter.',
             cancelAllTitle: 'Cancel all waiting songs?',
@@ -181,6 +183,10 @@ export const muboxEn = {
             },
             notInLibrary:
                 '“{{title}}” isn’t in your library yet. Navidrome may still be adding it, so try again in a moment.',
+            notThisSong: {
+                choose: 'Choose the right song for “{{title}}” under Needs check.',
+                searching: 'Looking for “{{title}}” on YouTube again.',
+            },
             openInLibrary: 'Open “{{title}}” in your library',
             recent: 'Recently downloaded',
             recentCleared: 'Your songs are still in your library. New downloads show up here.',
@@ -193,7 +199,7 @@ export const muboxEn = {
                 needs_check: 'needs a check',
                 queued: 'waiting',
                 running: 'downloading',
-                skipped: 'skipped',
+                skipped: 'already in your library',
             },
             summary: {
                 failed: '{{count}} failed',
@@ -239,11 +245,14 @@ export const muboxEn = {
             removeLink: 'Remove this link',
         },
         choose: {
+            alreadyInLibrary: '“{{title}}” is already in your library. Nothing was downloaded.',
             body: 'The Spotify song is “{{title}}” by {{artists}}. Download one of these, or paste a link.',
             bodyNoArtists:
                 'The Spotify song is “{{title}}”. Download one of these, or paste a link.',
             download: 'Download',
             downloading: 'Downloading “{{title}}”',
+            inLibrary: 'In your library',
+            keep: 'This one',
             link: 'Or paste a YouTube or YouTube Music link',
             noResults:
                 'YouTube had no other results. Search on YouTube and paste a link to the right song.',
@@ -252,7 +261,9 @@ export const muboxEn = {
             skip: 'Skip this song',
             skipHint: 'Moves it to Failed. Nothing is downloaded.',
             title: 'Choose the right song',
+            topic: 'Official audio',
             useLink: 'Use link',
+            youtubeMusicSong: 'YouTube Music song',
         },
         eta: {
             hours: 'about {{hours}} h {{minutes}} min',

@@ -69,7 +69,7 @@ test('activityItems: what is open, downloads and Spotify songs alike; done songs
     assert.equal(first.videoId, 'video000002');
 });
 
-test('recentItems: downloaded songs and copies after the Clear all mark', () => {
+test('recentItems: downloaded songs, copies and songs already in the library after the Clear all mark', () => {
     const jobs = [
         job(1, 'done'),
         job(2, 'skipped', { error: 'Already in library · added as a copy to X' }),
@@ -78,11 +78,11 @@ test('recentItems: downloaded songs and copies after the Clear all mark', () => 
     ];
     assert.deepEqual(
         recentItems(jobs).map((item: { key: string }) => item.key),
-        ['job-1', 'job-2'],
+        ['job-1', 'job-2', 'job-3'],
     );
     assert.deepEqual(
         recentItems(jobs, 1).map((item: { key: string }) => item.key),
-        ['job-2'],
+        ['job-2', 'job-3'],
     );
 });
 

@@ -220,7 +220,7 @@ test('buildSelection: an album link also sends its owned songs, any other list d
     );
 });
 
-test('recentClearMark: newest finish among done and copy jobs only, 0 when none', () => {
+test('recentClearMark: newest finish among done and skipped jobs only, 0 when none', () => {
     const copy = { ...job(4, 'skipped', 90), error: 'added as a copy in Album' };
     const jobs = [
         job(1, 'done', 50),
@@ -230,7 +230,8 @@ test('recentClearMark: newest finish among done and copy jobs only, 0 when none'
         job(5, 'done', 70),
     ];
     assert.equal(recentClearMark(jobs), 90);
-    assert.equal(recentClearMark([job(1, 'queued', 10), job(2, 'skipped', 20)]), 0);
+    assert.equal(recentClearMark([job(1, 'queued', 10), job(2, 'skipped', 20)]), 20);
+    assert.equal(recentClearMark([job(1, 'queued', 10), job(3, 'failed', 30)]), 0);
     assert.equal(recentClearMark([]), 0);
 });
 

@@ -41,7 +41,17 @@ const CandidateRow = ({
     const who = candidate.artists?.length
         ? candidate.artists.join(', ')
         : candidate.channel?.replace(/ - Topic$/, '');
-    const meta = [who, formatDuration(candidate.duration)].filter(Boolean).join(' · ');
+    // what kind of upload it is: the label's own audio is the one to take, the same every time
+    const kind = candidate.in_library
+        ? t('mubox.downloader.choose.inLibrary')
+        : candidate.topic
+          ? t(
+                candidate.source === 'YouTube Music'
+                    ? 'mubox.downloader.choose.youtubeMusicSong'
+                    : 'mubox.downloader.choose.topic',
+            )
+          : null;
+    const meta = [who, formatDuration(candidate.duration), kind].filter(Boolean).join(' · ');
 
     return (
         <li className={styles.row}>
@@ -63,7 +73,11 @@ const CandidateRow = ({
             </div>
             <div className={styles.actions}>
                 <Button loading={busy} onClick={onDownload} size="compact-sm" variant="default">
-                    {t('mubox.downloader.choose.download')}
+                    {t(
+                        candidate.in_library
+                            ? 'mubox.downloader.choose.keep'
+                            : 'mubox.downloader.choose.download',
+                    )}
                 </Button>
             </div>
         </li>
@@ -94,9 +108,15 @@ const ChooseSongBody = ({ find, modalId }: { find: Find; modalId: string }) => {
                         toast.error({ message: getMuboxErrorMessage(err) });
                     }
                 },
-                onSuccess: () => {
+                onSuccess: (result) => {
                     toast.success({
-                        message: t('mubox.downloader.choose.downloading', { title: find.title }),
+                        // a song already in the library is not downloaded again
+                        message: t(
+                            result.job?.state === 'skipped'
+                                ? 'mubox.downloader.choose.alreadyInLibrary'
+                                : 'mubox.downloader.choose.downloading',
+                            { title: find.title },
+                        ),
                     });
                     closeModal(modalId);
                 },

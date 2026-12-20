@@ -44,6 +44,7 @@ export interface CheckEntry {
     artists?: string[];
     duration?: null | number;
     id: null | string;
+    /** a Spotify song: surely in the library already (the same song, or matched to it before), so not downloaded */
     in_library?: boolean;
     position: number;
     /** Why the entry can not be downloaded (private, deleted, ...). */
@@ -146,7 +147,13 @@ export interface FindCandidate {
     channel?: null | string;
     duration?: null | number;
     id: string;
+    /** its file is in the library already: choosing it downloads nothing */
+    in_library?: boolean;
+    /** where it was found: a library song that may be this one, or a search */
+    source?: 'library' | 'YouTube Music' | 'YouTube' | null;
     title?: null | string;
+    /** a Topic upload or a YouTube Music song: the label's own audio, offered first */
+    topic?: boolean;
     /** why it may not be the song (empty when it looks right) */
     why?: null | string;
 }
