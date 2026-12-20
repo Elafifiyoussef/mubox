@@ -86,10 +86,20 @@ test("activityItems: the batch's finished songs stay until Clear finished", () =
 });
 
 test('keepSame: an item that did not change keeps its object', () => {
+    interface Spot {
+        item: number;
+        picked: boolean;
+    }
+    interface Row {
+        found: null | Spot;
+        job: object;
+        key: string;
+        title: string;
+    }
     const shared = { id: 1 };
-    const a = { found: { item: 0, picked: false }, job: shared, key: 'a', title: 'A' };
-    const b = { found: null, job: shared, key: 'b', title: 'B' };
-    const previous = new Map([
+    const a: Row = { found: { item: 0, picked: false }, job: shared, key: 'a', title: 'A' };
+    const b: Row = { found: null, job: shared, key: 'b', title: 'B' };
+    const previous = new Map<string, Row>([
         ['a', a],
         ['b', b],
     ]);
