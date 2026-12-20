@@ -64,3 +64,15 @@
     /* Mantine buttons hide their overflow, so without this the column could squeeze the label */
     min-width: max-content;
 }
+
+/* Long messages: the message gets the full width and the button sits below it, on the right */
+.body-action-below {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--theme-spacing-sm);
+}
+
+.action-below {
+    grid-row: auto;
+    grid-column: 1;
+    justify-self: end;
+}
