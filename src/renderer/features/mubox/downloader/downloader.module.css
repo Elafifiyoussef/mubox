@@ -277,8 +277,10 @@
     border-radius: 50%;
 }
 
-/* The activity is the whole page under the box; it scrolls inside its own box when there is room for that */
-/* its own stacking layer, so the marks and menus on its cards (z-index 6) stay under Recently downloaded */
+/*
+ * The activity is the whole page under the box; it scrolls inside its own box when there is room for that. It is
+ * its own stacking layer, so the marks and menus on its cards (z-index 6) stay under Recently downloaded.
+ */
 .layout {
     display: grid;
     flex: 1 1 auto;
