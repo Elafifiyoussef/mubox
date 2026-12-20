@@ -34,7 +34,7 @@ import {
     TrashRestoreResult,
 } from '/@/renderer/features/mubox/api/types';
 import { BatchAction } from '/@/renderer/features/mubox/lib/batch';
-import { FindSelectionItem } from '/@/renderer/features/mubox/lib/queue';
+import { FindSelectionItem, lookupsMovedOn } from '/@/renderer/features/mubox/lib/queue';
 
 /** Query keys for mubox data. Prefixed so they never collide with Feishin's server-scoped keys. */
 export const muboxKeys = {
@@ -166,11 +166,23 @@ export const muboxQueries = {
 
     /**
      * GET /finds: Spotify songs being found on YouTube Music (ADR-0014). Polls every 3 s while any is
-     * waiting, like the jobs, and while the queue is paused.
+     * waiting, like the jobs, and while the queue is paused. Songs found since the last read are downloads now, so
+     * /jobs is read again before this answer shows: the two lists never both miss a song. If that read fails this
+     * one fails too, and the next poll tries both again.
      */
     finds: () =>
         queryOptions({
-            queryFn: ({ signal }) => muboxFetch<FindsResponse>('/finds', { signal }),
+            queryFn: async ({ client, signal }) => {
+                const finds = await muboxFetch<FindsResponse>('/finds', { signal });
+                const before = client.getQueryData<FindsResponse>(muboxKeys.finds());
+                if (lookupsMovedOn(before?.counts, finds.counts)) {
+                    await client.refetchQueries(
+                        { queryKey: muboxKeys.jobs() },
+                        { throwOnError: true },
+                    );
+                }
+                return finds;
+            },
             queryKey: muboxKeys.finds(),
             refetchInterval: (query) => {
                 const counts = query.state.data?.counts;
@@ -182,7 +194,7 @@ export const muboxQueries = {
 
     /**
      * GET /jobs. Polls every 3 s while anything is waiting or running or the queue is paused, and stops
-     * when the queue is idle (a download or retry refetches it).
+     * when the queue is idle (a download or retry refetches it, and so does a lookup that found its song).
      */
     jobs: () =>
         queryOptions({
@@ -218,10 +230,12 @@ export const useAddFinds = () => {
     return useMutation({
         mutationFn: (items: FindSelectionItem[]) =>
             muboxFetch<FindsAddResponse>('/finds', { body: { items }, method: 'POST' }),
-        onSettled: () => {
-            queryClient.invalidateQueries({ queryKey: muboxKeys.finds() });
-            queryClient.invalidateQueries({ queryKey: muboxKeys.jobs() });
-        },
+        // returned, so the Download that asked is not over (and the page not cleared) before the lists show it
+        onSettled: () =>
+            Promise.all([
+                queryClient.invalidateQueries({ queryKey: muboxKeys.finds() }),
+                queryClient.invalidateQueries({ queryKey: muboxKeys.jobs() }),
+            ]),
     });
 };
 

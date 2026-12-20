@@ -71,6 +71,8 @@ interface FindLike {
     created: number;
     duration: null | number;
     id: number;
+    /** the download, once found */
+    job_id?: null | number;
     source_title: null | string;
     state: string;
     title: string;
@@ -137,13 +139,14 @@ const NETWORK = [
 
 export const MAX_ERROR = 200;
 
-const fromJob = <J extends JobLike, F>(job: J): ActivityItem<J, F> | null => {
+/** `from`: the Spotify song the download was found for, which knows its artists and length from the start. */
+const fromJob = <J extends JobLike, F>(job: J, from?: FindLike): ActivityItem<J, F> | null => {
     const status = JOB_STATUS[job.state];
     if (!status) return null;
     return {
-        artist: job.uploader ?? null,
+        artist: from?.artists || job.uploader || null,
         created: job.created,
-        duration: null,
+        duration: from?.duration ?? null,
         job,
         key: `job-${job.id}`,
         source: job.playlist_title,
@@ -190,8 +193,9 @@ export function activityItems<J extends JobLike, F extends FindLike>(
     jobs: J[],
     finds: F[],
 ): ActivityItem<J, F>[] {
+    const found = new Map(finds.map((find) => [find.job_id, find]));
     return [
-        ...jobs.map((job) => fromJob<J, F>(job)),
+        ...jobs.map((job) => fromJob<J, F>(job, found.get(job.id))),
         ...finds.map((find) => fromFind<J, F>(find)),
     ].filter((item): item is ActivityItem<J, F> => item !== null && item.status !== 'done');
 }

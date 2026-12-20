@@ -257,6 +257,20 @@ export const afterClearMark = <T extends JobLike>(jobs: T[], mark: number) =>
     mark > 0 ? jobs.filter((job) => job.updated > mark) : jobs;
 
 /**
+ * Whether songs may have become downloads between two reads of the Spotify lookups (their counts): one more is
+ * found, or fewer wait. mubox queues the download before it marks a song found, so a downloads list read after
+ * that has it.
+ */
+export function lookupsMovedOn(
+    before: Partial<Record<string, number>> | undefined,
+    now: Partial<Record<string, number>>,
+): boolean {
+    const found = (counts: typeof before) => counts?.found ?? 0;
+    const waiting = (counts: typeof before) => (counts?.queued ?? 0) + (counts?.running ?? 0);
+    return found(now) !== found(before) || waiting(now) < waiting(before);
+}
+
+/**
  * Spotify songs being found on YouTube Music, split like downloads (ADR-0014): the active ones (being searched
  * for, then waiting, in queue order), the ones waiting for the user to choose a result (newest first) and
  * the ones that need action (not found, failed or canceled, newest first). Found songs are downloads by then and

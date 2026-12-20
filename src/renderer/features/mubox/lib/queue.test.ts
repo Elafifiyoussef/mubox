@@ -11,6 +11,7 @@ import {
     estimateEta,
     estimateSecondsPerTrack,
     isCopyJob,
+    lookupsMovedOn,
     RECENT_LIMIT,
     recentClearMark,
     splitActivity,
@@ -351,4 +352,20 @@ test('batchCounts: nothing open is an empty batch, unless Download was pressed',
     assert.deepEqual(batchCounts(jobs, []), { done: 0, failed: 0, toCheck: 0, waiting: 0 });
     assert.equal(batchCounts(jobs, [], 90).done, 1);
     assert.equal(batchCounts(jobs, [], 110).done, 0);
+});
+
+test('lookupsMovedOn: songs that may have become downloads since the last read', () => {
+    // one more found: it is a download now
+    assert.equal(lookupsMovedOn({ found: 8, running: 1 }, { found: 9 }), true);
+    // fewer waiting, as when finished lookups were cleared in the same moment one was found
+    assert.equal(lookupsMovedOn({ found: 1, queued: 2 }, { found: 1, queued: 1 }), true);
+    // nothing moved: the downloads list keeps its own pace
+    assert.equal(
+        lookupsMovedOn({ found: 2, queued: 3 }, { found: 2, queued: 2, running: 1 }),
+        false,
+    );
+    assert.equal(lookupsMovedOn({ found: 9 }, { found: 9 }), false);
+    // the first read of a list with found songs
+    assert.equal(lookupsMovedOn(undefined, { found: 9 }), true);
+    assert.equal(lookupsMovedOn(undefined, { queued: 9 }), false);
 });

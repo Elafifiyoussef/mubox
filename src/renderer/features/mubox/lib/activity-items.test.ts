@@ -69,6 +69,15 @@ test('activityItems: what is open, downloads and Spotify songs alike; done songs
     assert.equal(first.videoId, 'video000002');
 });
 
+test("activityItems: a download found from a Spotify song keeps that song's artists and length", () => {
+    const [looked, plain] = activityItems(
+        [job(1, 'queued', { uploader: null }), job(2, 'running')],
+        [find(3, 'found', { job_id: 1 })],
+    );
+    assert.deepEqual([looked.artist, looked.duration], ['Artist', 200]);
+    assert.deepEqual([plain.artist, plain.duration], ['Someone', null]);
+});
+
 test('recentItems: downloaded songs, copies and songs already in the library after the Clear all mark', () => {
     const jobs = [
         job(1, 'done'),
