@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router';
 
 import { api } from '/@/renderer/api';
 import { controller } from '/@/renderer/api/controller';
+import { isLocalApp } from '/@/renderer/features/local-library/is-local-app';
 import { AppRoute } from '/@/renderer/router/routes';
 import { getServerById, useAuthStoreActions, useCurrentServerId } from '/@/renderer/store';
 import { logger } from '/@/renderer/utils/logger';
@@ -15,7 +16,10 @@ import { AuthState } from '/@/shared/types/types';
 
 const localSettings = isElectron() ? window.api.localSettings : null;
 
-const MIN_AUTH_DELAY_MS = 1000;
+// Both waits are for servers elsewhere: the least time the spinner stays, and a pause while the
+// current server is switched. The local app has one library, on this PC, signed in just before.
+const MIN_AUTH_DELAY_MS = isLocalApp ? 0 : 1000;
+const AUTH_DEBOUNCE_MS = isLocalApp ? 0 : 300;
 const MAX_NETWORK_RETRIES = 1;
 const NETWORK_RETRY_DELAY_MS = 500;
 
@@ -326,7 +330,7 @@ export const useServerAuthenticated = () => {
         () =>
             debounce((serverWithAuth: NonNullable<ReturnType<typeof getServerById>>) => {
                 authenticateServer(serverWithAuth).catch(console.error);
-            }, 300),
+            }, AUTH_DEBOUNCE_MS),
         [authenticateServer],
     );
 
