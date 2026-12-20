@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import {
     afterClearMark,
     batchCounts,
+    batchStart,
     buildFinds,
     buildSelection,
     entriesToDownload,
@@ -352,6 +353,17 @@ test('batchCounts: nothing open is an empty batch, unless Download was pressed',
     assert.deepEqual(batchCounts(jobs, []), { done: 0, failed: 0, toCheck: 0, waiting: 0 });
     assert.equal(batchCounts(jobs, [], 90).done, 1);
     assert.equal(batchCounts(jobs, [], 110).done, 0);
+});
+
+test('batchCounts: Clear finished leaves out what had finished by then', () => {
+    const jobs = [
+        { created: 100, state: 'done' as const, updated: 120 },
+        { created: 101, state: 'done' as const, updated: 140 },
+    ];
+    assert.equal(batchCounts(jobs, [], 90).done, 2);
+    assert.equal(batchCounts(jobs, [], 90, 130).done, 1);
+    assert.equal(batchStart(jobs, [], 0), Infinity);
+    assert.equal(batchStart([...jobs, { created: 95, state: 'queued' as const }], [], 99), 95);
 });
 
 test('lookupsMovedOn: songs that may have become downloads since the last read', () => {

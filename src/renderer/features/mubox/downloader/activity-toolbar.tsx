@@ -88,7 +88,7 @@ export const ListFoot = ({
 );
 
 const SORTS: SortKey[] = ['newest', 'oldest', 'name', 'artist', 'source', 'status'];
-const STATUSES: ItemStatus[] = ['found', 'progress', 'failed', 'check'];
+const STATUSES: ItemStatus[] = ['found', 'progress', 'failed', 'check', 'done'];
 
 /**
  * The bar over Activity and Recently downloaded, laid out and drawn like the library pages' bar (Albums, Tracks):

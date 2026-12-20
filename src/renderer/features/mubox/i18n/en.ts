@@ -141,6 +141,7 @@ export const muboxEn = {
                 chooseVideo: 'Choose the video',
                 clearAll: 'Clear all',
                 clearAllFailed: 'Clear all failed',
+                clearFinished: 'Clear finished',
                 hideDetails: 'Hide details',
                 keep: 'Keep them',
                 notThisSong: 'Not this song',
@@ -359,6 +360,7 @@ export const muboxEn = {
             },
             status: {
                 check: 'Needs your pick',
+                done: 'Downloaded',
                 failed: 'Failed',
                 found: 'Found',
                 progress: 'In progress',

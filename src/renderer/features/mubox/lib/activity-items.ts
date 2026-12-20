@@ -188,16 +188,26 @@ const pickedOf = (item: CheckedLike) => {
     return new Set<EntryLike>(chosen.length ? chosen : entries);
 };
 
-/** Everything still open: on its way, failed or waiting for a pick. A downloaded song is in recentItems. */
+/**
+ * Everything still open (on its way, failed or waiting for a pick), plus the songs of the current batch that
+ * finished: downloaded from `batch.start` on (when the batch began, queue.ts batchStart) and after
+ * `batch.cleared` (Clear finished). Every downloaded song is in recentItems as well.
+ */
 export function activityItems<J extends JobLike, F extends FindLike>(
     jobs: J[],
     finds: F[],
+    batch: { cleared: number; start: number } = { cleared: 0, start: Infinity },
 ): ActivityItem<J, F>[] {
     const found = new Map(finds.map((find) => [find.job_id, find]));
     return [
         ...jobs.map((job) => fromJob<J, F>(job, found.get(job.id))),
         ...finds.map((find) => fromFind<J, F>(find)),
-    ].filter((item): item is ActivityItem<J, F> => item !== null && item.status !== 'done');
+    ].filter(
+        (item): item is ActivityItem<J, F> =>
+            item !== null &&
+            (item.status !== 'done' ||
+                (item.created >= batch.start && item.updated > batch.cleared)),
+    );
 }
 
 /**
@@ -281,6 +291,30 @@ export function itemSources(items: { source: null | string }[]): string[] {
     return names.sort((a, b) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)));
 }
 
+/**
+ * The new items, with each one that did not change since `previous` (the same fields, the same job or find)
+ * replaced by its earlier object, so a card or row drawn from it is not drawn again.
+ */
+export function keepSame<T extends { key: string }>(previous: Map<string, T>, next: T[]): T[] {
+    return next.map((item) => {
+        const old = previous.get(item.key);
+        return old && sameItem(old, item) ? old : item;
+    });
+}
+
+const sameItem = (a: object, b: object) => {
+    const x = a as Record<string, unknown>;
+    const y = b as Record<string, unknown>;
+    const keys = Object.keys(x);
+    if (keys.length !== Object.keys(y).length) return false;
+    return keys.every((key) =>
+        // a found song's place in the results is a small object made anew each time
+        key === 'found' && x[key] && y[key]
+            ? sameItem(x[key] as object, y[key] as object)
+            : x[key] === y[key],
+    );
+};
+
 /** Every found song picked (on) or none (off). */
 export function pickAllFound<C extends CheckedLike>(checked: C[], on: boolean): C[] {
     return checked.map((item) => ({
@@ -357,7 +391,10 @@ export function shortError(error: null | string | undefined, network: string): s
     return first.length <= MAX_ERROR ? first : `${first.slice(0, MAX_ERROR - 1).trimEnd()}…`;
 }
 
-/** Sorted by `key`; newest first is the default, and every order ends on newest first. */
+/**
+ * Sorted by `key`; newest first is the default, and every order ends on newest first. Newest and oldest go by
+ * when a song was added, which does not change, so a song does not move when it starts or ends.
+ */
 export function sortItems<
     T extends {
         artist: null | string;
@@ -368,12 +405,12 @@ export function sortItems<
         updated: number;
     },
 >(items: T[], key: SortKey): T[] {
-    const newest = (a: T, b: T) => b.updated - a.updated || b.created - a.created;
+    const newest = (a: T, b: T) => b.created - a.created || b.updated - a.updated;
     const by: Record<SortKey, (a: T, b: T) => number> = {
         artist: (a, b) => text(a.artist).localeCompare(text(b.artist)),
         name: (a, b) => text(a.title).localeCompare(text(b.title)),
         newest: () => 0,
-        oldest: (a, b) => a.updated - b.updated || a.created - b.created,
+        oldest: (a, b) => a.created - b.created || a.updated - b.updated,
         source: (a, b) => text(a.source).localeCompare(text(b.source)),
         status: (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status],
     };

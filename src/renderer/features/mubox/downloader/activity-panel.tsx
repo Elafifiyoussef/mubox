@@ -55,6 +55,7 @@ import {
     filterItems,
     foundItems,
     itemSources,
+    keepSame,
     pickAllFound,
     pickFound,
     recentItems,
@@ -62,7 +63,7 @@ import {
     shortError,
     sortItems,
 } from '/@/renderer/features/mubox/lib/activity-items';
-import { recentClearMark } from '/@/renderer/features/mubox/lib/queue';
+import { batchStart, recentClearMark } from '/@/renderer/features/mubox/lib/queue';
 import { AppRoute } from '/@/renderer/router/routes';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Button } from '/@/shared/components/button/button';
@@ -871,8 +872,8 @@ const ActivityCard = memo(({ item }: { item: Item }) => {
                     ) : item.found ? (
                         <FoundPick item={item} />
                     ) : item.job?.state === 'done' ? (
-                        // a downloaded song (Recently downloaded) needs no mark; the empty corner keeps ⋮ on the right.
-                        // One already in the library (skipped) keeps its mark: nothing was downloaded for it
+                        // a downloaded song needs no mark; the empty corner keeps ⋮ on the right. One already in
+                        // the library (skipped) keeps its mark: nothing was downloaded for it
                         <span />
                     ) : (
                         <ItemMark item={item} />
@@ -1111,6 +1112,20 @@ export interface DownloadAction {
  * the filter, in its ⋮ menu Pick all, Pick none, Clear found songs, Cancel all (asked first), Retry all and Clear
  * all failed, and Download when found songs are picked.
  */
+/**
+ * The items, with each one that did not change since the last time (the same fields, job and find) kept as its
+ * earlier object: the lists are read again every few seconds, and only the cards and rows that changed are drawn
+ * again.
+ */
+const useKeepSame = <T extends { key: string }>(items: T[]): T[] => {
+    const previous = useRef(new Map<string, T>());
+    return useMemo(() => {
+        const next = keepSame(previous.current, items);
+        previous.current = new Map(next.map((item) => [item.key, item]));
+        return next;
+    }, [items]);
+};
+
 export const ActivityPanel = ({
     download,
     foundActions,
@@ -1130,12 +1145,18 @@ export const ActivityPanel = ({
     const bulk = useJobsBulkAction();
     const findsBulk = useFindsAction();
 
+    const since = useDownloaderStore((state) => state.since);
+    const cleared = useDownloaderStore((state) => state.cleared);
+    const clearFinished = useDownloaderStore((state) => state.clearFinished);
+
     const found = useMemo(() => foundItems<Job, Find, CheckedItem>(checked), [checked]);
-    const activity = useMemo(
-        () => activityItems(data?.jobs ?? [], findsData?.finds ?? []),
-        [data, findsData],
-    );
-    const all = useMemo(() => [...found, ...activity], [activity, found]);
+    const activity = useMemo(() => {
+        const jobs = data?.jobs ?? [];
+        const finds = findsData?.finds ?? [];
+        // the open songs, and the batch's finished ones until Clear finished (as the ring counts them)
+        return activityItems(jobs, finds, { cleared, start: batchStart(jobs, finds, since) });
+    }, [cleared, data, findsData, since]);
+    const all = useKeepSame(useMemo(() => [...found, ...activity], [activity, found]));
     const shown = useMemo(
         () => sortItems(filterItems(all, view.statuses), view.sort),
         [all, view.sort, view.statuses],
@@ -1149,6 +1170,7 @@ export const ActivityPanel = ({
         (item) => item.job?.state === 'queued' || item.find?.state === 'queued',
     ).length;
     const failed = activity.filter((item) => item.status === 'failed');
+    const finished = activity.filter((item) => item.status === 'done').length;
     const onTheirWay = activity.filter((item) => item.status === 'progress').length;
 
     const actions: ToolbarAction[] = [];
@@ -1217,6 +1239,17 @@ export const ActivityPanel = ({
         );
     }
 
+    if (finished > 0) {
+        actions.push({
+            icon: 'delete',
+            key: 'clear-finished',
+            // the batch is over: its finished songs leave Activity (they stay in Recently downloaded) and the
+            // ring goes until the next Download
+            label: t('mubox.downloader.activity.actions.clearFinished'),
+            onClick: clearFinished,
+        });
+    }
+
     return (
         <aside className={styles.activity}>
             <ActivityToolbar
@@ -1273,7 +1306,7 @@ export const RecentDownloads = () => {
     const setMark = useRecentClearStore((state) => state.setMark);
     const view = useDownloaderViewStore((state) => state.recent);
 
-    const all = useMemo(() => recentItems(data?.jobs ?? [], mark), [data, mark]);
+    const all = useKeepSame(useMemo(() => recentItems(data?.jobs ?? [], mark), [data, mark]));
     const sources = useMemo(() => itemSources(all), [all]);
     const shown = useMemo(
         () => sortItems(filterItems(all, [], view.sources), view.sort),

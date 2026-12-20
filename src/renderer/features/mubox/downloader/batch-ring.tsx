@@ -20,21 +20,22 @@ const PARTS = ['done', 'toCheck', 'failed', 'waiting'] as const;
 /**
  * Beside the Downloader's title: one ring for the songs of the current batch, split by where they stand. Green
  * is downloaded, amber waits for the user's pick, red failed and gray is still waiting. The counts are in its
- * tooltip. It stays when the batch is over, showing how it ended; no batch at all (no song open and no Download
- * pressed since the app started): no ring.
+ * tooltip. It stays when the batch is over, showing how it ended, until Clear finished; no batch at all (no song
+ * open and no Download pressed since the app started): no ring.
  */
 export const BatchRing = () => {
     const { t } = useTranslation();
     const { data: jobs } = useQuery(muboxQueries.jobs());
     const { data: finds } = useQuery(muboxQueries.finds());
     const since = useDownloaderStore((state) => state.since);
+    const cleared = useDownloaderStore((state) => state.cleared);
 
     const counts = useMemo(
-        () => batchCounts(jobs?.jobs ?? [], finds?.finds ?? [], since),
-        [finds, jobs, since],
+        () => batchCounts(jobs?.jobs ?? [], finds?.finds ?? [], since, cleared),
+        [cleared, finds, jobs, since],
     );
     const total = PARTS.reduce((n, part) => n + counts[part], 0);
-    // it stays once the batch is over, with how it ended, as the cards stay; a new batch starts it again
+    // it stays once the batch is over, with how it ended, as the cards stay, until Clear finished
     if (total === 0) return null;
 
     const shown = PARTS.filter((part) => counts[part] > 0);

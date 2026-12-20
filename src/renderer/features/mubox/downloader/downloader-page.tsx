@@ -187,10 +187,17 @@ export const DownloaderPage = () => {
         const counts = batchCounts(jobsData?.jobs ?? [], findsData?.finds ?? []);
         return counts.waiting + counts.failed + counts.toCheck;
     }, [findsData, jobsData]);
+    // a batch that is over stays on the page (its finished songs and its ring) until Clear finished
+    const since = useDownloaderStore((state) => state.since);
+    const cleared = useDownloaderStore((state) => state.cleared);
+    const finished = useMemo(
+        () => batchCounts(jobsData?.jobs ?? [], findsData?.finds ?? [], since, cleared).done,
+        [cleared, findsData, jobsData, since],
+    );
     const recentOpen = useDownloaderViewStore((state) => state.recentOpen);
     const setRecentOpen = useDownloaderViewStore((state) => state.setRecentOpen);
     // Recently downloaded is shown under the box like the activity, so the box goes to the top for it too
-    const docked = checked.length > 0 || checking || open > 0 || recentOpen;
+    const docked = checked.length > 0 || checking || open > 0 || finished > 0 || recentOpen;
     // at the top, the box is one line until it is clicked
     const [expanded, setExpanded] = useState(false);
     const compact = docked && !expanded;

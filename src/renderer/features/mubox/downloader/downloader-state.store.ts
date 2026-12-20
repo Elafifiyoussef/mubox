@@ -20,6 +20,9 @@ interface DownloaderState {
     checking: boolean;
     chips: LinkChip[];
     clear: () => void;
+    /** Clear finished: the batch's finished songs leave Activity and the ring (seconds, as mubox's times) */
+    cleared: number;
+    clearFinished: () => void;
     /** the text typed after the last chip */
     rest: string;
     setChecked: (next: ((current: CheckedItem[]) => CheckedItem[]) | CheckedItem[]) => void;
@@ -51,6 +54,9 @@ export const useDownloaderStore = createWithEqualityFn<DownloaderState>()((set) 
     checking: false,
     chips: [],
     clear: () => set({ checked: [], chips: [], rest: '', status: '' }),
+    cleared: 0,
+    // the batch is over: a new Download starts the next one
+    clearFinished: () => set({ cleared: Date.now() / 1000, since: 0 }),
     rest: '',
     setChecked: (next) =>
         set((state) => ({ checked: typeof next === 'function' ? next(state.checked) : next })),

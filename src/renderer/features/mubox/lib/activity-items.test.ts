@@ -7,6 +7,7 @@ import {
     filterItems,
     foundItems,
     itemSources,
+    keepSame,
     pickAllFound,
     pickFound,
     recentItems,
@@ -67,6 +68,38 @@ test('activityItems: what is open, downloads and Spotify songs alike; done songs
     const [first] = items;
     assert.equal(first.title, 'Job 2');
     assert.equal(first.videoId, 'video000002');
+});
+
+test("activityItems: the batch's finished songs stay until Clear finished", () => {
+    const jobs = [
+        job(1, 'done'),
+        job(5, 'done'),
+        job(6, 'skipped', { updated: 9 }),
+        job(7, 'running'),
+    ];
+    const keys = (batch: { cleared: number; start: number }) =>
+        activityItems(jobs, [], batch).map((item: { key: string }) => item.key);
+    // the batch began at 5: the song done before it is not in it
+    assert.deepEqual(keys({ cleared: 0, start: 5 }), ['job-5', 'job-6', 'job-7']);
+    // Clear finished at 6: what had finished by then goes, what finished later stays
+    assert.deepEqual(keys({ cleared: 6, start: 5 }), ['job-6', 'job-7']);
+});
+
+test('keepSame: an item that did not change keeps its object', () => {
+    const shared = { id: 1 };
+    const a = { found: { item: 0, picked: false }, job: shared, key: 'a', title: 'A' };
+    const b = { found: null, job: shared, key: 'b', title: 'B' };
+    const previous = new Map([
+        ['a', a],
+        ['b', b],
+    ]);
+    const next = keepSame(previous, [
+        { ...a, found: { item: 0, picked: false } },
+        { ...b, title: 'B2' },
+    ]);
+    assert.equal(next[0], a);
+    assert.notEqual(next[1], b);
+    assert.equal(next[1].title, 'B2');
 });
 
 test("activityItems: a download found from a Spotify song keeps that song's artists and length", () => {
