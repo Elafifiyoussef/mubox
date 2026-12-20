@@ -194,6 +194,11 @@
     background: var(--theme-colors-surface);
 }
 
+/* A cover picture, as a block so it fills the card's square with no line gap under it */
+.card-image {
+    display: block;
+}
+
 /* The checkbox and the ⋮ menu show on hover (the checkbox stays while picked, the menu while it is open) */
 .card-hover {
     display: inline-flex;

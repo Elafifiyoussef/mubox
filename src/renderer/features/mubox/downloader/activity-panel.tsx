@@ -55,7 +55,6 @@ import { Button } from '/@/shared/components/button/button';
 import { Checkbox } from '/@/shared/components/checkbox/checkbox';
 import { DropdownMenu } from '/@/shared/components/dropdown-menu/dropdown-menu';
 import { AppIconSelection, Icon, IconColor } from '/@/shared/components/icon/icon';
-import { Image } from '/@/shared/components/image/image';
 import { Spinner } from '/@/shared/components/spinner/spinner';
 import { TextScrolling } from '/@/shared/components/text-scrolling/text-scrolling';
 import { Text } from '/@/shared/components/text/text';
@@ -679,7 +678,9 @@ const FoundPick = ({ item }: { item: Item }) => {
 
 /**
  * A card's cover: the picture with the library card's own image styles, or, with none (or one that fails), the
- * Downloader's plain tile with the bigger music icon.
+ * Downloader's plain tile with the bigger music icon. The picture goes straight into an <img>, as the rows' covers
+ * do: a downloaded song's cover is already a local blob URL, and the shared Image would fetch() it again, which the
+ * app's Content Security Policy refuses (connect-src has no blob:), so the card fell back to the tile.
  */
 const CardImage = ({ src }: { src: null | string | undefined }) => {
     const [failed, setFailed] = useState<null | string>(null);
@@ -691,9 +692,11 @@ const CardImage = ({ src }: { src: null | string | undefined }) => {
         );
     }
     return (
-        <Image
-            className={cardStyles.image}
-            enableDebounce={false}
+        <img
+            alt=""
+            className={`${cardStyles.image} ${styles.cardImage}`}
+            decoding="async"
+            loading="lazy"
             onError={() => setFailed(src)}
             src={src}
         />
