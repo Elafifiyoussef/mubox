@@ -86,18 +86,24 @@ export const RightSidebar = forwardRef(
             (isNowPlaying || (sideQueueType === 'sideQueue' && sidebarPanels.length > 0));
 
         return (
-            // the column is always there: the page animates its width, and the panel slides in with it
+            // the column is always there: it takes its width at once, and the panel slides in over it
             <div className={clsx(styles.slot, { [styles.verticalSlot]: isVerticalLayout })}>
                 <AnimatePresence initial={false}>
                     {showRightSidebar && (
                         <motion.aside
+                            // the column takes its width at once (the page is laid out once); the panel
+                            // itself slides in, which moves no layout
+                            animate={{ opacity: 1, x: 0 }}
                             className={clsx(styles.rightSidebarContainer, {
                                 [styles.verticalLayout]: isVerticalLayout,
                             })}
                             exit={{ opacity: 0 }}
                             id="sidebar-queue"
+                            initial={
+                                isVerticalLayout ? { opacity: 0, x: 0 } : { opacity: 1, x: '100%' }
+                            }
                             key="queue-sidebar"
-                            transition={{ duration: 0.2 }}
+                            transition={{ duration: 0.25, ease: 'easeOut' }}
                         >
                             <ResizeHandle
                                 isResizing={isResizingRight}

@@ -11,14 +11,10 @@
     transition: grid-template-columns 0.25s ease;
 }
 
-/* dragging a resize handle follows the pointer: no easing then */
+/* dragging a resize handle follows the pointer, and the right panel opening or closing sets the page's width at
+   once (the page is laid out once, the panel slides by itself): no easing then */
 .main-content-container.resizing {
     transition: none;
-}
-
-/* the closed strip opens a tiny bit under the pointer, for some life */
-.main-content-container:has([data-right-edge]:hover) {
-    --right-closed-width: 3.5rem;
 }
 
 .main-content-container.shell {
