@@ -63,6 +63,19 @@ export const MainContent = ({ shell }: { shell?: boolean }) => {
         (isNowPlaying || (sideQueueType === 'sideQueue' && sidebarPanels.length > 0));
     const [isResizing, setIsResizing] = useState(false);
     const [isResizingRight, setIsResizingRight] = useState(false);
+    // The right panel opening or closing changes the page's width at once, not over the transition: the page
+    // (a grid of cards) is laid out again once instead of at every frame, and the panel slides in by itself.
+    const [lastRightVisible, setLastRightVisible] = useState(rightSidebarVisible);
+    const [rightSnap, setRightSnap] = useState(false);
+    if (lastRightVisible !== rightSidebarVisible) {
+        setLastRightVisible(rightSidebarVisible);
+        setRightSnap(true);
+    }
+    useEffect(() => {
+        if (!rightSnap) return undefined;
+        const timer = window.setTimeout(() => setRightSnap(false), 400);
+        return () => window.clearTimeout(timer);
+    }, [rightSnap]);
 
     const rightSidebarRef = useRef<HTMLDivElement | null>(null);
     const mainContentRef = useRef<HTMLDivElement | null>(null);
@@ -223,7 +236,7 @@ export const MainContent = ({ shell }: { shell?: boolean }) => {
     return (
         <motion.div
             className={clsx(styles.mainContentContainer, {
-                [styles.resizing]: isResizing || isResizingRight,
+                [styles.resizing]: isResizing || isResizingRight || rightSnap,
                 [styles.rightExpanded]: rightSidebarVisible,
                 [styles.shell]: shell,
                 [styles.sidebarCollapsed]: collapsed,
