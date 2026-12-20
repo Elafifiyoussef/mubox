@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FocusEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FocusEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import styles from './downloader.module.css';
@@ -204,17 +204,6 @@ export const DownloaderPage = () => {
         return () => window.cancelAnimationFrame(frame);
     }, [known]);
 
-    // the results and the activity start under the box, whatever its height while it moves
-    const dock = useRef<HTMLDivElement>(null);
-    const [dockHeight, setDockHeight] = useState(0);
-    useEffect(() => {
-        const node = dock.current;
-        if (!node) return undefined;
-        const observer = new ResizeObserver(() => setDockHeight(node.offsetHeight));
-        observer.observe(node);
-        return () => observer.disconnect();
-    }, []);
-
     const collapse = (event: FocusEvent<HTMLDivElement>) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setExpanded(false);
     };
@@ -293,17 +282,26 @@ export const DownloaderPage = () => {
             data-dragging={addFiles.isDragging || undefined}
             {...(isLocalApp ? addFiles.dropProps : {})}
         >
-            <div className={styles.stage}>
+            {/*
+              One column, in the page's flow: the link box between two spaces, the tabs, then the open page. With
+              nothing open the spaces share the height, so the box sits in the middle and the tabs at the bottom;
+              opening a page grows it up from the bottom while the spaces close, which pushes the box to the top in
+              the same motion. A box that grows (clicked) pushes the tabs and the page down.
+            */}
+            <div
+                className={styles.stage}
+                data-animate={animate || undefined}
+                data-open={docked || undefined}
+            >
+                <div aria-hidden="true" className={styles.space} />
                 <div
                     className={styles.dock}
                     data-animate={animate || undefined}
                     data-checking={checking || undefined}
                     data-compact={compact || undefined}
-                    data-docked={docked || undefined}
                     data-known={known || undefined}
                     onBlur={collapse}
                     onFocus={() => setExpanded(true)}
-                    ref={dock}
                 >
                     <LinkComposer
                         addFiles={
@@ -316,46 +314,35 @@ export const DownloaderPage = () => {
                         status={status}
                     />
                 </div>
-                {/* under the box: which page is shown (its own row, above that page's toolbar), then the page */}
-                <div
-                    className={styles.content}
-                    data-animate={animate || undefined}
-                    style={
-                        docked
-                            ? { paddingTop: `calc(${dockHeight}px + var(--theme-spacing-xl))` }
-                            : undefined
-                    }
-                >
-                    <SegmentedControl
-                        className={styles.tabs}
-                        data={[
-                            { label: t('mubox.downloader.activity.title'), value: 'activity' },
-                            { label: t('mubox.downloader.activity.recent'), value: 'recent' },
-                        ]}
-                        onChange={(value) => setRecentOpen(value === 'recent')}
-                        size="md"
-                        value={recentOpen ? 'recent' : 'activity'}
-                    />
+                <div aria-hidden="true" className={styles.space} />
+                <SegmentedControl
+                    className={styles.tabs}
+                    data={[
+                        { label: t('mubox.downloader.activity.title'), value: 'activity' },
+                        { label: t('mubox.downloader.activity.recent'), value: 'recent' },
+                    ]}
+                    onChange={(value) => setRecentOpen(value === 'recent')}
+                    size="md"
+                    value={recentOpen ? 'recent' : 'activity'}
+                />
+                <div className={styles.panel}>
                     {docked && (
-                        <div className={styles.contentBody}>
-                            <div className={styles.layout}>
-                                {recentOpen ? (
-                                    <RecentDownloads />
-                                ) : (
-                                    // the found songs are cards (or rows) with the rest of the activity
-                                    <ActivityPanel
-                                        download={{
-                                            count: selectedCount,
-                                            hint: downloadHint || downloadEta,
-                                            loading:
-                                                downloadMutation.isPending ||
-                                                findsMutation.isPending,
-                                            onDownload: () => void handleDownload(),
-                                        }}
-                                        foundActions={foundActions}
-                                    />
-                                )}
-                            </div>
+                        <div className={styles.layout}>
+                            {recentOpen ? (
+                                <RecentDownloads />
+                            ) : (
+                                // the found songs are cards (or rows) with the rest of the activity
+                                <ActivityPanel
+                                    download={{
+                                        count: selectedCount,
+                                        hint: downloadHint || downloadEta,
+                                        loading:
+                                            downloadMutation.isPending || findsMutation.isPending,
+                                        onDownload: () => void handleDownload(),
+                                    }}
+                                    foundActions={foundActions}
+                                />
+                            )}
                         </div>
                     )}
                 </div>

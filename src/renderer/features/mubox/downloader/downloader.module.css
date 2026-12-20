@@ -14,34 +14,64 @@
     container-type: inline-size;
 }
 
-/* The link box floats over the page: in the middle while nothing is going on, at the top once something is */
+/*
+ * One column in the page's flow: a space, the link box, a space, the tabs and the open page. With nothing open the
+ * two spaces share the height (the box in the middle, the tabs at the bottom); once a page is open it takes the
+ * height and the spaces close, so the box goes to the top and the page grows up from the bottom in one motion.
+ */
 .stage {
     --dock-ease: cubic-bezier(0.22, 1, 0.36, 1);
     --dock-time: 0.5s;
 
-    position: relative;
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
     min-height: 0;
+
+    /* flex-grow eases between these values; a tiny share rather than 0 keeps the change smooth */
+    > .space {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+
+    > .panel {
+        flex: 0.0001 1 0;
+    }
+
+    &[data-open] {
+        > .space {
+            flex-grow: 0.0001;
+        }
+
+        > .panel {
+            flex-grow: 1;
+        }
+    }
+
+    &[data-animate] {
+        > .space,
+        > .panel {
+            transition: flex-grow var(--dock-time) var(--dock-ease);
+        }
+    }
+}
+
+/* the open page: Activity or Recently downloaded, under the tabs */
+.panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
 }
 
 .dock {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    z-index: 2;
+    flex-shrink: 0;
+    align-self: center;
     visibility: hidden;
     width: min(48rem, 100%);
-    transform: translate(-50%, -50%);
 
     &[data-known] {
         visibility: visible;
-    }
-
-    &[data-docked] {
-        top: 0;
-        transform: translate(-50%, 0);
     }
 
     /* at the top and not clicked: one line of links, no buttons and no hint (except while searching) */
@@ -66,42 +96,18 @@
         }
     }
 
-    /* the move and the size change ease out together, so the box glides rather than jumps */
+    /* the size change eases out with the move, so the box glides rather than jumps */
     &[data-animate] {
-        transition:
-            top var(--dock-time) var(--dock-ease),
-            transform var(--dock-time) var(--dock-ease),
-            width var(--dock-time) var(--dock-ease);
+        transition: width var(--dock-time) var(--dock-ease);
     }
-}
-
-/* the results and the activity, under the box at the top (its height is set from the page) */
-.content {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    min-height: 0;
-}
-
-/* the cards area: Recently downloaded opens over it, and over nothing else */
-.content-body {
-    position: relative;
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    min-height: 0;
 }
 
 /* which page is shown under the box, Activity or Recently downloaded: its own row, above that page's toolbar */
 .tabs {
     flex-shrink: 0;
     align-self: flex-start;
+    margin-top: var(--theme-spacing-xl);
     margin-bottom: var(--theme-spacing-md);
-}
-
-/* the row of tabs moves down with the box as the box goes to the top */
-.content[data-animate] {
-    transition: padding-top var(--dock-time) var(--dock-ease);
 }
 
 /* over Activity and Recently downloaded: ring and order on the left; view, filter and ⋮ on the right */
