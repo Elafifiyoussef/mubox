@@ -32,6 +32,7 @@ import { Find, FindState, Job, JobState } from '/@/renderer/features/mubox/api/t
 import { MuboxCover, YoutubeCover } from '/@/renderer/features/mubox/components/mubox-cover';
 import {
     ActivityToolbar,
+    ListFoot,
     MenuItems,
     ToolbarAction,
 } from '/@/renderer/features/mubox/downloader/activity-toolbar';
@@ -850,7 +851,7 @@ const ActivityCard = memo(({ item }: { item: Item }) => {
 
     return (
         <div
-            className={`${cardStyles.container} ${styles.card} ${picked ? cardStyles.selected : ''}`}
+            className={`${cardStyles.container} ${cardStyles.poster} ${styles.card} ${picked ? cardStyles.selected : ''}`}
             data-pickable={pickable || undefined}
             data-picked={picked || undefined}
             onClick={pickable ? onClick : undefined}
@@ -1206,7 +1207,6 @@ export const ActivityPanel = ({
     return (
         <aside className={styles.activity}>
             <ActivityToolbar
-                actions={actions}
                 lead={
                     <>
                         <BatchRing />
@@ -1238,6 +1238,8 @@ export const ActivityPanel = ({
                     view={view.view}
                 />
             </FoundActionsContext.Provider>
+            {/* the actions on the whole list that apply now, where Recently downloaded has See all */}
+            {actions.length > 0 && <ListFoot actions={actions} />}
         </aside>
     );
 };
@@ -1284,7 +1286,19 @@ export const RecentDownloads = () => {
 
     return (
         <section className={styles.activity}>
-            <ActivityToolbar
+            <ActivityToolbar list="recent" sources={sources} />
+            <ItemList
+                empty={
+                    all.length > 0
+                        ? t('mubox.downloader.toolbar.nothingShown')
+                        : mark > 0
+                          ? t('mubox.downloader.activity.recentCleared')
+                          : t('mubox.downloader.activity.recentEmpty')
+                }
+                items={shown}
+                view={view.view}
+            />
+            <ListFoot
                 actions={
                     all.length > 0
                         ? [
@@ -1297,23 +1311,11 @@ export const RecentDownloads = () => {
                           ]
                         : []
                 }
-                list="recent"
-                sources={sources}
-            />
-            <ItemList
-                empty={
-                    all.length > 0
-                        ? t('mubox.downloader.toolbar.nothingShown')
-                        : mark > 0
-                          ? t('mubox.downloader.activity.recentCleared')
-                          : t('mubox.downloader.activity.recentEmpty')
-                }
-                items={shown}
-                view={view.view}
-            />
-            <Link className={styles.seeAll} to={AppRoute.LIBRARY_SONGS}>
-                {t('mubox.downloader.activity.seeAll')}
-            </Link>
+            >
+                <Link className={styles.seeAll} to={AppRoute.LIBRARY_SONGS}>
+                    {t('mubox.downloader.activity.seeAll')}
+                </Link>
+            </ListFoot>
         </section>
     );
 };

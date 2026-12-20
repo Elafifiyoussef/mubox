@@ -9,10 +9,12 @@ import {
 } from '/@/renderer/features/mubox/downloader/downloader-view.store';
 import { ItemStatus, SortKey } from '/@/renderer/features/mubox/lib/activity-items';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
+import { Button } from '/@/shared/components/button/button';
+import { Divider } from '/@/shared/components/divider/divider';
 import { DropdownMenu } from '/@/shared/components/dropdown-menu/dropdown-menu';
 import { AppIconSelection, Icon } from '/@/shared/components/icon/icon';
 
-/** One action of the toolbar's ⋮ menu (Cancel all, Retry all, Clear all). */
+/** One action on a whole list (Cancel all, Retry all, Clear all) or, in a ⋮ menu, on one song. */
 export interface ToolbarAction {
     danger?: boolean;
     /** opens this address (YouTube) instead of running onClick */
@@ -53,23 +55,55 @@ export const MenuItems = ({ actions }: { actions: ToolbarAction[] }) => (
     </>
 );
 
+/**
+ * The row under a list: its actions as plain buttons, the ones that apply now (Cancel all while songs wait, Retry
+ * all and Clear all failed when some failed...), so they are one click away; `children` (a link) goes first.
+ */
+export const ListFoot = ({
+    actions,
+    children,
+}: {
+    actions: ToolbarAction[];
+    children?: ReactNode;
+}) => (
+    <div className={styles.listFoot}>
+        {children}
+        {actions.length > 0 && (
+            <div className={styles.listFootActions}>
+                {actions.map((action) => (
+                    <Button
+                        key={action.key}
+                        leftSection={
+                            <Icon color={action.danger ? 'error' : undefined} icon={action.icon} />
+                        }
+                        onClick={action.onClick}
+                        size="compact-sm"
+                        variant="subtle"
+                    >
+                        {action.label}
+                    </Button>
+                ))}
+            </div>
+        )}
+    </div>
+);
+
 const SORTS: SortKey[] = ['newest', 'oldest', 'name', 'artist', 'source', 'status'];
 const STATUSES: ItemStatus[] = ['found', 'progress', 'failed', 'check'];
 
 /**
- * The bar over Activity and Recently downloaded: on the left an optional mark (the batch ring) and the order;
- * on the right cards or rows, the filter, the ⋮ menu for the whole list and, last, an optional button
- * (`trailing`: Download, for the found songs that are picked). Activity filters by status, Recently downloaded by
- * album or playlist (`sources`), and only Activity sorts by status.
+ * The bar over Activity and Recently downloaded, laid out and drawn like the library pages' bar (Albums, Tracks):
+ * on the left an optional mark (the batch ring) and a line, then the order and the filter; on the right cards or
+ * rows and, last, an optional button (`trailing`: Download, for the found songs that are picked). Its buttons have
+ * no background until hovered. Activity filters by status, Recently downloaded by album or playlist (`sources`),
+ * and only Activity sorts by status. The actions on the whole list are in the row under it (ListFoot).
  */
 export const ActivityToolbar = ({
-    actions,
     lead,
     list,
     sources = [],
     trailing,
 }: {
-    actions: ToolbarAction[];
     lead?: ReactNode;
     list: ListName;
     sources?: string[];
@@ -87,14 +121,20 @@ export const ActivityToolbar = ({
     return (
         <div className={styles.toolbar}>
             <div className={styles.toolbarSide}>
-                {lead}
+                {lead && (
+                    <>
+                        {lead}
+                        <Divider orientation="vertical" />
+                    </>
+                )}
                 <DropdownMenu position="bottom-start">
                     <DropdownMenu.Target>
                         <ActionIcon
                             aria-label={t('mubox.downloader.toolbar.sort')}
                             icon="sort"
+                            iconProps={{ size: 'lg' }}
                             title={t('mubox.downloader.toolbar.sort')}
-                            variant="default"
+                            variant="subtle"
                         />
                     </DropdownMenu.Target>
                     <DropdownMenu.Dropdown>
@@ -109,33 +149,16 @@ export const ActivityToolbar = ({
                         ))}
                     </DropdownMenu.Dropdown>
                 </DropdownMenu>
-            </div>
-            <div className={styles.toolbarSide}>
-                <ActionIcon
-                    aria-label={t(
-                        view.view === 'grid'
-                            ? 'mubox.downloader.toolbar.showList'
-                            : 'mubox.downloader.toolbar.showGrid',
-                    )}
-                    icon={view.view === 'grid' ? 'layoutList' : 'layoutGrid'}
-                    onClick={() => setView(list, { view: view.view === 'grid' ? 'list' : 'grid' })}
-                    tooltip={{
-                        label: t(
-                            view.view === 'grid'
-                                ? 'mubox.downloader.toolbar.showList'
-                                : 'mubox.downloader.toolbar.showGrid',
-                        ),
-                    }}
-                    variant="default"
-                />
-                <DropdownMenu closeOnItemClick={false} position="bottom-end">
+                <DropdownMenu closeOnItemClick={false} position="bottom-start">
                     <DropdownMenu.Target>
                         <ActionIcon
                             aria-label={t('mubox.downloader.toolbar.filter')}
                             data-active={filtered || undefined}
                             icon="filter"
+                            // as the library pages' filter: the icon fills when a filter is on
+                            iconProps={{ fill: filtered ? 'primary' : undefined, size: 'lg' }}
                             title={t('mubox.downloader.toolbar.filter')}
-                            variant={filtered ? 'filled' : 'default'}
+                            variant="subtle"
                         />
                     </DropdownMenu.Target>
                     <DropdownMenu.Dropdown>
@@ -177,21 +200,26 @@ export const ActivityToolbar = ({
                         )}
                     </DropdownMenu.Dropdown>
                 </DropdownMenu>
-                {actions.length > 0 && (
-                    <DropdownMenu position="bottom-end">
-                        <DropdownMenu.Target>
-                            <ActionIcon
-                                aria-label={t('mubox.downloader.toolbar.more')}
-                                icon="ellipsisVertical"
-                                title={t('mubox.downloader.toolbar.more')}
-                                variant="default"
-                            />
-                        </DropdownMenu.Target>
-                        <DropdownMenu.Dropdown>
-                            <MenuItems actions={actions} />
-                        </DropdownMenu.Dropdown>
-                    </DropdownMenu>
-                )}
+            </div>
+            <div className={styles.toolbarSide}>
+                <ActionIcon
+                    aria-label={t(
+                        view.view === 'grid'
+                            ? 'mubox.downloader.toolbar.showList'
+                            : 'mubox.downloader.toolbar.showGrid',
+                    )}
+                    icon={view.view === 'grid' ? 'layoutList' : 'layoutGrid'}
+                    iconProps={{ size: 'lg' }}
+                    onClick={() => setView(list, { view: view.view === 'grid' ? 'list' : 'grid' })}
+                    tooltip={{
+                        label: t(
+                            view.view === 'grid'
+                                ? 'mubox.downloader.toolbar.showList'
+                                : 'mubox.downloader.toolbar.showGrid',
+                        ),
+                    }}
+                    variant="subtle"
+                />
                 {trailing}
             </div>
         </div>

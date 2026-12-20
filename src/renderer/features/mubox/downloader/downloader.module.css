@@ -145,21 +145,11 @@
 }
 
 /*
- * The cards are Mubox's own card (item-card.module.css), in its three looks: no panel at rest, its panel on
- * hover, and its selected panel for a picked song.
+ * The cards are the library's album card (item-card.module.css, poster look): no background at rest, its hover
+ * tint, and its selected tint for a picked song. A song that can be picked is picked by clicking anywhere on it.
  */
-.card {
-    background-color: transparent;
-
-    &:hover,
-    &[data-picked] {
-        background-color: var(--theme-colors-surface);
-    }
-
-    /* a song that can be picked is picked by clicking anywhere on its card */
-    &[data-pickable] {
-        cursor: pointer;
-    }
+.card[data-pickable] {
+    cursor: pointer;
 }
 
 /* A cover with no picture: the plain tile with the bigger music icon */
@@ -381,9 +371,28 @@
     }
 }
 
+/*
+ * The row under a list: Recently downloaded's See all and the actions on the whole list (Cancel all, Retry all,
+ * Clear all...), only the ones that apply now.
+ */
+.list-foot {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: var(--theme-spacing-xs) var(--theme-spacing-md);
+    align-items: center;
+    padding-top: var(--theme-spacing-sm);
+}
+
+.list-foot-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--theme-spacing-xs);
+    align-items: center;
+}
+
 .see-all {
     display: inline-block;
-    margin-top: var(--theme-spacing-sm);
     font-size: var(--theme-font-size-sm);
     color: var(--theme-colors-foreground-muted);
 
