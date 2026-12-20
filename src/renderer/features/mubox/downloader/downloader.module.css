@@ -400,8 +400,8 @@
     gap: var(--theme-spacing-xs);
     align-items: center;
 
-    /* one compact button high even when no action applies, so the list above keeps its height */
-    min-height: 1.625rem;
+    /* one button high even when no action applies, so the list above keeps its height */
+    min-height: 2.25rem;
 }
 
 .list-foot-actions {
@@ -412,11 +412,12 @@
 }
 
 /*
- * A button with an icon before its label keeps the same padding on both sides as every other button (the
- * library's buttons narrow the side with the icon).
+ * Every button of the Downloader has the toolbar's icon buttons' size: 36px high with 10px on each side (their
+ * 16px icon in a 36px square), with or without an icon before its label.
  */
-.even-button[data-with-left-section] {
-    padding-inline-start: var(--button-padding-x);
+:is(a, button).button {
+    height: 2.25rem;
+    padding-inline: 0.625rem;
 }
 
 .section-head {

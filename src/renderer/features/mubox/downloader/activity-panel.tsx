@@ -214,6 +214,7 @@ const ActivityRow = ({
                 <div className={styles.actions}>
                     {details.length > 0 && (
                         <Button
+                            className={styles.button}
                             aria-expanded={open}
                             aria-label={t(
                                 open
@@ -231,6 +232,7 @@ const ActivityRow = ({
                     {action && (
                         <div className={styles.rowAction}>
                             <Button
+                                className={styles.button}
                                 fullWidth
                                 loading={action.loading}
                                 onClick={action.onClick}
@@ -463,6 +465,7 @@ const RecentRow = memo(
                 {canDelete && job.state === 'done' && Boolean(job.find_id) && (
                     <div className={styles.actions}>
                         <Button
+                            className={styles.button}
                             onClick={() => openWrongSongDialog(job.id, jobTitle(job))}
                             size="compact-sm"
                             variant="default"
@@ -474,6 +477,7 @@ const RecentRow = memo(
                 {job.state === 'skipped' && Boolean(job.find_id) && (
                     <div className={styles.actions}>
                         <Button
+                            className={styles.button}
                             loading={notThisSong.isPending}
                             onClick={() => notThisSong.run(job.id, jobTitle(job))}
                             size="compact-sm"
@@ -880,7 +884,7 @@ const ActivityCard = memo(({ item }: { item: Item }) => {
                 {chip && (
                     <div className={styles.cardChip}>
                         <Button
-                            className={styles.evenButton}
+                            className={styles.button}
                             leftSection={chip.warn ? <Icon color="warn" icon="warn" /> : undefined}
                             loading={!chip.warn && busy}
                             onClick={chip.onClick}
@@ -1226,7 +1230,7 @@ export const ActivityPanel = ({
                 trailing={
                     download.count > 0 && (
                         <Button
-                            className={styles.evenButton}
+                            className={styles.button}
                             leftSection={<Icon icon="download" />}
                             loading={download.loading}
                             onClick={download.onDownload}
@@ -1323,6 +1327,7 @@ export const RecentDownloads = () => {
                 }
             >
                 <Button
+                    className={styles.button}
                     component={Link}
                     size="compact-sm"
                     to={AppRoute.LIBRARY_SONGS}

@@ -73,6 +73,7 @@ export const ListFoot = ({
             <div className={styles.listFootActions}>
                 {actions.map((action) => (
                     <Button
+                        className={styles.button}
                         key={action.key}
                         onClick={action.onClick}
                         size="compact-sm"
