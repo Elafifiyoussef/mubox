@@ -254,8 +254,8 @@ export const LinkComposer = ({ addFiles, isChecking, onCheck, status }: LinkComp
                 <div className={styles.composerButtons}>
                     {addFiles && (
                         <Button
-                            className={styles.button}
                             aria-label={t('mubox.addFiles.hint')}
+                            className={styles.button}
                             loading={addFiles.isAdding}
                             onClick={addFiles.onAdd}
                             tooltip={{ label: t('mubox.addFiles.hint') }}
@@ -265,8 +265,8 @@ export const LinkComposer = ({ addFiles, isChecking, onCheck, status }: LinkComp
                         </Button>
                     )}
                     <Button
-                        className={styles.button}
                         aria-label={t('mubox.downloader.check.button')}
+                        className={styles.button}
                         disabled={!value.trim()}
                         loading={isChecking}
                         onClick={onCheck}

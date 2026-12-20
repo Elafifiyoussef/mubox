@@ -214,13 +214,13 @@ const ActivityRow = ({
                 <div className={styles.actions}>
                     {details.length > 0 && (
                         <Button
-                            className={styles.button}
                             aria-expanded={open}
                             aria-label={t(
                                 open
                                     ? 'mubox.downloader.activity.actions.hideDetails'
                                     : 'mubox.downloader.activity.actions.showDetails',
                             )}
+                            className={styles.button}
                             onClick={() => setOpen(!open)}
                             size="compact-sm"
                             variant="default"
