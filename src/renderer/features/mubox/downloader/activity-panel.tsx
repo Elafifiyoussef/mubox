@@ -941,34 +941,40 @@ const ItemList = ({
     const { isAdmin } = useMuboxAccess();
 
     if (items.length === 0) return empty ? <p className={styles.empty}>{empty}</p> : null;
+    // the box under the toolbar scrolls; the cards or rows in it keep their own height (a grid of cards that is
+    // itself the scrolling box gets the box's height and squeezes its rows)
     if (view === 'grid') {
         return (
-            <ul className={`${styles.cardGrid} ${styles.items}`}>
-                {items.map((item) => (
-                    <ActivityCard item={item} key={item.key} />
-                ))}
-            </ul>
+            <div className={styles.items}>
+                <ul className={styles.cardGrid}>
+                    {items.map((item) => (
+                        <ActivityCard item={item} key={item.key} />
+                    ))}
+                </ul>
+            </div>
         );
     }
     return (
-        <ul className={styles.items}>
-            {items.map((item) =>
-                item.found ? (
-                    <FoundRow item={item} key={item.key} />
-                ) : item.status === 'done' && item.job ? (
-                    <RecentRow
-                        canDelete={isAdmin}
-                        job={item.job}
-                        key={item.key}
-                        locale={i18n.language}
-                    />
-                ) : item.job ? (
-                    <ActiveRow job={item.job} key={item.key} />
-                ) : item.find ? (
-                    <FindRow find={item.find} key={item.key} />
-                ) : null,
-            )}
-        </ul>
+        <div className={styles.items}>
+            <ul className={styles.listBare}>
+                {items.map((item) =>
+                    item.found ? (
+                        <FoundRow item={item} key={item.key} />
+                    ) : item.status === 'done' && item.job ? (
+                        <RecentRow
+                            canDelete={isAdmin}
+                            job={item.job}
+                            key={item.key}
+                            locale={i18n.language}
+                        />
+                    ) : item.job ? (
+                        <ActiveRow job={item.job} key={item.key} />
+                    ) : item.find ? (
+                        <FindRow find={item.find} key={item.key} />
+                    ) : null,
+                )}
+            </ul>
+        </div>
     );
 };
 

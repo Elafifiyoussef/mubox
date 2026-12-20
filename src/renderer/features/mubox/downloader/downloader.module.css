@@ -875,16 +875,14 @@
 }
 
 /*
- * The songs of the activity and of Recently downloaded, as cards or rows, under their toolbar: they take the room
- * left and scroll on their own. Rows have no box of their own here, only the lines between them, like the cards.
+ * The box that holds the songs of the activity and of Recently downloaded, as cards or rows, under their toolbar:
+ * it takes the room left and scrolls on its own. Rows have no box of their own in it, only the lines between them,
+ * like the cards.
  */
 .items {
     flex: 1 1 auto;
     min-height: 0;
-    padding: 0;
-    margin: 0;
     overflow-y: auto;
-    list-style: none;
 }
 
 /* last, so it wins over the `overflow: hidden` of .list */
