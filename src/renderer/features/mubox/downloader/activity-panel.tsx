@@ -1039,7 +1039,15 @@ const ItemList = ({
     const [box, setBox] = useState<HTMLDivElement | null>(null);
     const watch = useWatch(box);
 
-    if (items.length === 0) return empty ? <p className={styles.empty}>{empty}</p> : null;
+    // the box takes the room under the toolbar even with nothing in it, so the row under the list stays at the
+    // bottom; an empty list shows its message in the middle of it
+    if (items.length === 0) {
+        return (
+            <div className={`${styles.items} ${styles.itemsEmpty}`}>
+                {empty && <p className={styles.empty}>{empty}</p>}
+            </div>
+        );
+    }
     // the box under the toolbar scrolls; the cards or rows in it keep their own height (a grid of cards that is
     // itself the scrolling box gets the box's height and squeezes its rows)
     if (view === 'grid') {
@@ -1240,8 +1248,8 @@ export const ActivityPanel = ({
                     view={view.view}
                 />
             </FoundActionsContext.Provider>
-            {/* the actions on the whole list that apply now, where Recently downloaded has See all */}
-            {actions.length > 0 && <ListFoot actions={actions} />}
+            {/* always there, at the bottom, like Recently downloaded's: the actions that apply now */}
+            <ListFoot actions={actions} />
         </aside>
     );
 };

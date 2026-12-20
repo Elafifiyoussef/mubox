@@ -119,11 +119,12 @@ export const ActivityToolbar = ({
     return (
         <div className={styles.toolbar}>
             <div className={styles.toolbarSide}>
+                {/* the line after the mark shows only while the mark does (the ring is there during a batch) */}
                 {lead && (
-                    <>
-                        {lead}
+                    <div className={styles.toolbarLead}>
+                        <div className={styles.toolbarLeadItems}>{lead}</div>
                         <Divider orientation="vertical" />
-                    </>
+                    </div>
                 )}
                 <DropdownMenu position="bottom-start">
                     <DropdownMenu.Target>

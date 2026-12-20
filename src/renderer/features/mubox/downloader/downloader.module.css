@@ -128,6 +128,24 @@
     align-items: center;
 }
 
+/* The batch ring and time left, then a line; all of it hidden while neither shows */
+.toolbar-lead {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+    align-self: stretch;
+
+    &:has(> .toolbar-lead-items:empty) {
+        display: none;
+    }
+}
+
+.toolbar-lead-items {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+}
+
 /*
  * The songs as square cards, as many to a row as fit. The grid keeps its full height (the list around it
  * scrolls): a card clips what overflows it, so a grid squeezed into the column would shrink every row to a
@@ -381,7 +399,9 @@
     flex-wrap: wrap;
     gap: var(--theme-spacing-xs);
     align-items: center;
-    padding-top: var(--theme-spacing-sm);
+
+    /* one compact button high even when no action applies, so the list above keeps its height */
+    min-height: 1.625rem;
 }
 
 .list-foot-actions {
@@ -847,13 +867,12 @@
     font-weight: 600;
 }
 
+/* An empty list's message: plain text in the middle of the list's room, like the library's empty pages */
 .empty {
-    padding: var(--theme-spacing-xl) var(--theme-spacing-md);
+    margin: 0;
     font-size: var(--theme-font-size-md);
     color: var(--theme-colors-foreground-muted);
     text-align: center;
-    border: 1px dashed var(--theme-colors-border);
-    border-radius: var(--theme-radius-md);
 }
 
 /*
@@ -865,6 +884,12 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
+}
+
+.items-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 /* One card or row of the list; away from the view it holds a plain box of the same size (NearCell) */
