@@ -1,5 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
-import { createContext, memo, MouseEvent, ReactNode, useContext, useMemo, useState } from 'react';
+import {
+    createContext,
+    memo,
+    MouseEvent,
+    ReactNode,
+    useCallback,
+    useContext,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -35,7 +47,7 @@ import { useEta } from '/@/renderer/features/mubox/downloader/use-eta';
 import { useOpenInLibrary } from '/@/renderer/features/mubox/downloader/use-open-in-library';
 import { openWrongSongDialog } from '/@/renderer/features/mubox/downloader/wrong-song-dialog';
 import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
-import { useMuboxCoverSrc } from '/@/renderer/features/mubox/hooks/use-mubox-cover';
+import { COVER_THUMB, useMuboxCoverSrc } from '/@/renderer/features/mubox/hooks/use-mubox-cover';
 import {
     ActivityItem,
     activityItems,
@@ -179,7 +191,7 @@ const ActivityRow = ({
 
     return (
         // the same stacked row as a playlist in the check results: the header, then what opens under it
-        <li className={`${styles.row} ${styles.playlistRow}`}>
+        <div className={`${styles.row} ${styles.playlistRow}`}>
             <div className={styles.rowHead}>
                 <span
                     aria-label={t(`mubox.downloader.activity.states.${state}`)}
@@ -244,7 +256,7 @@ const ActivityRow = ({
                     ))}
                 </ul>
             )}
-        </li>
+        </div>
     );
 };
 
@@ -439,7 +451,7 @@ const RecentRow = memo(
                   : (job.error ?? '').replace('Already in library · a', 'A');
 
         return (
-            <li className={styles.row}>
+            <div className={styles.row}>
                 <MuboxCover videoId={job.video_id} />
                 <div className={styles.body}>
                     {job.library_path ? <LibraryLink job={job} /> : <TitleLink job={job} />}
@@ -470,7 +482,7 @@ const RecentRow = memo(
                         </Button>
                     </div>
                 )}
-            </li>
+            </div>
         );
     },
 );
@@ -733,6 +745,8 @@ const FoundPick = ({ item }: { item: Item }) => {
  */
 const CardImage = ({ src }: { src: null | string | undefined }) => {
     const [failed, setFailed] = useState<null | string>(null);
+    // the picture fades in once it is decoded, each card on its own, rather than the page waiting for all of them
+    const [shown, setShown] = useState<null | string>(null);
     if (!src || failed === src) {
         return (
             <span aria-hidden="true" className={styles.cardPlaceholder}>
@@ -744,9 +758,11 @@ const CardImage = ({ src }: { src: null | string | undefined }) => {
         <img
             alt=""
             className={styles.cardImage}
+            data-shown={shown === src || undefined}
             decoding="async"
             loading="lazy"
             onError={() => setFailed(src)}
+            onLoad={() => setShown(src)}
             src={src}
         />
     );
@@ -754,7 +770,7 @@ const CardImage = ({ src }: { src: null | string | undefined }) => {
 
 /** A downloaded song's cover, from mubox. */
 const LibraryCardCover = ({ videoId }: { videoId: string }) => {
-    const { failed, src } = useMuboxCoverSrc(videoId);
+    const { failed, src } = useMuboxCoverSrc(videoId, COVER_THUMB);
     return <CardImage src={failed ? null : src} />;
 };
 
@@ -824,7 +840,7 @@ const ActivityCard = memo(({ item }: { item: Item }) => {
 
     // a click anywhere on the card picks the song, a second one unpicks it; the checkbox, the ⋮ menu (and what
     // it opens), Retry or Choose and the title's link keep their own clicks
-    const onClick = (event: MouseEvent<HTMLLIElement>) => {
+    const onClick = (event: MouseEvent<HTMLDivElement>) => {
         if (!found || found.owned) return;
         const target = event.target as HTMLElement;
         if (!event.currentTarget.contains(target)) return;
@@ -833,7 +849,7 @@ const ActivityCard = memo(({ item }: { item: Item }) => {
     };
 
     return (
-        <li
+        <div
             className={`${cardStyles.container} ${styles.card} ${picked ? cardStyles.selected : ''}`}
             data-pickable={pickable || undefined}
             data-picked={picked || undefined}
@@ -880,7 +896,7 @@ const ActivityCard = memo(({ item }: { item: Item }) => {
                     {meta || '\u00a0'}
                 </Text>
             </div>
-        </li>
+        </div>
     );
 });
 
@@ -888,7 +904,7 @@ const ActivityCard = memo(({ item }: { item: Item }) => {
 const FoundRow = memo(({ item }: { item: Item }) => {
     const { menu } = useItemActions(item);
     return (
-        <li className={styles.row}>
+        <div className={styles.row}>
             <span className={styles.rowLead}>
                 <FoundPick item={item} />
             </span>
@@ -907,7 +923,7 @@ const FoundRow = memo(({ item }: { item: Item }) => {
                     <ItemMenu menu={menu} />
                 </div>
             )}
-        </li>
+        </div>
     );
 });
 
@@ -927,6 +943,85 @@ const TimeLeft = ({ count, paused }: { count: number; paused: boolean }) => {
     );
 };
 
+/** Calls `onChange` when the element comes near the scrolling box's view (true) or leaves it (false). */
+type Watch = (element: Element, onChange: (near: boolean) => void) => () => void;
+
+const WatchContext = createContext<null | Watch>(null);
+
+// how far outside the view a card is drawn already, so a scroll finds it ready
+const NEAR = '600px 0px';
+
+/** One IntersectionObserver for every card or row of a list, on its scrolling box. */
+const useWatch = (root: HTMLDivElement | null): Watch => {
+    const observer = useRef<IntersectionObserver | null>(null);
+    const listeners = useRef(new Map<Element, (near: boolean) => void>());
+
+    // a layout effect: it runs before the cards' own effects, which start watching. A new scrolling box (the
+    // list shown, or grid and list swapped) gets a new observer, which takes over what was watched
+    useLayoutEffect(() => {
+        if (!root) return undefined;
+        const watched = listeners.current;
+        const next = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) watched.get(entry.target)?.(entry.isIntersecting);
+            },
+            { root, rootMargin: NEAR },
+        );
+        for (const element of watched.keys()) next.observe(element);
+        observer.current = next;
+        return () => {
+            next.disconnect();
+            if (observer.current === next) observer.current = null;
+        };
+    }, [root]);
+
+    return useCallback<Watch>((element, onChange) => {
+        listeners.current.set(element, onChange);
+        observer.current?.observe(element);
+        return () => {
+            listeners.current.delete(element);
+            observer.current?.unobserve(element);
+        };
+    }, []);
+};
+
+/**
+ * One card or row of a list, drawn only while it is in or near the view: away from it, a plain box of the same
+ * size keeps its place (and the scrollbar), so a long list costs no more than what is on screen.
+ */
+const NearCell = ({ children, kind }: { children: ReactNode; kind: 'card' | 'row' }) => {
+    const watch = useContext(WatchContext);
+    const ref = useRef<HTMLLIElement>(null);
+    // `height`: the size it had when drawn, for the box that stands in for it
+    const [state, setState] = useState({ height: 0, near: false });
+
+    useEffect(() => {
+        const element = ref.current;
+        if (!watch || !element) return undefined;
+        return watch(element, (near) =>
+            setState((current) =>
+                near
+                    ? { ...current, near }
+                    : { height: current.near ? element.offsetHeight : current.height, near },
+            ),
+        );
+    }, [watch]);
+
+    return (
+        <li className={styles.cell} ref={ref}>
+            {state.near ? (
+                children
+            ) : (
+                <div
+                    aria-hidden="true"
+                    className={kind === 'card' ? styles.cardSpacer : styles.rowSpacer}
+                    style={state.height ? { height: state.height } : undefined}
+                />
+            )}
+        </li>
+    );
+};
+
 /** The items as cards or as rows, as the toolbar says; rows are the detailed form (status line, details). */
 const ItemList = ({
     empty,
@@ -939,41 +1034,50 @@ const ItemList = ({
 }) => {
     const { i18n } = useTranslation();
     const { isAdmin } = useMuboxAccess();
+    const [box, setBox] = useState<HTMLDivElement | null>(null);
+    const watch = useWatch(box);
 
     if (items.length === 0) return empty ? <p className={styles.empty}>{empty}</p> : null;
     // the box under the toolbar scrolls; the cards or rows in it keep their own height (a grid of cards that is
     // itself the scrolling box gets the box's height and squeezes its rows)
     if (view === 'grid') {
         return (
-            <div className={styles.items}>
-                <ul className={styles.cardGrid}>
-                    {items.map((item) => (
-                        <ActivityCard item={item} key={item.key} />
-                    ))}
-                </ul>
+            <div className={styles.items} ref={setBox}>
+                <WatchContext.Provider value={watch}>
+                    <ul className={styles.cardGrid}>
+                        {items.map((item) => (
+                            <NearCell key={item.key} kind="card">
+                                <ActivityCard item={item} />
+                            </NearCell>
+                        ))}
+                    </ul>
+                </WatchContext.Provider>
             </div>
         );
     }
     return (
-        <div className={styles.items}>
-            <ul className={styles.listBare}>
-                {items.map((item) =>
-                    item.found ? (
-                        <FoundRow item={item} key={item.key} />
-                    ) : item.status === 'done' && item.job ? (
-                        <RecentRow
-                            canDelete={isAdmin}
-                            job={item.job}
-                            key={item.key}
-                            locale={i18n.language}
-                        />
-                    ) : item.job ? (
-                        <ActiveRow job={item.job} key={item.key} />
-                    ) : item.find ? (
-                        <FindRow find={item.find} key={item.key} />
-                    ) : null,
-                )}
-            </ul>
+        <div className={styles.items} ref={setBox}>
+            <WatchContext.Provider value={watch}>
+                <ul className={styles.listBare}>
+                    {items.map((item) => (
+                        <NearCell key={item.key} kind="row">
+                            {item.found ? (
+                                <FoundRow item={item} />
+                            ) : item.status === 'done' && item.job ? (
+                                <RecentRow
+                                    canDelete={isAdmin}
+                                    job={item.job}
+                                    locale={i18n.language}
+                                />
+                            ) : item.job ? (
+                                <ActiveRow job={item.job} />
+                            ) : item.find ? (
+                                <FindRow find={item.find} />
+                            ) : null}
+                        </NearCell>
+                    ))}
+                </ul>
+            </WatchContext.Provider>
         </div>
     );
 };

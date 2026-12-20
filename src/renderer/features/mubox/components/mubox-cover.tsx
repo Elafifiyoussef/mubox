@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import styles from './mubox-cover.module.css';
 
-import { useMuboxCoverSrc } from '/@/renderer/features/mubox/hooks/use-mubox-cover';
+import { COVER_THUMB, useMuboxCoverSrc } from '/@/renderer/features/mubox/hooks/use-mubox-cover';
 import { Icon } from '/@/shared/components/icon/icon';
 
 interface MuboxCoverProps {
@@ -17,7 +17,7 @@ interface MuboxCoverProps {
 
 /** Square cover tile: the 16:9 thumbnail is cropped to fill, a muted note shows when there is none. */
 export const MuboxCover = ({ fill, videoId, wide }: MuboxCoverProps) => {
-    const { failed, src } = useMuboxCoverSrc(videoId);
+    const { failed, src } = useMuboxCoverSrc(videoId, COVER_THUMB);
 
     return (
         <span

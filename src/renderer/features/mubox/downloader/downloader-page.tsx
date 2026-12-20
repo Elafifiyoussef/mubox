@@ -36,7 +36,7 @@ import {
     buildSelection,
     countOf,
 } from '/@/renderer/features/mubox/lib/queue';
-import { Icon } from '/@/shared/components/icon/icon';
+import { SegmentedControl } from '/@/shared/components/segmented-control/segmented-control';
 import { toast } from '/@/shared/components/toast/toast';
 
 /**
@@ -189,7 +189,7 @@ export const DownloaderPage = () => {
     }, [findsData, jobsData]);
     const recentOpen = useDownloaderViewStore((state) => state.recentOpen);
     const setRecentOpen = useDownloaderViewStore((state) => state.setRecentOpen);
-    // Recently downloaded opens over the cards area, so the box goes to the top for it too
+    // Recently downloaded is shown under the box like the activity, so the box goes to the top for it too
     const docked = checked.length > 0 || checking || open > 0 || recentOpen;
     // at the top, the box is one line until it is clicked
     const [expanded, setExpanded] = useState(false);
@@ -316,45 +316,49 @@ export const DownloaderPage = () => {
                         status={status}
                     />
                 </div>
-                {docked ? (
-                    <div
-                        className={styles.content}
-                        style={{ paddingTop: `calc(${dockHeight}px + var(--theme-spacing-xl))` }}
-                    >
-                        <div className={styles.contentBody}>
-                            {/* the found songs are cards (or rows) with the rest of the activity */}
-                            <div className={styles.layout}>
-                                <ActivityPanel
-                                    download={{
-                                        count: selectedCount,
-                                        hint: downloadHint || downloadEta,
-                                        loading:
-                                            downloadMutation.isPending || findsMutation.isPending,
-                                        onDownload: () => void handleDownload(),
-                                    }}
-                                    foundActions={foundActions}
-                                />
-                            </div>
-                            {/* over the cards area only: the header, the timer and the box stay in reach */}
-                            {recentOpen && (
-                                <div className={styles.recentPanel}>
-                                    <RecentDownloads />
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                ) : (
-                    <div className={styles.content} />
-                )}
-                <button
-                    aria-expanded={recentOpen}
-                    className={styles.recentBar}
-                    onClick={() => setRecentOpen(!recentOpen)}
-                    type="button"
+                {/* under the box: which page is shown (its own row, above that page's toolbar), then the page */}
+                <div
+                    className={styles.content}
+                    data-animate={animate || undefined}
+                    style={
+                        docked
+                            ? { paddingTop: `calc(${dockHeight}px + var(--theme-spacing-xl))` }
+                            : undefined
+                    }
                 >
-                    {t('mubox.downloader.activity.recent')}
-                    <Icon icon={recentOpen ? 'arrowDownS' : 'arrowUpS'} />
-                </button>
+                    <SegmentedControl
+                        className={styles.tabs}
+                        data={[
+                            { label: t('mubox.downloader.activity.title'), value: 'activity' },
+                            { label: t('mubox.downloader.activity.recent'), value: 'recent' },
+                        ]}
+                        onChange={(value) => setRecentOpen(value === 'recent')}
+                        size="md"
+                        value={recentOpen ? 'recent' : 'activity'}
+                    />
+                    {docked && (
+                        <div className={styles.contentBody}>
+                            <div className={styles.layout}>
+                                {recentOpen ? (
+                                    <RecentDownloads />
+                                ) : (
+                                    // the found songs are cards (or rows) with the rest of the activity
+                                    <ActivityPanel
+                                        download={{
+                                            count: selectedCount,
+                                            hint: downloadHint || downloadEta,
+                                            loading:
+                                                downloadMutation.isPending ||
+                                                findsMutation.isPending,
+                                            onDownload: () => void handleDownload(),
+                                        }}
+                                        foundActions={foundActions}
+                                    />
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
             </div>
         </div>
     );

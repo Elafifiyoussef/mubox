@@ -92,49 +92,16 @@
     min-height: 0;
 }
 
-.recent-panel {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    background: var(--theme-colors-background);
-
-    /* the toolbar stays at the top and only the songs scroll (.items), as in the activity under it */
-    > .activity {
-        flex: 1 1 auto;
-        min-height: 0;
-        padding: 0;
-        border: none;
-    }
+/* which page is shown under the box, Activity or Recently downloaded: its own row, above that page's toolbar */
+.tabs {
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-bottom: var(--theme-spacing-md);
 }
 
-/* at the bottom of the page: opens and closes Recently downloaded */
-.recent-bar {
-    display: flex;
-    flex-shrink: 0;
-    gap: var(--theme-spacing-xs);
-    align-items: center;
-    justify-content: center;
-    padding: var(--theme-spacing-sm) 0 0;
-    margin-top: var(--theme-spacing-md);
-    font: inherit;
-    font-size: var(--theme-font-size-sm);
-    font-weight: 600;
-    color: var(--theme-colors-foreground);
-    cursor: pointer;
-    background: transparent;
-    border: none;
-    border-top: 1px solid var(--theme-colors-border);
-
-    &:hover {
-        color: var(--theme-colors-foreground-muted);
-    }
-
-    &:focus-visible {
-        outline: 1px solid var(--theme-colors-primary-filled);
-        outline-offset: 2px;
-    }
+/* the row of tabs moves down with the box as the box goes to the top */
+.content[data-animate] {
+    transition: padding-top var(--dock-time) var(--dock-ease);
 }
 
 /* over Activity and Recently downloaded: ring and order on the left; view, filter and ⋮ on the right */
@@ -208,6 +175,13 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.2s ease-out;
+
+    /* each card's picture fades in once it is decoded */
+    &[data-shown] {
+        opacity: 1;
+    }
 }
 
 /* The checkbox and the ⋮ menu show on hover (the checkbox stays while picked, the menu while it is open) */
@@ -278,8 +252,9 @@
 }
 
 /*
- * The activity is the whole page under the box: its toolbar stays at the top and only its songs scroll (.items).
- * It is its own stacking layer, so the marks and menus on its cards (z-index 6) stay under Recently downloaded.
+ * The activity (or Recently downloaded) is the whole page under the box and its tabs: its toolbar stays at the top
+ * and only its songs scroll (.items). It is its own stacking layer, so the marks and menus on its cards (z-index 6)
+ * stay under the box.
  */
 .layout {
     display: flex;
@@ -883,6 +858,32 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
+}
+
+/* One card or row of the list; away from the view it holds a plain box of the same size (NearCell) */
+.cell {
+    min-width: 0;
+}
+
+/* a card not drawn yet: about a card's shape (the square cover and two lines under it) until it was measured */
+.card-spacer {
+    aspect-ratio: 1 / 1.25;
+}
+
+/* a row not drawn yet: a row's height (the cover tile and its padding) until it was measured */
+.row-spacer {
+    height: 3.5rem;
+    border-bottom: 1px solid var(--theme-colors-border);
+}
+
+/* rows each sit in their own cell here: the line under each row but the last */
+.cell > .row {
+    border-bottom: 1px solid var(--theme-colors-border);
+}
+
+.cell:last-child > .row,
+.cell:last-child > .row-spacer {
+    border-bottom: none;
 }
 
 /* last, so it wins over the `overflow: hidden` of .list */
