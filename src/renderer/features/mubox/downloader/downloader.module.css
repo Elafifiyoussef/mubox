@@ -65,9 +65,9 @@
 }
 
 .dock {
+    visibility: hidden;
     flex-shrink: 0;
     align-self: center;
-    visibility: hidden;
     width: min(48rem, 100%);
 
     &[data-known] {
