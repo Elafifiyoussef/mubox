@@ -150,7 +150,7 @@ export interface FindCandidate {
     /** its file is in the library already: choosing it downloads nothing */
     in_library?: boolean;
     /** where it was found: a library song that may be this one, or a search */
-    source?: 'library' | 'YouTube Music' | 'YouTube' | null;
+    source?: 'library' | 'YouTube' | 'YouTube Music' | null;
     title?: null | string;
     /** a Topic upload or a YouTube Music song: the label's own audio, offered first */
     topic?: boolean;
