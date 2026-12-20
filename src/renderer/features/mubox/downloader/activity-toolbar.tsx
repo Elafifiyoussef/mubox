@@ -56,8 +56,9 @@ export const MenuItems = ({ actions }: { actions: ToolbarAction[] }) => (
 );
 
 /**
- * The row under a list: its actions as plain buttons, the ones that apply now (Cancel all while songs wait, Retry
- * all and Clear all failed when some failed...), so they are one click away; `children` (a link) goes first.
+ * The row under a list: its actions as plain text buttons, the ones that apply now (Cancel all while songs wait,
+ * Retry all and Clear all failed when some failed...), so they are one click away; `children` (See all, the same
+ * button) goes first. All of them are the library's View more button, so every one has the same padding.
  */
 export const ListFoot = ({
     actions,
@@ -73,9 +74,6 @@ export const ListFoot = ({
                 {actions.map((action) => (
                     <Button
                         key={action.key}
-                        leftSection={
-                            <Icon color={action.danger ? 'error' : undefined} icon={action.icon} />
-                        }
                         onClick={action.onClick}
                         size="compact-sm"
                         variant="subtle"

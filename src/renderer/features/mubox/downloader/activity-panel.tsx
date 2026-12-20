@@ -880,6 +880,7 @@ const ActivityCard = memo(({ item }: { item: Item }) => {
                 {chip && (
                     <div className={styles.cardChip}>
                         <Button
+                            className={styles.evenButton}
                             leftSection={chip.warn ? <Icon color="warn" icon="warn" /> : undefined}
                             loading={!chip.warn && busy}
                             onClick={chip.onClick}
@@ -1217,6 +1218,7 @@ export const ActivityPanel = ({
                 trailing={
                     download.count > 0 && (
                         <Button
+                            className={styles.evenButton}
                             leftSection={<Icon icon="download" />}
                             loading={download.loading}
                             onClick={download.onDownload}
@@ -1312,9 +1314,14 @@ export const RecentDownloads = () => {
                         : []
                 }
             >
-                <Link className={styles.seeAll} to={AppRoute.LIBRARY_SONGS}>
+                <Button
+                    component={Link}
+                    size="compact-sm"
+                    to={AppRoute.LIBRARY_SONGS}
+                    variant="subtle"
+                >
                     {t('mubox.downloader.activity.seeAll')}
-                </Link>
+                </Button>
             </ListFoot>
         </section>
     );

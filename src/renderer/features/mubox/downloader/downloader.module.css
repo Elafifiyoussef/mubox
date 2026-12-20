@@ -379,7 +379,7 @@
     display: flex;
     flex-shrink: 0;
     flex-wrap: wrap;
-    gap: var(--theme-spacing-xs) var(--theme-spacing-md);
+    gap: var(--theme-spacing-xs);
     align-items: center;
     padding-top: var(--theme-spacing-sm);
 }
@@ -391,20 +391,12 @@
     align-items: center;
 }
 
-.see-all {
-    display: inline-block;
-    font-size: var(--theme-font-size-sm);
-    color: var(--theme-colors-foreground-muted);
-
-    &:hover {
-        color: var(--theme-colors-foreground);
-        text-decoration: underline;
-    }
-
-    &:focus-visible {
-        outline: 1px solid var(--theme-colors-primary-filled);
-        outline-offset: 2px;
-    }
+/*
+ * A button with an icon before its label keeps the same padding on both sides as every other button (the
+ * library's buttons narrow the side with the icon).
+ */
+.even-button[data-with-left-section] {
+    padding-inline-start: var(--button-padding-x);
 }
 
 .section-head {
