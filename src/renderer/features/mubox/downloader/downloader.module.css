@@ -296,97 +296,21 @@
     border-top: none;
 }
 
-.activity-section {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-}
-
-@container (min-width: 56rem) {
-    /* the title and summary keep their size; the lists under them take what is left */
-    .activity-head {
-        flex-shrink: 0;
-    }
-
-    /*
-     * Needs check, Failed, In progress and Recently downloaded share their column: each keeps its natural
-     * height and, when they do not all fit, they shrink together (the longest the most) and scroll inside.
-     * The shrink factors stay at 1 or more: below 1 in total, a column would shrink only part of the way
-     * and scroll as a whole as well.
-     */
-    .activity-section {
-        flex: 0 10 auto;
-        min-height: 6rem;
-    }
-
-    /* the songs that need you give up their room last (In progress shrinks and scrolls first) */
-    .activity-section[data-kind='failed'] {
-        flex-shrink: 1;
-    }
-
-    /* In progress keeps room for three rows (and its title) before it scrolls: the other lists give way first */
-    .activity-section[data-kind='active'][data-many] {
-        min-height: 12rem;
-    }
-
-    .activity-section > .scroll-y,
-    .activity-section > .scroll-box {
-        flex: 0 1 auto;
-        min-height: 0;
-        max-height: none;
-    }
-}
-
-.activity-head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--theme-spacing-sm);
-}
-
-.summary {
-    display: flex;
-    gap: var(--theme-spacing-md);
-    align-items: center;
-    justify-content: space-between;
-    font-size: var(--theme-font-size-sm);
-    color: var(--theme-colors-foreground-muted);
-}
-
-.summary-counts {
-    display: flex;
-    gap: var(--theme-spacing-md);
-    align-items: center;
-}
-
-.summary-count {
-    display: inline-flex;
-    gap: 4px;
-    align-items: center;
-    font-variant-numeric: tabular-nums;
-    color: var(--theme-colors-foreground);
-}
-
 .summary-eta {
     flex-shrink: 0;
     font-size: var(--theme-font-size-sm);
     font-variant-numeric: tabular-nums;
+
+    &:focus-visible {
+        outline: 1px solid var(--theme-colors-primary-filled);
+        outline-offset: 2px;
+    }
 }
 
 .list-bare {
     padding: 0;
     margin: 0;
     list-style: none;
-}
-
-.scroll-box {
-    max-height: 16rem;
-    overflow-y: auto;
-    border: 1px solid var(--theme-colors-border);
-    border-radius: var(--theme-radius-md);
-
-    &:focus-visible {
-        outline: 1px solid var(--theme-colors-primary-filled);
-    }
 }
 
 /*
@@ -418,20 +342,6 @@
 :is(a, button).button {
     height: 2.25rem;
     padding-inline: 0.625rem;
-}
-
-.section-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--theme-spacing-sm) var(--theme-spacing-md);
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: var(--theme-spacing-sm);
-
-    /* no margin of its own, so the title is centered on the button */
-    .group-head {
-        margin: 0;
-    }
 }
 
 /* the link box with its buttons, and the hint line under it */
@@ -501,7 +411,13 @@
 /* beside the title: the batch in one ring, split by where its songs stand */
 .batch-ring {
     flex-shrink: 0;
+    border-radius: 50%;
     transform: rotate(-90deg);
+
+    &:focus-visible {
+        outline: 1px solid var(--theme-colors-primary-filled);
+        outline-offset: 2px;
+    }
 
     circle {
         stroke: var(--theme-colors-border);
@@ -599,15 +515,6 @@
     &::placeholder {
         color: var(--theme-colors-foreground-muted);
     }
-}
-
-.action-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--theme-spacing-sm) var(--theme-spacing-md);
-    align-items: center;
-    justify-content: space-between;
-    margin-top: var(--theme-spacing-sm);
 }
 
 .hint {
@@ -749,44 +656,6 @@
     width: 4.5rem;
 }
 
-/* a playlist's options and its "Load more", lined up with its videos below the title */
-.playlist-options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--theme-spacing-sm) var(--theme-spacing-lg);
-    align-items: center;
-    padding: var(--theme-spacing-sm) 0 0;
-    margin: var(--theme-spacing-sm) 0 0 calc(1.25rem + var(--theme-spacing-md));
-    border-top: 1px solid var(--theme-colors-border);
-
-    /* the number boxes stand out from the row they sit on */
-    input {
-        border-color: var(--theme-colors-border);
-    }
-}
-
-/* a From or Max box with its name before it, in the options line's font size */
-.option-field {
-    display: flex;
-    gap: var(--theme-spacing-sm);
-    align-items: center;
-    font-size: var(--theme-font-size-sm);
-}
-
-/* "Click songs to pick..." or how many are picked, with Pick all and Pick none */
-.pick-bar {
-    display: flex;
-    gap: var(--theme-spacing-sm);
-    align-items: center;
-    justify-content: space-between;
-    min-height: 1.75rem;
-    margin: var(--theme-spacing-sm) 0 0 calc(1.25rem + var(--theme-spacing-md));
-}
-
-.load-more {
-    margin: var(--theme-spacing-sm) 0 0 calc(1.25rem + var(--theme-spacing-md));
-}
-
 .entries {
     padding: var(--theme-spacing-xs) 0 0;
 
@@ -828,20 +697,6 @@
     }
 }
 
-/* the tick shows on the hovered song, and on every song once one is picked */
-.entry-check {
-    display: flex;
-    visibility: hidden;
-    align-items: center;
-    pointer-events: none;
-
-    .entry:hover &,
-    .entry:focus-visible &,
-    .entries[data-picking='true'] & {
-        visibility: visible;
-    }
-}
-
 /* a download's details: the labels in one column as wide as the longest, so every value starts on one line */
 .details {
     display: grid;
@@ -853,19 +708,6 @@
         grid-template-columns: subgrid;
         grid-column: 1 / -1;
     }
-}
-
-.entry-position {
-    min-width: 1.5rem;
-    font-size: var(--theme-font-size-sm);
-    color: var(--theme-colors-foreground-muted);
-    text-align: right;
-}
-
-.group-head {
-    margin-bottom: var(--theme-spacing-xs);
-    font-size: var(--theme-font-size-md);
-    font-weight: 600;
 }
 
 /* An empty list's message: plain text in the middle of the list's room, like the library's empty pages */

@@ -74,6 +74,7 @@ import { Spinner } from '/@/shared/components/spinner/spinner';
 import { TextScrolling } from '/@/shared/components/text-scrolling/text-scrolling';
 import { Text } from '/@/shared/components/text/text';
 import { toast } from '/@/shared/components/toast/toast';
+import { Tooltip } from '/@/shared/components/tooltip/tooltip';
 
 /** A download's state, or a Spotify song waiting for the user to choose its YouTube result. */
 type RowState = 'needs_check' | JobState;
@@ -882,18 +883,21 @@ const ActivityCard = memo(({ item }: { item: Item }) => {
                         <ItemMenu menu={menu} />
                     </span>
                 </div>
+                {/* Retry or Choose as an icon button, the toolbar's size, so it covers little of the cover */}
                 {chip && (
                     <div className={styles.cardChip}>
-                        <Button
-                            className={styles.button}
-                            leftSection={chip.warn ? <Icon color="warn" icon="warn" /> : undefined}
+                        <ActionIcon
+                            aria-label={chip.label}
+                            icon={chip.warn ? 'warn' : 'refresh'}
+                            iconProps={{
+                                color: chip.warn ? 'warn' : undefined,
+                                size: 'lg',
+                            }}
                             loading={!chip.warn && busy}
                             onClick={chip.onClick}
-                            size="compact-sm"
+                            tooltip={{ label: chip.label }}
                             variant="default"
-                        >
-                            {chip.label}
-                        </Button>
+                        />
                     </div>
                 )}
             </div>
@@ -934,19 +938,22 @@ const FoundRow = memo(({ item }: { item: Item }) => {
     );
 });
 
-/** The time left for what is on its way, short, beside the ring; the long form on hover. */
+/**
+ * The time left for what is on its way, short, beside the ring; the long form in the same hover box as the
+ * ring's, on hover or on keyboard focus.
+ */
 const TimeLeft = ({ count, paused }: { count: number; paused: boolean }) => {
     const { t } = useTranslation();
     const { etaShort, etaText } = useEta();
     const eta = count > 0 && !paused ? etaShort(count) : '';
     if (!eta) return null;
+    const hint = t('mubox.downloader.activity.summary.timeLeftHint', { eta: etaText(count) });
     return (
-        <span
-            className={styles.summaryEta}
-            title={t('mubox.downloader.activity.summary.timeLeftHint', { eta: etaText(count) })}
-        >
-            {eta}
-        </span>
+        <Tooltip label={hint} withinPortal>
+            <span aria-label={hint} className={styles.summaryEta} tabIndex={0}>
+                {eta}
+            </span>
+        </Tooltip>
     );
 };
 

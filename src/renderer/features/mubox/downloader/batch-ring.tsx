@@ -64,6 +64,8 @@ export const BatchRing = () => {
                 className={styles.batchRing}
                 height={SIZE}
                 role="img"
+                // focusable, so its counts show with the keyboard too
+                tabIndex={0}
                 viewBox={`0 0 ${SIZE} ${SIZE}`}
                 width={SIZE}
             >

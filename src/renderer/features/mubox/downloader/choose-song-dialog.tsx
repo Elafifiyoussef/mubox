@@ -72,7 +72,13 @@ const CandidateRow = ({
                 {candidate.why && <div className={styles.meta}>{candidate.why}</div>}
             </div>
             <div className={styles.actions}>
-                <Button loading={busy} onClick={onDownload} size="compact-sm" variant="default">
+                <Button
+                    className={styles.button}
+                    loading={busy}
+                    onClick={onDownload}
+                    size="compact-sm"
+                    variant="default"
+                >
                     {t(
                         candidate.in_library
                             ? 'mubox.downloader.choose.keep'
@@ -164,6 +170,7 @@ const ChooseSongBody = ({ find, modalId }: { find: Find; modalId: string }) => {
             <Group gap="sm" justify="space-between" wrap="nowrap">
                 <Text size="sm">{t('mubox.downloader.choose.link')}</Text>
                 <Button
+                    className={styles.button}
                     component="a"
                     href={youtubeSearchUrl(find.title, find.artists)}
                     rightSection={<Icon icon="externalLink" />}
@@ -192,6 +199,7 @@ const ChooseSongBody = ({ find, modalId }: { find: Find; modalId: string }) => {
                     value={url}
                 />
                 <Button
+                    className={styles.button}
                     disabled={!url.trim()}
                     loading={choose.isPending && picked === 'link'}
                     onClick={() => run({ url: url.trim() })}
@@ -202,6 +210,7 @@ const ChooseSongBody = ({ find, modalId }: { find: Find; modalId: string }) => {
             </Group>
             <Group justify="space-between">
                 <Button
+                    className={styles.button}
                     loading={skip.isPending}
                     onClick={onSkip}
                     tooltip={{ label: t('mubox.downloader.choose.skipHint') }}
