@@ -800,6 +800,9 @@ const ActivityCard = memo(({ item }: { item: Item }) => {
                         </span>
                     ) : item.found ? (
                         <FoundPick item={item} />
+                    ) : item.status === 'done' ? (
+                        // a downloaded song (Recently downloaded) needs no mark; the empty corner keeps ⋮ on the right
+                        <span />
                     ) : (
                         <ItemMark item={item} />
                     )}
