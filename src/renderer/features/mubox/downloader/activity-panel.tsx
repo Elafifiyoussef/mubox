@@ -943,7 +943,7 @@ const ItemList = ({
     if (items.length === 0) return empty ? <p className={styles.empty}>{empty}</p> : null;
     if (view === 'grid') {
         return (
-            <ul className={styles.cardGrid}>
+            <ul className={`${styles.cardGrid} ${styles.items}`}>
                 {items.map((item) => (
                     <ActivityCard item={item} key={item.key} />
                 ))}
@@ -951,7 +951,7 @@ const ItemList = ({
         );
     }
     return (
-        <ul className={`${styles.list} ${styles.scrollY}`}>
+        <ul className={styles.items}>
             {items.map((item) =>
                 item.found ? (
                     <FoundRow item={item} key={item.key} />

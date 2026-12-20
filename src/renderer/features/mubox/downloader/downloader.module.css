@@ -100,11 +100,11 @@
     flex-direction: column;
     background: var(--theme-colors-background);
 
+    /* the toolbar stays at the top and only the songs scroll (.items), as in the activity under it */
     > .activity {
         flex: 1 1 auto;
         min-height: 0;
         padding: 0;
-        overflow-y: auto;
         border: none;
     }
 }
@@ -278,16 +278,15 @@
 }
 
 /*
- * The activity is the whole page under the box; it scrolls inside its own box when there is room for that. It is
- * its own stacking layer, so the marks and menus on its cards (z-index 6) stay under Recently downloaded.
+ * The activity is the whole page under the box: its toolbar stays at the top and only its songs scroll (.items).
+ * It is its own stacking layer, so the marks and menus on its cards (z-index 6) stay under Recently downloaded.
  */
 .layout {
-    display: grid;
+    display: flex;
     flex: 1 1 auto;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
+    flex-direction: column;
     min-height: 0;
-    overflow-y: auto;
+    overflow: hidden;
     isolation: isolate;
 }
 
@@ -302,6 +301,8 @@
 }
 
 .layout > .activity {
+    flex: 1 1 auto;
+    min-height: 0;
     padding-top: 0;
     border-top: none;
 }
@@ -313,21 +314,6 @@
 }
 
 @container (min-width: 56rem) {
-    .layout {
-        grid-template-rows: minmax(0, 1fr);
-        align-items: stretch;
-        overflow: hidden;
-    }
-
-    /*
-     * The list fits the page and scrolls inside its own box. Only a window too short for even its smallest
-     * size scrolls the page, instead of cutting the list off.
-     */
-    .layout > .activity {
-        min-height: 0;
-        overflow-y: auto;
-    }
-
     /* the title and summary keep their size; the lists under them take what is left */
     .activity-head {
         flex-shrink: 0;
@@ -393,6 +379,7 @@
 
 .summary-eta {
     flex-shrink: 0;
+    font-size: var(--theme-font-size-sm);
     font-variant-numeric: tabular-nums;
 }
 
@@ -885,6 +872,19 @@
     text-align: center;
     border: 1px dashed var(--theme-colors-border);
     border-radius: var(--theme-radius-md);
+}
+
+/*
+ * The songs of the activity and of Recently downloaded, as cards or rows, under their toolbar: they take the room
+ * left and scroll on their own. Rows have no box of their own here, only the lines between them, like the cards.
+ */
+.items {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    overflow-y: auto;
+    list-style: none;
 }
 
 /* last, so it wins over the `overflow: hidden` of .list */
