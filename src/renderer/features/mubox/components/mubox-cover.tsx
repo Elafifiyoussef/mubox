@@ -50,8 +50,8 @@ export const YoutubeCover = ({ fill, videoId }: { fill?: boolean; videoId: null 
                     decoding="async"
                     loading="lazy"
                     onError={() => setFailed(true)}
-                    // a card filling a square needs the bigger thumbnail
-                    src={`https://i.ytimg.com/vi/${videoId}/${fill ? 'hqdefault' : 'mqdefault'}.jpg`}
+                    // the 16:9 one: the bigger hqdefault is 4:3 with black bars in the picture itself
+                    src={`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`}
                 />
             )}
         </span>

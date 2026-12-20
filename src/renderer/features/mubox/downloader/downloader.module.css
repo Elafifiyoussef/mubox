@@ -199,9 +199,15 @@
     background: var(--theme-colors-surface);
 }
 
-/* A cover picture, as a block so it fills the card's square with no line gap under it */
+/*
+ * A cover picture fills the card's square: a wide YouTube picture fills it by height and its sides are cut off,
+ * whatever the theme's image fit, so no strips show beside it. A block, so no line gap shows under it.
+ */
 .card-image {
     display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 /* The checkbox and the ⋮ menu show on hover (the checkbox stays while picked, the menu while it is open) */
@@ -272,6 +278,7 @@
 }
 
 /* The activity is the whole page under the box; it scrolls inside its own box when there is room for that */
+/* its own stacking layer, so the marks and menus on its cards (z-index 6) stay under Recently downloaded */
 .layout {
     display: grid;
     flex: 1 1 auto;
@@ -279,6 +286,7 @@
     align-items: start;
     min-height: 0;
     overflow-y: auto;
+    isolation: isolate;
 }
 
 /* A line separates the composer from the activity (no line when it is the whole page) */

@@ -677,8 +677,8 @@ const FoundPick = ({ item }: { item: Item }) => {
 };
 
 /**
- * A card's cover: the picture with the library card's own image styles, or, with none (or one that fails), the
- * Downloader's plain tile with the bigger music icon. The picture goes straight into an <img>, as the rows' covers
+ * A card's cover: the picture filling the square, or, with none (or one that fails), the Downloader's plain tile
+ * with the bigger music icon. The picture goes straight into an <img>, as the rows' covers
  * do: a downloaded song's cover is already a local blob URL, and the shared Image would fetch() it again, which the
  * app's Content Security Policy refuses (connect-src has no blob:), so the card fell back to the tile.
  */
@@ -694,7 +694,7 @@ const CardImage = ({ src }: { src: null | string | undefined }) => {
     return (
         <img
             alt=""
-            className={`${cardStyles.image} ${styles.cardImage}`}
+            className={styles.cardImage}
             decoding="async"
             loading="lazy"
             onError={() => setFailed(src)}
@@ -717,7 +717,7 @@ const CardCover = ({ item }: { item: Item }) =>
         <CardImage
             src={
                 item.videoId
-                    ? `https://i.ytimg.com/vi/${encodeURIComponent(item.videoId)}/hqdefault.jpg`
+                    ? `https://i.ytimg.com/vi/${encodeURIComponent(item.videoId)}/mqdefault.jpg`
                     : null
             }
         />
