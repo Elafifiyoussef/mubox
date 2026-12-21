@@ -1,7 +1,7 @@
 import styles from './downloader.module.css';
 
-import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { AppIconSelection, Icon } from '/@/shared/components/icon/icon';
+import { Tooltip } from '/@/shared/components/tooltip/tooltip';
 
 /**
  * Where a card's song stands: a pick waiting (a quarter of a circle), waiting or being found (half), downloading
@@ -9,10 +9,10 @@ import { AppIconSelection, Icon } from '/@/shared/components/icon/icon';
  */
 export type MarkKind = 'canceled' | 'done' | 'downloading' | 'failed' | 'pick' | 'waiting';
 
-// the icon's color: the theme's own state colors (each theme sets them for its light or dark look); orange for a
-// pick, apart from a failure's red
-const TONE: Record<MarkKind, 'error' | 'info' | 'muted' | 'pick' | 'success'> = {
-    canceled: 'muted',
+// the mark's color: the theme's own state colors (each theme sets them for its light or dark look); orange for a
+// pick, apart from a failure's red, and purple for canceled
+const TONE: Record<MarkKind, 'canceled' | 'error' | 'info' | 'pick' | 'success'> = {
+    canceled: 'canceled',
     done: 'success',
     downloading: 'info',
     failed: 'error',
@@ -46,8 +46,9 @@ const Pie = ({ part }: { part: number }) => {
 };
 
 /**
- * The status on a card's cover, top left: the ⋮ button's twin (same button, icon size and padding), its icon in the
- * status color, always shown. On hover, the status, and for a failure why, in a few plain words.
+ * The status on a card's cover, top left: the ⋮ button's size and corner, but not a button (nothing to click), its
+ * icon in the status color on a soft tint of it, always shown. On hover, the status, and for a failure why, in a
+ * few plain words.
  */
 export const StatusMark = ({
     hint,
@@ -62,14 +63,10 @@ export const StatusMark = ({
     const mark = MARK[kind];
     const text = hint ? `${label}: ${hint}` : label;
     return (
-        <ActionIcon
-            aria-label={text}
-            className={styles.statusMark}
-            data-tone={TONE[kind]}
-            tooltip={{ label: text }}
-            variant="default"
-        >
-            {mark ? <Icon icon={mark} size="lg" /> : <Pie part={PART[kind] ?? 0.5} />}
-        </ActionIcon>
+        <Tooltip label={text} withinPortal>
+            <span aria-label={text} className={styles.statusMark} data-tone={TONE[kind]} role="img">
+                {mark ? <Icon icon={mark} size="lg" /> : <Pie part={PART[kind] ?? 0.5} />}
+            </span>
+        </Tooltip>
     );
 };

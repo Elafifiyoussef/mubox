@@ -240,21 +240,27 @@
 }
 
 /*
- * Where a card's song stands, on its cover: the ⋮ button's look, only the icon takes the status color (the theme's,
- * so it fits light and dark themes alike). Always with a tone, so this wins over the button's own color.
+ * Where a card's song stands, on its cover: the ⋮ button's size and rounding, but no button. Its icon in the
+ * status color (the theme's, so it fits light and dark themes alike) on a soft see-through tint of that color.
  */
-.status-mark[data-tone] {
+.status-mark {
     --mark-color: var(--theme-colors-state-info);
 
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(2.25rem * var(--mantine-scale));
+    height: calc(2.25rem * var(--mantine-scale));
     color: var(--mark-color);
-    cursor: default;
+    background: alpha(var(--mark-color), 0.18);
+    border-radius: var(--mantine-radius-sm);
+
+    &[data-tone='canceled'] {
+        --mark-color: var(--mantine-color-violet-5);
+    }
 
     &[data-tone='error'] {
         --mark-color: var(--theme-colors-state-error);
-    }
-
-    &[data-tone='muted'] {
-        --mark-color: var(--theme-colors-foreground-muted);
     }
 
     &[data-tone='pick'] {
