@@ -719,6 +719,8 @@ const ItemMenu = ({ menu }: { menu: ToolbarAction[] }) => {
                 <ActionIcon
                     aria-label={t('mubox.downloader.toolbar.more')}
                     icon="ellipsisVertical"
+                    // the toolbar's icon size, as Retry or Choose and the status on a card
+                    iconProps={{ size: 'lg' }}
                     title={t('mubox.downloader.toolbar.more')}
                     variant="default"
                 />

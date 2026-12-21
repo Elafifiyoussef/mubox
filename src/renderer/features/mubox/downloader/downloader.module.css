@@ -266,11 +266,11 @@
     }
 }
 
-/* the same size as an icon in the button (Icon size sm) */
+/* the same size as the other icons on a card (Icon size lg) */
 .status-pie {
     width: 1em;
     height: 1em;
-    font-size: var(--theme-font-size-sm);
+    font-size: var(--theme-font-size-lg);
 }
 
 /* a downloaded song's title is a button (it opens the song in the library), drawn as the card's title */

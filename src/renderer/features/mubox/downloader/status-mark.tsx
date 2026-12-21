@@ -46,7 +46,7 @@ const Pie = ({ part }: { part: number }) => {
 };
 
 /**
- * The status on a card's cover, top left: the ⋮ button's twin (same button, size and padding), its icon in the
+ * The status on a card's cover, top left: the ⋮ button's twin (same button, icon size and padding), its icon in the
  * status color, always shown. On hover, the status, and for a failure why, in a few plain words.
  */
 export const StatusMark = ({
@@ -69,7 +69,7 @@ export const StatusMark = ({
             tooltip={{ label: text }}
             variant="default"
         >
-            {mark ? <Icon icon={mark} size="sm" /> : <Pie part={PART[kind] ?? 0.5} />}
+            {mark ? <Icon icon={mark} size="lg" /> : <Pie part={PART[kind] ?? 0.5} />}
         </ActionIcon>
     );
 };
