@@ -93,8 +93,9 @@ interface JobLike {
     video_title?: null | string;
 }
 
-// a skipped download is a song already in the library (or added to another album as a copy): it is listed with
-// the downloaded songs, with its own mark, rather than left out without a word
+// a skipped download is a song already in the library (or added to another album as a copy): finished, as a
+// download. One already in the library shows in Activity with its batch ("Already downloaded"), but not in
+// Recently downloaded, since nothing was downloaded for it; a copy is a new file, so it is listed there
 const JOB_STATUS: Record<string, ItemStatus | undefined> = {
     canceled: 'failed',
     done: 'done',
@@ -354,9 +355,14 @@ export function pickFound<C extends CheckedLike>(checked: C[], ref: FoundRef, on
     });
 }
 
-/** The downloaded songs (and copies), finished after the Clear all mark. */
+/** A download that did not happen: the song is already in the library (and no copy was added). */
+export const alreadyOwned = (job: { error?: null | string; state: string }) =>
+    job.state === 'skipped' && !(job.error ?? '').includes('as a copy');
+
+/** The downloaded songs (and copies), finished after the Clear all mark; not the ones already in the library. */
 export function recentItems<J extends JobLike>(jobs: J[], mark = 0): ActivityItem<J, never>[] {
     return jobs
+        .filter((job) => !alreadyOwned(job))
         .map((job) => fromJob<J, never>(job))
         .filter(
             (item): item is ActivityItem<J, never> =>

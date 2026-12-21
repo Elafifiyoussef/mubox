@@ -52,6 +52,7 @@ import { COVER_THUMB, useMuboxCoverSrc } from '/@/renderer/features/mubox/hooks/
 import {
     ActivityItem,
     activityItems,
+    alreadyOwned,
     filterItems,
     foundItems,
     itemSources,
@@ -668,26 +669,37 @@ const useItemActions = (item: Item) => {
     return { busy, chip, menu };
 };
 
-/** The mark of where an item stands, with its error (short) on hover when it failed. */
-const ItemMark = ({ item }: { item: Item }) => {
+/**
+ * Where a song stands, in a few words under its artist on its card (a card has no mark): waiting, downloading,
+ * why it failed, or already downloaded. None for a song downloaded or found by a search.
+ */
+const useCardStatus = (item: Item): string => {
     const { t } = useTranslation();
-    const state: RowState = item.job
-        ? item.job.state
-        : item.find
-          ? FIND_STATE[item.find.state]
-          : 'done';
-    const mark = STATE_ICON[state];
-    const error =
-        item.status === 'failed'
-            ? shortError(
-                  item.job?.error ?? item.find?.note,
-                  t('mubox.downloader.activity.networkError'),
-              ) || t(`mubox.downloader.activity.states.${state}`)
-            : t(`mubox.downloader.activity.states.${state}`);
-    return (
-        <span aria-label={error} className={styles.cardMark} role="img" title={error}>
-            <Icon animate={mark.spin ? 'spin' : undefined} color={mark.color} icon={mark.icon} />
-        </span>
+    const { find, job } = item;
+    const owned = t('mubox.downloader.activity.cardState.alreadyDownloaded');
+    if (item.found) return item.found.owned ? owned : '';
+    if (job && alreadyOwned(job)) return owned;
+    if (item.status === 'failed') {
+        const state = job ? job.state : find ? FIND_STATE[find.state] : 'failed';
+        if (state === 'canceled') return t('mubox.downloader.activity.cardState.canceled');
+        return (
+            shortError(job?.error ?? find?.note, t('mubox.downloader.activity.networkError')) ||
+            t(`mubox.downloader.activity.states.${state}`)
+        );
+    }
+    if (item.status === 'check') return t('mubox.downloader.activity.cardState.needsPick');
+    if (item.status !== 'progress') return '';
+    if (job) {
+        return t(
+            job.state === 'running'
+                ? 'mubox.downloader.activity.cardState.downloading'
+                : 'mubox.downloader.activity.cardState.waiting',
+        );
+    }
+    return t(
+        find?.state === 'running'
+            ? 'mubox.downloader.activity.cardState.searching'
+            : 'mubox.downloader.activity.cardState.waiting',
     );
 };
 
@@ -839,6 +851,7 @@ const CardTitle = ({ item }: { item: Item }) => {
  */
 const ActivityCard = memo(({ item }: { item: Item }) => {
     const { busy, chip, menu } = useItemActions(item);
+    const status = useCardStatus(item);
     const setChecked = useDownloaderStore((state) => state.setChecked);
     const meta = [item.artist, formatDuration(item.duration)].filter(Boolean).join(' · ');
     const picked = Boolean(item.found?.picked);
@@ -865,34 +878,28 @@ const ActivityCard = memo(({ item }: { item: Item }) => {
             <div className={cardStyles.imageContainer}>
                 <CardCover item={item} />
                 <div className={styles.cardCorners}>
-                    {item.found && !item.found.owned ? (
+                    {pickable ? (
                         // the checkbox shows on hover, and stays while the song is picked
                         <span className={styles.cardHover} data-keep={picked || undefined}>
                             <FoundPick item={item} />
                         </span>
-                    ) : item.found ? (
-                        <FoundPick item={item} />
-                    ) : item.job?.state === 'done' ? (
-                        // a downloaded song needs no mark; the empty corner keeps ⋮ on the right. One already in
-                        // the library (skipped) keeps its mark: nothing was downloaded for it
-                        <span />
                     ) : (
-                        <ItemMark item={item} />
+                        // no mark on a card: where it stands is the line under its artist, and Retry or Choose;
+                        // the empty corner keeps ⋮ on the right
+                        <span />
                     )}
                     <span className={styles.cardHover}>
                         <ItemMenu menu={menu} />
                     </span>
                 </div>
-                {/* Retry or Choose as an icon button, the toolbar's size, so it covers little of the cover */}
+                {/* Retry (Retry all's icon) or Choose as an icon button, the toolbar's size: it covers little of
+                    the cover */}
                 {chip && (
                     <div className={styles.cardChip}>
                         <ActionIcon
                             aria-label={chip.label}
-                            icon={chip.warn ? 'warn' : 'refresh'}
-                            iconProps={{
-                                color: chip.warn ? 'warn' : undefined,
-                                size: 'lg',
-                            }}
+                            icon={chip.warn ? 'list' : 'refresh'}
+                            iconProps={{ size: 'lg' }}
                             loading={!chip.warn && busy}
                             onClick={chip.onClick}
                             tooltip={{ label: chip.label }}
@@ -906,6 +913,15 @@ const ActivityCard = memo(({ item }: { item: Item }) => {
                 <Text className={`${cardStyles.row} ${cardStyles.muted}`} size="sm" title={meta}>
                     {meta || '\u00a0'}
                 </Text>
+                {status && (
+                    <Text
+                        className={`${cardStyles.row} ${cardStyles.muted}`}
+                        size="sm"
+                        title={status}
+                    >
+                        {status}
+                    </Text>
+                )}
             </div>
         </div>
     );

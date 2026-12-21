@@ -4,6 +4,7 @@ import { test } from 'node:test';
 
 import {
     activityItems,
+    alreadyOwned,
     filterItems,
     foundItems,
     itemSources,
@@ -121,7 +122,7 @@ test("activityItems: a download found from a Spotify song keeps that song's arti
     assert.deepEqual([plain.artist, plain.duration], ['Someone', null]);
 });
 
-test('recentItems: downloaded songs, copies and songs already in the library after the Clear all mark', () => {
+test('recentItems: downloaded songs and copies after the Clear all mark, not songs already in the library', () => {
     const jobs = [
         job(1, 'done'),
         job(2, 'skipped', { error: 'Already in library · added as a copy to X' }),
@@ -130,12 +131,14 @@ test('recentItems: downloaded songs, copies and songs already in the library aft
     ];
     assert.deepEqual(
         recentItems(jobs).map((item: { key: string }) => item.key),
-        ['job-1', 'job-2', 'job-3'],
+        ['job-1', 'job-2'],
     );
     assert.deepEqual(
         recentItems(jobs, 1).map((item: { key: string }) => item.key),
-        ['job-2', 'job-3'],
+        ['job-2'],
     );
+    assert.equal(alreadyOwned(jobs[2]), true);
+    assert.equal(alreadyOwned(jobs[1]), false);
 });
 
 test('sortItems: newest first by default, and every order breaks ties newest first', () => {

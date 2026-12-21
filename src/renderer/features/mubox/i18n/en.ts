@@ -154,10 +154,18 @@ export const muboxEn = {
                 undo: 'Undo',
                 wrongSong: 'Wrong song',
             },
-            alreadyInLibrary: 'Already in your library, not downloaded again',
+            alreadyInLibrary: 'Already downloaded',
             cancelAllBody:
                 'The {{count}} songs still waiting are canceled. You can retry them from the Failed filter.',
             cancelAllTitle: 'Cancel all waiting songs?',
+            cardState: {
+                alreadyDownloaded: 'Already downloaded',
+                canceled: 'Canceled',
+                downloading: 'Downloading',
+                needsPick: 'Needs your pick',
+                searching: 'Searching YouTube',
+                waiting: 'Waiting',
+            },
             cleared: 'List cleared.',
             detail: {
                 artists: 'Artists',
@@ -200,7 +208,7 @@ export const muboxEn = {
                 needs_check: 'needs a check',
                 queued: 'waiting',
                 running: 'downloading',
-                skipped: 'already in your library',
+                skipped: 'already downloaded',
             },
             summary: {
                 failed: '{{count}} failed',
