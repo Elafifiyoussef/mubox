@@ -516,7 +516,7 @@
 .link-chip-range {
     display: flex;
     flex-shrink: 0;
-    gap: 2px;
+    gap: var(--theme-spacing-xs);
     align-items: center;
     align-self: stretch;
     padding-left: var(--theme-spacing-sm);
@@ -524,21 +524,24 @@
     border-left: 1px solid var(--theme-colors-border);
 }
 
-/* a number typed in place: the chip's text until hovered or typed in, then a thin box around it */
+/*
+ * A number typed in place: the chip's text, exactly as wide as its digits (set where it is drawn), with no border
+ * and no padding of its own, so it starts where the ID's text would after the line. While it is typed in, a light
+ * background around it (a shadow, so nothing moves).
+ */
 .link-chip-number {
-    padding: 0 2px;
+    padding: 0;
     font: inherit;
     font-variant-numeric: tabular-nums;
     color: inherit;
-    text-align: center;
     outline: none;
     background: transparent;
-    border: 1px solid transparent;
+    border: none;
     border-radius: var(--theme-radius-xs);
 
-    &:hover,
     &:focus {
-        border-color: var(--theme-colors-border);
+        background: var(--theme-colors-surface);
+        box-shadow: 0 0 0 3px var(--theme-colors-surface);
     }
 }
 

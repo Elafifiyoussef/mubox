@@ -93,7 +93,8 @@ const RangeField = ({
                     setDraft(String(value));
                 }
             }}
-            size={Math.max(draft.length, 1)}
+            // as wide as its digits (each one `ch` wide), so it takes no more room than the ID's text
+            style={{ width: `${Math.max(draft.length, 1)}ch` }}
             title={label}
             value={draft}
         />
