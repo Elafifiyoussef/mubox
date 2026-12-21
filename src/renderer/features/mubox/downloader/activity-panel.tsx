@@ -718,7 +718,8 @@ const ItemMenu = ({ menu }: { menu: ToolbarAction[] }) => {
                     variant="default"
                 />
             </DropdownMenu.Target>
-            <DropdownMenu.Dropdown>
+            {/* marked, so the cards keep their places while it is open (useHeldOrder) */}
+            <DropdownMenu.Dropdown data-song-menu>
                 <MenuItems actions={menu} />
             </DropdownMenu.Dropdown>
         </DropdownMenu>
@@ -1057,11 +1058,14 @@ const NearCell = ({ children, kind }: { children: ReactNode; kind: 'card' | 'row
 const ItemList = ({
     empty,
     items,
+    onHover,
     onShowAll,
     view,
 }: {
     empty?: string;
     items: Item[];
+    /** the pointer comes over the cards or rows (true) or leaves them (false) */
+    onHover?: (over: boolean) => void;
     /** the filter hides everything: a button under the message shows all again */
     onShowAll?: () => void;
     view: 'grid' | 'list';
@@ -1094,7 +1098,12 @@ const ItemList = ({
     // itself the scrolling box gets the box's height and squeezes its rows)
     if (view === 'grid') {
         return (
-            <div className={styles.items} ref={setBox}>
+            <div
+                className={styles.items}
+                onPointerEnter={() => onHover?.(true)}
+                onPointerLeave={() => onHover?.(false)}
+                ref={setBox}
+            >
                 <WatchContext.Provider value={watch}>
                     <ul className={styles.cardGrid}>
                         {items.map((item) => (
@@ -1108,7 +1117,12 @@ const ItemList = ({
         );
     }
     return (
-        <div className={styles.items} ref={setBox}>
+        <div
+            className={styles.items}
+            onPointerEnter={() => onHover?.(true)}
+            onPointerLeave={() => onHover?.(false)}
+            ref={setBox}
+        >
             <WatchContext.Provider value={watch}>
                 <ul className={styles.listBare}>
                     {items.map((item) => (
@@ -1149,6 +1163,30 @@ export interface DownloadAction {
  * the filter, in its ⋮ menu Pick all, Pick none, Clear found songs, Cancel all (asked first), Retry all and Clear
  * all failed, and Download when found songs are picked.
  */
+/**
+ * The items in their new order, or, while `held` or while a menu is open (a song's ⋮ menu), in the order they had,
+ * with new ones after them: a card does not move away from under the pointer or from its open menu.
+ */
+const useHeldOrder = <T extends { key: string }>(items: T[], held: boolean): T[] => {
+    const last = useRef<string[]>([]);
+    return useMemo(() => {
+        const hold = held || document.querySelector('[data-song-menu]') !== null;
+        if (!hold) {
+            last.current = items.map((item) => item.key);
+            return items;
+        }
+        const byKey = new Map(items.map((item) => [item.key, item]));
+        const known = new Set(last.current);
+        const kept = last.current.flatMap((key) => {
+            const item = byKey.get(key);
+            return item ? [item] : [];
+        });
+        const next = [...kept, ...items.filter((item) => !known.has(item.key))];
+        last.current = next.map((item) => item.key);
+        return next;
+    }, [held, items]);
+};
+
 /**
  * The items, with each one that did not change since the last time (the same fields, job and find) kept as its
  * earlier object: the lists are read again every few seconds, and only the cards and rows that changed are drawn
@@ -1195,10 +1233,14 @@ export const ActivityPanel = ({
         return activityItems(jobs, finds, { cleared, start: batchStart(jobs, finds, since) });
     }, [cleared, data, findsData, since]);
     const all = useKeepSame(useMemo(() => [...found, ...activity], [activity, found]));
-    const shown = useMemo(
+    const sorted = useMemo(
         () => sortItems(filterItems(all, view.statuses), view.sort),
         [all, view.sort, view.statuses],
     );
+    // the cards keep their places while the pointer is over them or one's menu is open: a song that changed group
+    // moves at the next read of the lists (every few seconds) once the pointer has left
+    const [hovered, setHovered] = useState(false);
+    const shown = useHeldOrder(sorted, hovered);
 
     if (isLoading) return <Spinner container />;
     if (!data) return null;
@@ -1306,6 +1348,7 @@ export const ActivityPanel = ({
                         all.length === 0 ? undefined : t('mubox.downloader.toolbar.nothingShown')
                     }
                     items={shown}
+                    onHover={setHovered}
                     onShowAll={
                         all.length > 0 ? () => setView('activity', { statuses: [] }) : undefined
                     }

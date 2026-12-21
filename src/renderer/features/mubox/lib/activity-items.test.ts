@@ -184,6 +184,38 @@ test('sortItems: newest first by default, and every order breaks ties newest fir
     assert.deepEqual(titles('status'), ['gamma', 'beta', 'alpha']);
 });
 
+test('sortItems by status: what needs you first, then each link together in its order', () => {
+    const item = (
+        title: string,
+        status: string,
+        source: null | string,
+        position: null | number,
+    ) => ({
+        artist: null,
+        created: 1,
+        position,
+        source,
+        status,
+        title,
+        updated: 1,
+    });
+    const items = [
+        item('done', 'done', null, null),
+        item('b2', 'progress', 'B', 2),
+        item('a3', 'progress', 'A', 3),
+        item('owned', 'owned', null, null),
+        item('found', 'found', null, null),
+        item('b1', 'progress', 'B', 1),
+        item('failed', 'failed', null, null),
+        item('pick', 'check', null, null),
+        item('a1', 'progress', 'A', 1),
+    ];
+    assert.deepEqual(
+        sortItems(items, 'status').map((i: { title: string }) => i.title),
+        ['pick', 'failed', 'a1', 'a3', 'b1', 'b2', 'found', 'owned', 'done'],
+    );
+});
+
 test('filterItems and itemSources: by status and by album or playlist', () => {
     const items = [
         { source: 'Road trip', status: 'failed' as const },

@@ -15,6 +15,8 @@ export interface ActivityItem<J, F> {
     /** a download (absent for a Spotify song still being found) */
     job?: J;
     key: string;
+    /** its place in the album or playlist it came from, when it came from one */
+    position: null | number;
     /** the album or playlist it came from, when it came from one */
     source: null | string;
     status: ItemStatus;
@@ -79,6 +81,7 @@ interface FindLike {
     id: number;
     /** the download, once found */
     job_id?: null | number;
+    position?: null | number;
     source_title: null | string;
     state: string;
     title: string;
@@ -91,6 +94,7 @@ interface JobLike {
     error?: null | string;
     id: number;
     playlist_title: null | string;
+    position?: null | number;
     state: string;
     title: null | string;
     updated: number;
@@ -120,13 +124,14 @@ const FIND_STATUS: Record<string, ItemStatus | undefined> = {
     running: 'progress',
 };
 
+// what needs the user first (a pick, then a failure), then what is moving, then what is settled
 const STATUS_ORDER: Record<ItemStatus, number> = {
-    check: 1,
-    done: 4,
-    failed: 2,
-    found: 0,
-    owned: 5,
-    progress: 3,
+    check: 0,
+    done: 5,
+    failed: 1,
+    found: 3,
+    owned: 4,
+    progress: 2,
 };
 
 // found songs sort as the newest of all, in the order the search listed them
@@ -157,6 +162,7 @@ const fromJob = <J extends JobLike, F>(job: J, from?: FindLike): ActivityItem<J,
         duration: from?.duration ?? null,
         job,
         key: `job-${job.id}`,
+        position: job.position ?? from?.position ?? null,
         source: job.playlist_title,
         status,
         title: job.video_title || job.title || job.video_id,
@@ -174,6 +180,7 @@ const fromFind = <J, F extends FindLike>(find: F): ActivityItem<J, F> | null => 
         duration: find.duration,
         find,
         key: `find-${find.id}`,
+        position: find.position ?? null,
         source: find.source_title,
         status,
         title: find.title,
@@ -258,6 +265,7 @@ export function foundItems<J, F, C extends CheckedLike>(checked: C[]): ActivityI
                     wholeUrl: item.playlist_url ?? null,
                 },
                 key: `found-${index}`,
+                position: null,
                 source: null,
                 status: 'found',
                 title: item.title || item.video_id || '',
@@ -282,6 +290,7 @@ export function foundItems<J, F, C extends CheckedLike>(checked: C[]): ActivityI
                     wholeUrl: null,
                 },
                 key: `found-${index}-${entry.position}`,
+                position: entry.position,
                 source: item.title ?? null,
                 // one already in the library is filtered with the songs already downloaded, not with Found
                 status: entry.in_library ? 'owned' : 'found',
@@ -406,13 +415,16 @@ export function shortError(error: null | string | undefined, network: string): s
 }
 
 /**
- * Sorted by `key`; newest first is the default, and every order ends on newest first. Newest and oldest go by
- * when a song was added, which does not change, so a song does not move when it starts or ends.
+ * Sorted by `key`; every order ends on newest first. Newest and oldest go by when a song was added, which does not
+ * change, so a song does not move when it starts or ends. By status (Activity's default): what needs the user
+ * first (a pick, a failure), then in progress, found, already downloaded and downloaded; in each group the songs
+ * of one album or playlist stay together, in its order.
  */
 export function sortItems<
     T extends {
         artist: null | string;
         created: number;
+        position?: null | number;
         source: null | string;
         status: ItemStatus;
         title: string;
@@ -426,7 +438,10 @@ export function sortItems<
         newest: () => 0,
         oldest: (a, b) => a.created - b.created || a.updated - b.updated,
         source: (a, b) => text(a.source).localeCompare(text(b.source)),
-        status: (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status],
+        status: (a, b) =>
+            STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
+            text(a.source).localeCompare(text(b.source)) ||
+            (a.position ?? Infinity) - (b.position ?? Infinity),
     };
     return [...items].sort((a, b) => by[key](a, b) || newest(a, b));
 }

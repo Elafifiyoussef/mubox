@@ -29,11 +29,13 @@ interface DownloaderViewState {
 }
 
 const DEFAULT_VIEW: ListView = { sort: 'newest', sources: [], statuses: [], view: 'grid' };
+// Activity shows what needs the user first (a pick, a failure), then what is moving, then what is settled
+const DEFAULT_ACTIVITY: ListView = { ...DEFAULT_VIEW, sort: 'status' };
 
 export const useDownloaderViewStore = createWithEqualityFn<DownloaderViewState>()(
     persist(
         (set) => ({
-            activity: DEFAULT_VIEW,
+            activity: DEFAULT_ACTIVITY,
             recent: DEFAULT_VIEW,
             recentOpen: false,
             setRecentOpen: (recentOpen) => set({ recentOpen }),
@@ -62,12 +64,20 @@ export const useDownloaderViewStore = createWithEqualityFn<DownloaderViewState>(
                     recent: open(kept.recent, current.recent),
                 };
             },
+            // version 2: Activity's default order is by status; an order kept by version 1 was its newest first
+            migrate: (saved, version) => {
+                const kept = (saved ?? {}) as Pick<DownloaderViewState, 'activity' | 'recent'>;
+                if (version < 2 && kept.activity) {
+                    return { ...kept, activity: { ...kept.activity, sort: 'status' as const } };
+                }
+                return kept;
+            },
             name: 'store_mubox_downloader_view',
             partialize: (state) => ({
                 activity: { ...state.activity, sources: [], statuses: [] },
                 recent: { ...state.recent, sources: [], statuses: [] },
             }),
-            version: 1,
+            version: 2,
         },
     ),
 );

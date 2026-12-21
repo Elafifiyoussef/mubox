@@ -365,7 +365,7 @@ export const muboxEn = {
                 newest: 'Newest first',
                 oldest: 'Oldest first',
                 source: 'Album or playlist',
-                status: 'Status',
+                status: 'What needs you first',
             },
             status: {
                 check: 'Needs your pick',

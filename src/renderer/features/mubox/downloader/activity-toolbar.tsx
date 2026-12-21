@@ -121,7 +121,7 @@ const FilterChoice = ({
     </DropdownMenu.Item>
 );
 
-const SORTS: SortKey[] = ['newest', 'oldest', 'name', 'artist', 'source', 'status'];
+const SORTS: SortKey[] = ['status', 'newest', 'oldest', 'name', 'artist', 'source'];
 const STATUSES: ItemStatus[] = ['found', 'progress', 'failed', 'check', 'done', 'owned'];
 
 /**
