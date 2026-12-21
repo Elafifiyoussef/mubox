@@ -63,9 +63,12 @@ export const MenuItems = ({ actions }: { actions: ToolbarAction[] }) => (
 export const ListFoot = ({
     actions,
     children,
+    trailing,
 }: {
     actions: ToolbarAction[];
     children?: ReactNode;
+    /** at the right end of the row: the main action (Download, for the found songs that are picked) */
+    trailing?: ReactNode;
 }) => (
     <div className={styles.listFoot}>
         {children}
@@ -84,29 +87,27 @@ export const ListFoot = ({
                 ))}
             </div>
         )}
+        {trailing && <div className={styles.listFootTrailing}>{trailing}</div>}
     </div>
 );
 
 const SORTS: SortKey[] = ['newest', 'oldest', 'name', 'artist', 'source', 'status'];
-const STATUSES: ItemStatus[] = ['found', 'progress', 'failed', 'check', 'done'];
+const STATUSES: ItemStatus[] = ['found', 'progress', 'failed', 'check', 'done', 'owned'];
 
 /**
  * The bar over Activity and Recently downloaded, laid out and drawn like the library pages' bar (Albums, Tracks):
  * on the left an optional mark (the batch ring) and a line, then the order and the filter; on the right cards or
- * rows and, last, an optional button (`trailing`: Download, for the found songs that are picked). Its buttons have
- * no background until hovered. Activity filters by status, Recently downloaded by album or playlist (`sources`),
+ * rows. Its buttons have no background until hovered. Activity filters by status, Recently downloaded by album or playlist (`sources`),
  * and only Activity sorts by status. The actions on the whole list are in the row under it (ListFoot).
  */
 export const ActivityToolbar = ({
     lead,
     list,
     sources = [],
-    trailing,
 }: {
     lead?: ReactNode;
     list: ListName;
     sources?: string[];
-    trailing?: ReactNode;
 }) => {
     const { t } = useTranslation();
     const view = useDownloaderViewStore((state) => state[list]);
@@ -220,7 +221,6 @@ export const ActivityToolbar = ({
                     }}
                     variant="subtle"
                 />
-                {trailing}
             </div>
         </div>
     );

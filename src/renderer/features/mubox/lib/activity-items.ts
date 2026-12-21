@@ -37,8 +37,14 @@ export interface FoundRef {
     wholeUrl: null | string;
 }
 
-/** Where an item stands: found by a search, on its way, failed, waiting for the user's pick, or downloaded. */
-export type ItemStatus = 'check' | 'done' | 'failed' | 'found' | 'progress';
+/**
+ * Where an item stands: found by a search, on its way, failed, waiting for the user's pick, downloaded, or not
+ * downloaded because it is already in the library (`owned`).
+ */
+export type ItemStatus = 'check' | 'done' | 'failed' | 'found' | 'owned' | 'progress';
+
+/** Finished: downloaded, or already in the library. */
+export const isFinished = (status: ItemStatus) => status === 'done' || status === 'owned';
 
 export type SortKey = 'artist' | 'name' | 'newest' | 'oldest' | 'source' | 'status';
 
@@ -119,6 +125,7 @@ const STATUS_ORDER: Record<ItemStatus, number> = {
     done: 4,
     failed: 2,
     found: 0,
+    owned: 5,
     progress: 3,
 };
 
@@ -142,7 +149,7 @@ export const MAX_ERROR = 200;
 
 /** `from`: the Spotify song the download was found for, which knows its artists and length from the start. */
 const fromJob = <J extends JobLike, F>(job: J, from?: FindLike): ActivityItem<J, F> | null => {
-    const status = JOB_STATUS[job.state];
+    const status = alreadyOwned(job) ? 'owned' : JOB_STATUS[job.state];
     if (!status) return null;
     return {
         artist: from?.artists || job.uploader || null,
@@ -206,7 +213,7 @@ export function activityItems<J extends JobLike, F extends FindLike>(
     ].filter(
         (item): item is ActivityItem<J, F> =>
             item !== null &&
-            (item.status !== 'done' ||
+            (!isFinished(item.status) ||
                 (item.created >= batch.start && item.updated > batch.cleared)),
     );
 }

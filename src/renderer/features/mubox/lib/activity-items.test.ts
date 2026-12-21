@@ -84,6 +84,11 @@ test("activityItems: the batch's finished songs stay until Clear finished", () =
     assert.deepEqual(keys({ cleared: 0, start: 5 }), ['job-5', 'job-6', 'job-7']);
     // Clear finished at 6: what had finished by then goes, what finished later stays
     assert.deepEqual(keys({ cleared: 6, start: 5 }), ['job-6', 'job-7']);
+    // a song already in the library has its own status, for the filter
+    const statuses = activityItems(jobs, [], { cleared: 0, start: 5 }).map(
+        (item: { status: string }) => item.status,
+    );
+    assert.deepEqual(statuses, ['done', 'owned', 'progress']);
 });
 
 test('keepSame: an item that did not change keeps its object', () => {

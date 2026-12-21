@@ -335,6 +335,11 @@
     align-items: center;
 }
 
+/* the main action at the row's right end, apart from the others */
+.list-foot-trailing {
+    margin-left: auto;
+}
+
 /*
  * Every button of the Downloader has the toolbar's icon buttons' size: 36px high with 10px on each side (their
  * 16px icon in a 36px square), with or without an icon before its label.
@@ -765,8 +770,13 @@
     min-width: 0;
 }
 
-/* a card not drawn yet: about a card's shape (the square cover and two lines under it) until it was measured */
+/*
+ * A card not drawn yet: about a card's shape (the square cover and two lines under it) until it was measured. It
+ * keeps the cell's width: with only a height (the measured one) the aspect ratio would set its width from that
+ * height, wider than the column for a card with a status line, and the list would scroll sideways.
+ */
 .card-spacer {
+    width: 100%;
     aspect-ratio: 1 / 1.25;
 }
 

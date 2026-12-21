@@ -369,6 +369,7 @@ export const muboxEn = {
                 done: 'Downloaded',
                 failed: 'Failed',
                 found: 'Found',
+                owned: 'Already downloaded',
                 progress: 'In progress',
             },
         },

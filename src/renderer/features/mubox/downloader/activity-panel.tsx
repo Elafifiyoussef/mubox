@@ -55,6 +55,7 @@ import {
     alreadyOwned,
     filterItems,
     foundItems,
+    isFinished,
     itemSources,
     keepSame,
     pickAllFound,
@@ -616,7 +617,7 @@ const useItemActions = (item: Item) => {
             },
         );
     }
-    if (item.status === 'done' && job) {
+    if (isFinished(item.status) && job) {
         menu.push({
             icon: 'album',
             key: 'open',
@@ -795,7 +796,7 @@ const LibraryCardCover = ({ videoId }: { videoId: string }) => {
 
 /** The cover of a song on its card: from mubox once downloaded, its YouTube thumbnail before. */
 const CardCover = ({ item }: { item: Item }) =>
-    item.status === 'done' && item.job ? (
+    isFinished(item.status) && item.job ? (
         <LibraryCardCover videoId={item.job.video_id} />
     ) : (
         <CardImage
@@ -830,7 +831,7 @@ const CardLibraryTitle = ({ job }: { job: Job }) => {
 /** A card's title, in the library card's own title style: to the song in the library, on YouTube, or plain. */
 const CardTitle = ({ item }: { item: Item }) => {
     const { job } = item;
-    if (job?.library_path && item.status === 'done') return <CardLibraryTitle job={job} />;
+    if (job?.library_path && isFinished(item.status)) return <CardLibraryTitle job={job} />;
     return (
         <Text className={`${cardStyles.row} ${cardStyles.bold}`} size="md" title={item.title}>
             {job ? (
@@ -1101,7 +1102,7 @@ const ItemList = ({
                         <NearCell key={item.key} kind="row">
                             {item.found ? (
                                 <FoundRow item={item} />
-                            ) : item.status === 'done' && item.job ? (
+                            ) : isFinished(item.status) && item.job ? (
                                 <RecentRow
                                     canDelete={isAdmin}
                                     job={item.job}
@@ -1193,7 +1194,7 @@ export const ActivityPanel = ({
         (item) => item.job?.state === 'queued' || item.find?.state === 'queued',
     ).length;
     const failed = activity.filter((item) => item.status === 'failed');
-    const finished = activity.filter((item) => item.status === 'done').length;
+    const finished = activity.filter((item) => isFinished(item.status)).length;
     const onTheirWay = activity.filter((item) => item.status === 'progress').length;
 
     const actions: ToolbarAction[] = [];
@@ -1283,6 +1284,21 @@ export const ActivityPanel = ({
                     </>
                 }
                 list="activity"
+            />
+            <FoundActionsContext.Provider value={foundActions}>
+                <ItemList
+                    // nothing at all yet: the area stays empty until the first card
+                    empty={
+                        all.length === 0 ? undefined : t('mubox.downloader.toolbar.nothingShown')
+                    }
+                    items={shown}
+                    view={view.view}
+                />
+            </FoundActionsContext.Provider>
+            {/* always there, at the bottom, like Recently downloaded's: the actions that apply now, and Download
+                at its right end */}
+            <ListFoot
+                actions={actions}
                 trailing={
                     download.count > 0 && (
                         <Button
@@ -1298,18 +1314,6 @@ export const ActivityPanel = ({
                     )
                 }
             />
-            <FoundActionsContext.Provider value={foundActions}>
-                <ItemList
-                    // nothing at all yet: the area stays empty until the first card
-                    empty={
-                        all.length === 0 ? undefined : t('mubox.downloader.toolbar.nothingShown')
-                    }
-                    items={shown}
-                    view={view.view}
-                />
-            </FoundActionsContext.Provider>
-            {/* always there, at the bottom, like Recently downloaded's: the actions that apply now */}
-            <ListFoot actions={actions} />
         </aside>
     );
 };
