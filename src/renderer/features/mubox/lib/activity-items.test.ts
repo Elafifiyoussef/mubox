@@ -187,11 +187,11 @@ test('sortItems: newest first by default, and every order breaks ties newest fir
 test('sortItems by status: what needs you first, then each link together in its order', () => {
     const item = (
         title: string,
-        status: string,
+        status: 'check' | 'done' | 'failed' | 'found' | 'owned' | 'progress',
         source: null | string,
         position: null | number,
     ) => ({
-        artist: null,
+        artist: null as null | string,
         created: 1,
         position,
         source,
