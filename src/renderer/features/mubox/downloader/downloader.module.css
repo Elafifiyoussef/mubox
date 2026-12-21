@@ -479,10 +479,10 @@
 
 /*
  * A chip in two parts split by a thin line, as one box: the icon of where the link is from and what it is, then its
- * id. The chip's own colors, radius and font.
+ * id. The chip's own colors, radius and font. Its text (the pill's label, its first child) is one row with every
+ * part centered on it: the icon, the kind, the line, the id and the x.
  */
-/* the chip's text as one row, every part centered on it: the icon, the kind, the line, the id and the x */
-.link-chip :global(.mantine-Pill-label) {
+.link-chip > span:first-child {
     display: flex;
     align-items: center;
 }
