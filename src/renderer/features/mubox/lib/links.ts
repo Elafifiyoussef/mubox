@@ -13,6 +13,8 @@
 export interface ParsedLink {
     id: string;
     kind: 'mix' | 'playlist' | 'spotify' | 'video';
+    /** pasted from YouTube Music (music.youtube.com): its chip shows YouTube Music's icon (see fromYoutubeMusic) */
+    music?: boolean;
     /** spotify only: playlist, album or track; none for a short share link, which only Check can follow */
     spotifyType?: SpotifyType;
     /** the link as mubox's Check gets it */
@@ -117,6 +119,10 @@ const urlOn = (raw: string, hosts: Set<string>): null | URL => {
 
 /** A pasted word as a YouTube URL, or null when it is not one. */
 const youtubeUrl = (raw: string) => urlOn(raw, HOSTS);
+
+/** A link pasted from YouTube Music rather than YouTube (the same video or playlist to mubox). */
+export const fromYoutubeMusic = (raw: string) =>
+    youtubeUrl(raw)?.hostname.toLowerCase() === 'music.youtube.com';
 
 /** A link to a personal mix (My Mix), which YouTube only builds for the signed-in account. */
 export const isPersonalMix = (raw: string) => {

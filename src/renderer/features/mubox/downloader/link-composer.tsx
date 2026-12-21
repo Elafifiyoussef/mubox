@@ -9,9 +9,14 @@ import {
     linksText,
     useDownloaderStore,
 } from '/@/renderer/features/mubox/downloader/downloader-state.store';
-import { isPersonalMix, ParsedLink, parseLink } from '/@/renderer/features/mubox/lib/links';
+import {
+    fromYoutubeMusic,
+    isPersonalMix,
+    ParsedLink,
+    parseLink,
+} from '/@/renderer/features/mubox/lib/links';
 import { Button } from '/@/shared/components/button/button';
-import { Icon } from '/@/shared/components/icon/icon';
+import { AppIconSelection, Icon } from '/@/shared/components/icon/icon';
 import { Pill } from '/@/shared/components/pill/pill';
 import { toast } from '/@/shared/components/toast/toast';
 
@@ -29,6 +34,12 @@ const PERSONAL_MIX_TOAST = 'personal-mix-toast';
 const sameLink = (chip: LinkChip, link: ParsedLink) =>
     !isInvalidChip(chip) && chip.kind === link.kind && chip.id === link.id;
 
+/** The link in one word, as a chip: where it was pasted from (YouTube Music) is kept for its icon. */
+const toChip = (word: string): null | ParsedLink => {
+    const link = parseLink(word);
+    return link && fromYoutubeMusic(word) ? { ...link, music: true } : link;
+};
+
 /** What a chip holds as text, to edit it. */
 const chipText = (chip: LinkChip) => (isInvalidChip(chip) ? chip.text : chip.url);
 
@@ -43,7 +54,7 @@ const split = (text: string, finished: boolean, known: LinkChip[]) => {
     const left: string[] = [];
     const personalMixes = words.filter(isPersonalMix);
     for (const word of words.filter(Boolean)) {
-        const link = parseLink(word);
+        const link = toChip(word);
         if (!link) left.push(word);
         else if (!chips.some((chip) => sameLink(chip, link))) chips.push(link);
     }
@@ -53,19 +64,26 @@ const split = (text: string, finished: boolean, known: LinkChip[]) => {
 };
 
 /**
- * What a chip says it is: an album link (OLAK5uy_) or album page (MPREb_) is a playlist to mubox, but the person knows
- * it as an album. A Spotify link says which Spotify kind it is (playlist, album or song); a short share link is only
- * a Spotify link until Check follows it.
+ * What a chip says it is, in one word (where it is from is its icon): an album link (OLAK5uy_) or album page
+ * (MPREb_) is a playlist to mubox, but the person knows it as an album. A Spotify link says its kind (playlist,
+ * album or song); a short share link is only a link until Check follows it. A video from YouTube Music is a song.
  */
 const kindOf = (chip: LinkChip) => {
     if (isInvalidChip(chip)) return 'invalid';
     if (chip.kind === 'spotify') {
-        if (!chip.spotifyType) return 'spotifyLink';
-        const type = chip.spotifyType;
-        return `spotify${type[0].toUpperCase()}${type.slice(1)}`;
+        if (!chip.spotifyType) return 'link';
+        return chip.spotifyType === 'track' ? 'song' : chip.spotifyType;
     }
     const isAlbum = ['MPREb_', 'OLAK5uy_'].some((prefix) => chip.id.startsWith(prefix));
-    return chip.kind === 'playlist' && isAlbum ? 'album' : chip.kind;
+    if (chip.kind === 'playlist' && isAlbum) return 'album';
+    return chip.kind === 'video' && chip.music ? 'song' : chip.kind;
+};
+
+/** Where a chip's link is from, as its icon; text that is no link has the warning one. */
+const iconOf = (chip: LinkChip): AppIconSelection => {
+    if (isInvalidChip(chip)) return 'warn';
+    if (chip.kind === 'spotify') return 'brandSpotify';
+    return chip.music ? 'brandYouTubeMusic' : 'brandYouTube';
 };
 
 /**
@@ -144,7 +162,7 @@ export const LinkComposer = ({ addFiles, isChecking, onCheck, status }: LinkComp
             const others = chips.filter((_, i) => i !== index);
             const made: LinkChip[] = [];
             for (const word of words) {
-                const link = parseLink(word);
+                const link = toChip(word);
                 if (!link) made.push({ invalid: true, text: word });
                 else if (![...others, ...made].some((chip) => sameLink(chip, link)))
                     made.push(link);
@@ -229,7 +247,13 @@ export const LinkComposer = ({ addFiles, isChecking, onCheck, status }: LinkComp
                                 }
                                 withRemoveButton
                             >
+                                {/* where it is from and what it is, a thin line, then its id */}
                                 <span className={styles.linkChipKind}>
+                                    <Icon
+                                        color={isInvalidChip(chip) ? 'error' : undefined}
+                                        icon={iconOf(chip)}
+                                        size="sm"
+                                    />
                                     {t(`mubox.downloader.check.kind.${kindOf(chip)}`)}
                                 </span>
                                 {isInvalidChip(chip) ? chip.text : chip.id}

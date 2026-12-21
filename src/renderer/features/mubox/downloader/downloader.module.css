@@ -477,9 +477,19 @@
     cursor: default;
 }
 
+/*
+ * A chip in two parts split by a thin line, as one box: the icon of where the link is from and what it is, then its
+ * id. The chip's own colors, radius and font.
+ */
 .link-chip-kind {
-    margin-right: var(--theme-spacing-xs);
+    display: inline-flex;
+    gap: var(--theme-spacing-xs);
+    align-items: center;
+    padding-right: var(--theme-spacing-sm);
+    margin-right: var(--theme-spacing-sm);
     font-weight: 600;
+    vertical-align: middle;
+    border-right: 1px solid var(--theme-colors-border);
 }
 
 /* text that is no link mubox accepts, kept in its place so it can be edited again */

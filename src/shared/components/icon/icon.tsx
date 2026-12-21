@@ -157,6 +157,7 @@ import musicbrainzLogoIcon from './musicbrainz_logo_icon.svg';
 import qobuzLogoIcon from './qobuz_logo_icon.png';
 import spotifyLogoIcon from './spotify_logo_icon.svg';
 import youtubeLogoIcon from './youtube_logo_icon.svg';
+import youtubeMusicLogoIcon from './youtube_music_logo_icon.svg';
 
 export type AppIconSelection = keyof typeof AppIcon;
 
@@ -201,6 +202,19 @@ const YouTubeLogoIcon = forwardRef<HTMLImageElement, LogoImgProps>(
             className={className}
             ref={ref}
             src={youtubeLogoIcon}
+            style={logoImgStyle(size) ?? style}
+            {...props}
+        />
+    ),
+);
+
+const YouTubeMusicLogoIcon = forwardRef<HTMLImageElement, LogoImgProps>(
+    ({ className, size, style, ...props }, ref) => (
+        <img
+            alt="YouTube Music"
+            className={className}
+            ref={ref}
+            src={youtubeMusicLogoIcon}
             style={logoImgStyle(size) ?? style}
             {...props}
         />
@@ -276,6 +290,7 @@ export const AppIcon = {
     brandQobuz: QobuzLogoIcon,
     brandSpotify: SpotifyLogoIcon,
     brandYouTube: YouTubeLogoIcon,
+    brandYouTubeMusic: YouTubeMusicLogoIcon,
     cache: LuCloudDownload,
     cast: LuCast,
     check: LuCheck,
