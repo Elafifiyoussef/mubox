@@ -242,7 +242,7 @@
 /*
  * Where a card's song stands, on its cover: the ⋮ button's size and rounding, but no button. Its icon in the
  * status color (the theme's, so it fits light and dark themes alike) on a soft tint of that color, mixed into the
- * page's background so it stays solid and readable on a light cover, with a faint shadow off the image.
+ * page's background so it stays solid and readable on a light cover.
  */
 .status-mark {
     --mark-color: var(--theme-colors-state-info);
@@ -255,7 +255,6 @@
     color: var(--mark-color);
     background: color-mix(in srgb, var(--mark-color) 18%, var(--theme-colors-background));
     border-radius: var(--mantine-radius-sm);
-    box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
 
     &[data-tone='canceled'] {
         --mark-color: var(--mantine-color-violet-5);
