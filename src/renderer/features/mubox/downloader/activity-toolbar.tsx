@@ -7,9 +7,10 @@ import {
     ListName,
     useDownloaderViewStore,
 } from '/@/renderer/features/mubox/downloader/downloader-view.store';
-import { ItemStatus, SortKey } from '/@/renderer/features/mubox/lib/activity-items';
+import { ItemStatus, SortKey, toggleChoice } from '/@/renderer/features/mubox/lib/activity-items';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Button } from '/@/shared/components/button/button';
+import { Checkbox } from '/@/shared/components/checkbox/checkbox';
 import { Divider } from '/@/shared/components/divider/divider';
 import { DropdownMenu } from '/@/shared/components/dropdown-menu/dropdown-menu';
 import { AppIconSelection, Icon } from '/@/shared/components/icon/icon';
@@ -91,6 +92,35 @@ export const ListFoot = ({
     </div>
 );
 
+/** One choice of a filter: its tick box and its name, one click on either toggles it (the menu stays open). */
+const FilterChoice = ({
+    label,
+    onToggle,
+    ticked,
+}: {
+    label: string;
+    onToggle: () => void;
+    ticked: boolean;
+}) => (
+    <DropdownMenu.Item
+        aria-checked={ticked}
+        leftSection={
+            <Checkbox
+                aria-hidden="true"
+                checked={ticked}
+                readOnly
+                size="xs"
+                style={{ pointerEvents: 'none' }}
+                tabIndex={-1}
+            />
+        }
+        onClick={onToggle}
+        role="menuitemcheckbox"
+    >
+        {label}
+    </DropdownMenu.Item>
+);
+
 const SORTS: SortKey[] = ['newest', 'oldest', 'name', 'artist', 'source', 'status'];
 const STATUSES: ItemStatus[] = ['found', 'progress', 'failed', 'check', 'done', 'owned'];
 
@@ -114,9 +144,6 @@ export const ActivityToolbar = ({
     const setView = useDownloaderViewStore((state) => state.setView);
     const sorts = list === 'activity' ? SORTS : SORTS.filter((key) => key !== 'status');
     const filtered = list === 'activity' ? view.statuses.length > 0 : view.sources.length > 0;
-
-    const toggle = <T,>(values: T[], value: T) =>
-        values.includes(value) ? values.filter((v) => v !== value) : [...values, value];
 
     return (
         <div className={styles.toolbar}>
@@ -163,30 +190,40 @@ export const ActivityToolbar = ({
                         />
                     </DropdownMenu.Target>
                     <DropdownMenu.Dropdown>
+                        {/* a ticked list: several can be ticked, and all are ticked until one is unticked */}
                         {list === 'activity'
                             ? STATUSES.map((status) => (
-                                  <DropdownMenu.Item
-                                      isSelected={view.statuses.includes(status)}
+                                  <FilterChoice
                                       key={status}
-                                      onClick={() =>
+                                      label={t(`mubox.downloader.toolbar.status.${status}`)}
+                                      onToggle={() =>
                                           setView(list, {
-                                              statuses: toggle(view.statuses, status),
+                                              statuses: toggleChoice(
+                                                  view.statuses,
+                                                  STATUSES,
+                                                  status,
+                                              ),
                                           })
                                       }
-                                  >
-                                      {t(`mubox.downloader.toolbar.status.${status}`)}
-                                  </DropdownMenu.Item>
+                                      ticked={
+                                          view.statuses.length === 0 ||
+                                          view.statuses.includes(status)
+                                      }
+                                  />
                               ))
                             : sources.map((source) => (
-                                  <DropdownMenu.Item
-                                      isSelected={view.sources.includes(source)}
+                                  <FilterChoice
                                       key={source || '-'}
-                                      onClick={() =>
-                                          setView(list, { sources: toggle(view.sources, source) })
+                                      label={source || t('mubox.downloader.toolbar.noSource')}
+                                      onToggle={() =>
+                                          setView(list, {
+                                              sources: toggleChoice(view.sources, sources, source),
+                                          })
                                       }
-                                  >
-                                      {source || t('mubox.downloader.toolbar.noSource')}
-                                  </DropdownMenu.Item>
+                                      ticked={
+                                          view.sources.length === 0 || view.sources.includes(source)
+                                      }
+                                  />
                               ))}
                         {filtered && (
                             <>

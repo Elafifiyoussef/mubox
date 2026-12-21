@@ -283,7 +283,8 @@ export function foundItems<J, F, C extends CheckedLike>(checked: C[]): ActivityI
                 },
                 key: `found-${index}-${entry.position}`,
                 source: item.title ?? null,
-                status: 'found',
+                // one already in the library is filtered with the songs already downloaded, not with Found
+                status: entry.in_library ? 'owned' : 'found',
                 title: entry.title,
                 updated: time - at,
                 videoId: entry.id,
@@ -322,6 +323,18 @@ const sameItem = (a: object, b: object) => {
             : x[key] === y[key],
     );
 };
+
+/**
+ * A filter's choices after one is ticked or unticked. None chosen means every one (all ticked), so unticking one
+ * then leaves the others; ticking the last one left goes back to none chosen; the last ticked one can't be
+ * unticked, so the list is never empty by mistake.
+ */
+export function toggleChoice<T>(chosen: T[], all: T[], value: T): T[] {
+    const ticked = chosen.length ? chosen : all;
+    const next = ticked.includes(value) ? ticked.filter((v) => v !== value) : [...ticked, value];
+    if (next.length === 0) return chosen;
+    return all.every((v) => next.includes(v)) ? [] : next;
+}
 
 /** Every found song picked (on) or none (off). */
 export function pickAllFound<C extends CheckedLike>(checked: C[], on: boolean): C[] {

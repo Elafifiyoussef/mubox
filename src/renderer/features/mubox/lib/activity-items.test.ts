@@ -15,6 +15,7 @@ import {
     removeFound,
     shortError,
     sortItems,
+    toggleChoice,
     // @ts-expect-error Node's test runner needs the explicit .ts extension; the app tsconfig does not allow it
 } from './activity-items.ts';
 
@@ -275,6 +276,14 @@ test('pickFound: one song off picks the rest one by one; all back on is the whol
     const back = pickFound(pickFound(none, first, true), second, true);
     assert.equal(back[1].selected, true);
     assert.deepEqual(selected(back), [false, false, false, false]);
+});
+
+test('toggleChoice: none chosen is all ticked; never empty; all ticked again is none chosen', () => {
+    const all = ['a', 'b', 'c'];
+    assert.deepEqual(toggleChoice([], all, 'b'), ['a', 'c']);
+    assert.deepEqual(toggleChoice(['a', 'c'], all, 'b'), []);
+    assert.deepEqual(toggleChoice(['a'], all, 'a'), ['a']);
+    assert.deepEqual(toggleChoice(['a', 'b'], all, 'a'), ['b']);
 });
 
 test('pickAllFound and removeFound', () => {
