@@ -203,6 +203,7 @@ export const DownloaderPage = () => {
     );
     const recentOpen = useDownloaderViewStore((state) => state.recentOpen);
     const setRecentOpen = useDownloaderViewStore((state) => state.setRecentOpen);
+    const setView = useDownloaderViewStore((state) => state.setView);
     // Recently downloaded is shown under the box like the activity, so the box goes to the top for it too
     const docked = checked.length > 0 || checking || open > 0 || finished > 0 || recentOpen;
     // at the top, the box is one line until it is clicked
@@ -263,6 +264,9 @@ export const DownloaderPage = () => {
         if (!selectedCount) return;
         // a new batch starts here when nothing was going on: the ring counts from now
         if (open === 0) setSince(Date.now() / 1000);
+        // the songs about to start are shown, whatever Activity's filter was, and Activity is the tab open
+        setView('activity', { statuses: [] });
+        setRecentOpen(false);
         try {
             const [data, found] = await Promise.all([
                 selection.length ? downloadMutation.mutateAsync(selection) : null,

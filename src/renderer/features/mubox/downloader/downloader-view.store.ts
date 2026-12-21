@@ -16,8 +16,9 @@ export interface ListView {
 }
 
 /**
- * How Activity and Recently downloaded show, kept on this PC with the app's other saved settings; whether
- * Recently downloaded is open is not kept (it opens closed).
+ * How Activity and Recently downloaded show, kept on this PC with the app's other saved settings: cards or rows and
+ * the order. Not the filters: a filter kept from another day could hide the songs of a new download, so each list
+ * opens with everything shown. Whether Recently downloaded is open is not kept either (it opens closed).
  */
 interface DownloaderViewState {
     activity: ListView;
@@ -44,8 +45,28 @@ export const useDownloaderViewStore = createWithEqualityFn<DownloaderViewState>(
                 ),
         }),
         {
+            // a filter saved before (older versions kept it) is dropped too
+            merge: (saved, current) => {
+                const kept = (saved ?? {}) as Partial<
+                    Pick<DownloaderViewState, 'activity' | 'recent'>
+                >;
+                const open = (view: ListView | undefined, base: ListView): ListView => ({
+                    ...base,
+                    ...view,
+                    sources: [],
+                    statuses: [],
+                });
+                return {
+                    ...current,
+                    activity: open(kept.activity, current.activity),
+                    recent: open(kept.recent, current.recent),
+                };
+            },
             name: 'store_mubox_downloader_view',
-            partialize: (state) => ({ activity: state.activity, recent: state.recent }),
+            partialize: (state) => ({
+                activity: { ...state.activity, sources: [], statuses: [] },
+                recent: { ...state.recent, sources: [], statuses: [] },
+            }),
             version: 1,
         },
     ),

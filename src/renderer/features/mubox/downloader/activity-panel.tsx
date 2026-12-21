@@ -1057,13 +1057,16 @@ const NearCell = ({ children, kind }: { children: ReactNode; kind: 'card' | 'row
 const ItemList = ({
     empty,
     items,
+    onShowAll,
     view,
 }: {
     empty?: string;
     items: Item[];
+    /** the filter hides everything: a button under the message shows all again */
+    onShowAll?: () => void;
     view: 'grid' | 'list';
 }) => {
-    const { i18n } = useTranslation();
+    const { i18n, t } = useTranslation();
     const { isAdmin } = useMuboxAccess();
     const [box, setBox] = useState<HTMLDivElement | null>(null);
     const watch = useWatch(box);
@@ -1074,6 +1077,16 @@ const ItemList = ({
         return (
             <div className={`${styles.items} ${styles.itemsEmpty}`}>
                 {empty && <p className={styles.empty}>{empty}</p>}
+                {empty && onShowAll && (
+                    <Button
+                        className={styles.button}
+                        onClick={onShowAll}
+                        size="compact-sm"
+                        variant="subtle"
+                    >
+                        {t('mubox.downloader.toolbar.showAll')}
+                    </Button>
+                )}
             </div>
         );
     }
@@ -1165,6 +1178,7 @@ export const ActivityPanel = ({
     const { data: findsData } = useQuery(muboxQueries.finds());
     const pause = useQueuePause();
     const view = useDownloaderViewStore((state) => state.activity);
+    const setView = useDownloaderViewStore((state) => state.setView);
 
     const bulk = useJobsBulkAction();
     const findsBulk = useFindsAction();
@@ -1292,6 +1306,9 @@ export const ActivityPanel = ({
                         all.length === 0 ? undefined : t('mubox.downloader.toolbar.nothingShown')
                     }
                     items={shown}
+                    onShowAll={
+                        all.length > 0 ? () => setView('activity', { statuses: [] }) : undefined
+                    }
                     view={view.view}
                 />
             </FoundActionsContext.Provider>
@@ -1332,6 +1349,7 @@ export const RecentDownloads = () => {
     const mark = useRecentClearStore((state) => state.mark);
     const setMark = useRecentClearStore((state) => state.setMark);
     const view = useDownloaderViewStore((state) => state.recent);
+    const setView = useDownloaderViewStore((state) => state.setView);
 
     const all = useKeepSame(useMemo(() => recentItems(data?.jobs ?? [], mark), [data, mark]));
     const sources = useMemo(() => itemSources(all), [all]);
@@ -1370,6 +1388,7 @@ export const RecentDownloads = () => {
                           : t('mubox.downloader.activity.recentEmpty')
                 }
                 items={shown}
+                onShowAll={all.length > 0 ? () => setView('recent', { sources: [] }) : undefined}
                 view={view.view}
             />
             <ListFoot
