@@ -256,7 +256,9 @@ export const LinkComposer = ({ addFiles, isChecking, onCheck, status }: LinkComp
                                     />
                                     {t(`mubox.downloader.check.kind.${kindOf(chip)}`)}
                                 </span>
-                                {isInvalidChip(chip) ? chip.text : chip.id}
+                                <span className={styles.linkChipId}>
+                                    {isInvalidChip(chip) ? chip.text : chip.id}
+                                </span>
                             </Pill>
                         ),
                     )}

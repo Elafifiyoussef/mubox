@@ -481,15 +481,30 @@
  * A chip in two parts split by a thin line, as one box: the icon of where the link is from and what it is, then its
  * id. The chip's own colors, radius and font.
  */
+/* the chip's text as one row, every part centered on it: the icon, the kind, the line, the id and the x */
+.link-chip :global(.mantine-Pill-label) {
+    display: flex;
+    align-items: center;
+}
+
 .link-chip-kind {
-    display: inline-flex;
+    display: flex;
+    flex-shrink: 0;
     gap: var(--theme-spacing-xs);
     align-items: center;
+    align-self: stretch;
     padding-right: var(--theme-spacing-sm);
     margin-right: var(--theme-spacing-sm);
     font-weight: 600;
-    vertical-align: middle;
     border-right: 1px solid var(--theme-colors-border);
+}
+
+/* a long id is cut with an ellipsis, as the chip's text was */
+.link-chip-id {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* text that is no link mubox accepts, kept in its place so it can be edited again */
