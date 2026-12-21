@@ -17,10 +17,10 @@ export interface ParsedLink {
     limit?: number;
     /** pasted from YouTube Music (music.youtube.com): its chip shows YouTube Music's icon (see fromYoutubeMusic) */
     music?: boolean;
-    /** a list: the first of its songs Check reads (its chip's From); none is 1 */
-    start?: number;
     /** spotify only: playlist, album or track; none for a short share link, which only Check can follow */
     spotifyType?: SpotifyType;
+    /** a list: the first of its songs Check reads (its chip's From); none is 1 */
+    start?: number;
     /** the link as mubox's Check gets it */
     url: string;
 }
