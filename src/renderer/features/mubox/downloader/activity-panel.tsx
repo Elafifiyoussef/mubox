@@ -1281,7 +1281,7 @@ export const ActivityPanel = ({
     }
     if (picks > 0) {
         actions.push({
-            icon: 'skip',
+            icon: 'mediaNext',
             key: 'skip-all',
             label: t('mubox.downloader.activity.actions.skipAll'),
             onClick: () =>
