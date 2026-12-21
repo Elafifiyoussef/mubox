@@ -306,22 +306,6 @@ const FIND_WAITING = ['queued', 'running'];
 const FIND_FAILED = ['canceled', 'failed', 'not_found'];
 
 /**
- * When the current batch began: Download (`since`), or the oldest song still open (waiting, failed or to check)
- * when that is earlier or not known. Infinity when there is no batch (nothing open and no `since`).
- */
-export function batchStart(
-    jobs: { created: number; state: JobState }[],
-    finds: { created: number; state: string }[],
-    since = 0,
-): number {
-    const oldestOpen = Math.min(
-        ...jobs.filter((job) => !['done', 'skipped'].includes(job.state)).map((job) => job.created),
-        ...finds.filter((find) => find.state !== 'found').map((find) => find.created),
-    );
-    return since > 0 ? Math.min(since, oldestOpen) : oldestOpen;
-}
-
-/**
  * The songs of the current batch by where they stand: what is still open (waiting, failed or to check), plus what
  * finished since the batch began (batchStart) and after `cleared` (Clear finished: what had finished by then is
  * left out).
@@ -349,6 +333,22 @@ export function batchCounts(
         waiting:
             countStates(openJobs, ['queued', 'running']) + countStates(openFinds, FIND_WAITING),
     };
+}
+
+/**
+ * When the current batch began: Download (`since`), or the oldest song still open (waiting, failed or to check)
+ * when that is earlier or not known. Infinity when there is no batch (nothing open and no `since`).
+ */
+export function batchStart(
+    jobs: { created: number; state: JobState }[],
+    finds: { created: number; state: string }[],
+    since = 0,
+): number {
+    const oldestOpen = Math.min(
+        ...jobs.filter((job) => !['done', 'skipped'].includes(job.state)).map((job) => job.created),
+        ...finds.filter((find) => find.state !== 'found').map((find) => find.created),
+    );
+    return since > 0 ? Math.min(since, oldestOpen) : oldestOpen;
 }
 
 const countStates = (items: { state: string }[], states: string[]) =>
