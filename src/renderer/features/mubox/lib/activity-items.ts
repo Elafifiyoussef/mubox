@@ -26,6 +26,24 @@ export interface ActivityItem<J, F> {
     videoId: null | string;
 }
 
+/**
+ * Why a song failed, in two or three plain words for the card's Failed chip (its hover): never the raw message,
+ * which can be a long yt-dlp line or an HTTP code.
+ */
+export type FailReason =
+    | 'ageLimit'
+    | 'busy'
+    | 'copyright'
+    | 'diskFull'
+    | 'membersOnly'
+    | 'network'
+    | 'notFound'
+    | 'private'
+    | 'region'
+    | 'server'
+    | 'unavailable'
+    | 'unknown';
+
 /** Where a found song is in the search results: its result, and its song in that result (none for a video). */
 export interface FoundRef {
     entry: null | number;
@@ -152,6 +170,49 @@ const NETWORK = [
 
 export const MAX_ERROR = 200;
 
+// what a failure's message says, in lower case, and the plain reason it stands for; the first that matches wins
+// (a private or removed video says "video unavailable" too, so those come first)
+const FAIL_MARKERS: [FailReason, string[]][] = [
+    ['private', ['private video']],
+    ['membersOnly', ['members-only', 'members only', 'join this channel']],
+    [
+        'ageLimit',
+        ['confirm your age', 'age-restricted', 'age restricted', 'inappropriate for some users'],
+    ],
+    [
+        'region',
+        ['available in your country', 'blocked it in your country', 'geo restrict', 'geo-restrict'],
+    ],
+    ['copyright', ['copyright']],
+    ['busy', ['429', 'too many requests', 'not a bot', 'rate limit', 'rate-limit']],
+    ['network', NETWORK],
+    ['diskFull', ['no space left', 'disk full', 'not enough space']],
+    [
+        'unavailable',
+        [
+            'video unavailable',
+            'not available',
+            'no longer available',
+            'has been removed',
+            'been terminated',
+            'does not exist',
+        ],
+    ],
+    ['notFound', ['nothing on youtube', 'not found', 'no results', '404']],
+    [
+        'server',
+        [
+            'http error 5',
+            'internal server error',
+            'bad gateway',
+            'service unavailable',
+            '500',
+            '502',
+            '503',
+        ],
+    ],
+];
+
 /** `from`: the Spotify song the download was found for, which knows its artists and length from the start. */
 const fromJob = <J extends JobLike, F>(job: J, from?: FindLike): ActivityItem<J, F> | null => {
     const status = alreadyOwned(job) ? 'owned' : JOB_STATUS[job.state];
@@ -223,6 +284,18 @@ export function activityItems<J extends JobLike, F extends FindLike>(
             (!isFinished(item.status) ||
                 (item.created >= batch.start && item.updated > batch.cleared)),
     );
+}
+
+/** The plain reason for a failure: from its message, or from the state when there is none (not found). */
+export function failReason(error: null | string | undefined, state?: string): FailReason {
+    const low = (error ?? '').toLowerCase();
+    if (low) {
+        const hit = FAIL_MARKERS.find(([, markers]) =>
+            markers.some((marker) => low.includes(marker)),
+        );
+        if (hit) return hit[0];
+    }
+    return state === 'not_found' ? 'notFound' : 'unknown';
 }
 
 /**
@@ -451,9 +524,6 @@ export function sortItems<
  * then leaves the others; ticking the last one left goes back to none chosen; the last ticked one can't be
  * unticked, so the list is never empty by mistake.
  */
-export function toggleChoice<T>(chosen: T[], all: T[], value: T): T[] {
-    const ticked = chosen.length ? chosen : all;
-    const next = ticked.includes(value) ? ticked.filter((v) => v !== value) : [...ticked, value];
-    if (next.length === 0) return chosen;
-    return all.every((v) => next.includes(v)) ? [] : next;
+export function toggleChoice<T>(chosen: T[], value: T): T[] {
+    return chosen.includes(value) ? chosen.filter((v) => v !== value) : [...chosen, value];
 }

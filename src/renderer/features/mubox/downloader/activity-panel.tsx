@@ -26,6 +26,8 @@ import {
     useJobAction,
     useJobsBulkAction,
     useQueuePause,
+    useSkipChecks,
+    useUnskipChecks,
     useWrongSong,
 } from '/@/renderer/features/mubox/api/mubox-api';
 import { Find, FindState, Job, JobState } from '/@/renderer/features/mubox/api/types';
@@ -43,6 +45,7 @@ import { useDownloaderStore } from '/@/renderer/features/mubox/downloader/downlo
 import { useDownloaderViewStore } from '/@/renderer/features/mubox/downloader/downloader-view.store';
 import { formatDuration } from '/@/renderer/features/mubox/downloader/format-duration';
 import { useRecentClearStore } from '/@/renderer/features/mubox/downloader/recent-clear.store';
+import { ChipKind, StatusChip } from '/@/renderer/features/mubox/downloader/status-chip';
 import { CheckedItem } from '/@/renderer/features/mubox/downloader/types';
 import { useEta } from '/@/renderer/features/mubox/downloader/use-eta';
 import { useOpenInLibrary } from '/@/renderer/features/mubox/downloader/use-open-in-library';
@@ -53,6 +56,7 @@ import {
     ActivityItem,
     activityItems,
     alreadyOwned,
+    failReason,
     filterItems,
     foundItems,
     isFinished,
@@ -674,34 +678,35 @@ const useItemActions = (item: Item) => {
  * Where a song stands, in a few words under its artist on its card (a card has no mark): waiting, downloading,
  * why it failed, or already downloaded. None for a song downloaded or found by a search.
  */
-const useCardStatus = (item: Item): string => {
+/**
+ * Where a card's song stands, as its chip: Needs your pick, Waiting, Searching YouTube, Downloading, Failed (why, in
+ * a few plain words, on hover), Canceled, Downloaded or Already downloaded. A found song to pick has none.
+ */
+const useCardStatus = (item: Item): null | { hint?: string; kind: ChipKind; label: string } => {
     const { t } = useTranslation();
     const { find, job } = item;
-    const owned = t('mubox.downloader.activity.cardState.alreadyDownloaded');
-    if (item.found) return item.found.owned ? owned : '';
+    const state = (key: string) => t(`mubox.downloader.activity.cardState.${key}`);
+    const owned = { kind: 'done' as const, label: state('alreadyDownloaded') };
+    if (item.found) return item.found.owned ? owned : null;
     if (job && alreadyOwned(job)) return owned;
+    if (item.status === 'done') return { kind: 'done', label: state('downloaded') };
     if (item.status === 'failed') {
-        const state = job ? job.state : find ? FIND_STATE[find.state] : 'failed';
-        if (state === 'canceled') return t('mubox.downloader.activity.cardState.canceled');
-        return (
-            shortError(job?.error ?? find?.note, t('mubox.downloader.activity.networkError')) ||
-            t(`mubox.downloader.activity.states.${state}`)
-        );
+        const raw = job ? job.state : find?.state;
+        if (raw === 'canceled') return { kind: 'canceled', label: state('canceled') };
+        const reason = failReason(job?.error ?? find?.note, raw);
+        return {
+            hint: t(`mubox.downloader.activity.failReason.${reason}`),
+            kind: 'failed',
+            label: state('failed'),
+        };
     }
-    if (item.status === 'check') return t('mubox.downloader.activity.cardState.needsPick');
-    if (item.status !== 'progress') return '';
-    if (job) {
-        return t(
-            job.state === 'running'
-                ? 'mubox.downloader.activity.cardState.downloading'
-                : 'mubox.downloader.activity.cardState.waiting',
-        );
-    }
-    return t(
-        find?.state === 'running'
-            ? 'mubox.downloader.activity.cardState.searching'
-            : 'mubox.downloader.activity.cardState.waiting',
-    );
+    if (item.status === 'check') return { kind: 'pick', label: state('needsPick') };
+    if (item.status !== 'progress') return null;
+    if (job?.state === 'running') return { kind: 'downloading', label: state('downloading') };
+    return {
+        kind: 'waiting',
+        label: state(!job && find?.state === 'running' ? 'searching' : 'waiting'),
+    };
 };
 
 /** The ⋮ menu of a card or a row: what can be done with that one song. */
@@ -915,15 +920,7 @@ const ActivityCard = memo(({ item }: { item: Item }) => {
                 <Text className={`${cardStyles.row} ${cardStyles.muted}`} size="sm" title={meta}>
                     {meta || '\u00a0'}
                 </Text>
-                {status && (
-                    <Text
-                        className={`${cardStyles.row} ${cardStyles.muted}`}
-                        size="sm"
-                        title={status}
-                    >
-                        {status}
-                    </Text>
-                )}
+                {status && <StatusChip {...status} />}
             </div>
         </div>
     );
@@ -1201,6 +1198,9 @@ const useKeepSame = <T extends { key: string }>(items: T[]): T[] => {
     }, [items]);
 };
 
+// the one toast of Skip all, so a second one replaces the first one's Undo
+const SKIPPED_TOAST = 'mubox-picks-skipped';
+
 export const ActivityPanel = ({
     download,
     foundActions,
@@ -1220,6 +1220,8 @@ export const ActivityPanel = ({
 
     const bulk = useJobsBulkAction();
     const findsBulk = useFindsAction();
+    const skipChecks = useSkipChecks();
+    const unskipChecks = useUnskipChecks();
 
     const since = useDownloaderStore((state) => state.since);
     const cleared = useDownloaderStore((state) => state.cleared);
@@ -1250,6 +1252,7 @@ export const ActivityPanel = ({
         (item) => item.job?.state === 'queued' || item.find?.state === 'queued',
     ).length;
     const failed = activity.filter((item) => item.status === 'failed');
+    const picks = activity.filter((item) => item.find?.state === 'needs_check').length;
     const finished = activity.filter((item) => isFinished(item.status)).length;
     const onTheirWay = activity.filter((item) => item.status === 'progress').length;
 
@@ -1275,6 +1278,30 @@ export const ActivityPanel = ({
                 onClick: () => setChecked([]),
             },
         );
+    }
+    if (picks > 0) {
+        actions.push({
+            icon: 'skip',
+            key: 'skip-all',
+            label: t('mubox.downloader.activity.actions.skipAll'),
+            onClick: () =>
+                skipChecks.mutate(undefined, {
+                    onError,
+                    onSuccess: ({ ids }) => {
+                        if (ids.length === 0) return;
+                        toast.hide(SKIPPED_TOAST);
+                        toast.success({
+                            action: {
+                                label: t('mubox.downloader.activity.actions.undo'),
+                                onClick: () => unskipChecks.mutate(ids, { onError }),
+                            },
+                            autoClose: 8000,
+                            id: SKIPPED_TOAST,
+                            message: t('mubox.downloader.activity.skipped', { count: ids.length }),
+                        });
+                    },
+                }),
+        });
     }
     if (waiting > 0) {
         actions.push({

@@ -261,6 +261,25 @@ export const useFindsAction = () => {
     });
 };
 
+/** Skip every Spotify song waiting for the user's pick (Skip all); the ids it skipped are for Undo. */
+export const useSkipChecks = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: () => muboxFetch<{ ids: number[] }>('/finds/skip-checks', { method: 'POST' }),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: muboxKeys.finds() }),
+    });
+};
+
+/** Undo Skip all: the songs it skipped wait for the user's pick again, with the same results. */
+export const useUnskipChecks = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (ids: number[]) =>
+            muboxFetch<{ count: number }>('/finds/unskip', { body: { ids }, method: 'POST' }),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: muboxKeys.finds() }),
+    });
+};
+
 export const useResumeQueue = () => {
     const queryClient = useQueryClient();
     return useMutation({

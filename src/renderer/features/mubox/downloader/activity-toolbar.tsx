@@ -190,7 +190,7 @@ export const ActivityToolbar = ({
                         />
                     </DropdownMenu.Target>
                     <DropdownMenu.Dropdown>
-                        {/* a ticked list: several can be ticked, and all are ticked until one is unticked */}
+                        {/* a ticked list: several can be ticked; with none ticked, everything shows */}
                         {list === 'activity'
                             ? STATUSES.map((status) => (
                                   <FilterChoice
@@ -198,17 +198,10 @@ export const ActivityToolbar = ({
                                       label={t(`mubox.downloader.toolbar.status.${status}`)}
                                       onToggle={() =>
                                           setView(list, {
-                                              statuses: toggleChoice(
-                                                  view.statuses,
-                                                  STATUSES,
-                                                  status,
-                                              ),
+                                              statuses: toggleChoice(view.statuses, status),
                                           })
                                       }
-                                      ticked={
-                                          view.statuses.length === 0 ||
-                                          view.statuses.includes(status)
-                                      }
+                                      ticked={view.statuses.includes(status)}
                                   />
                               ))
                             : sources.map((source) => (
@@ -217,12 +210,10 @@ export const ActivityToolbar = ({
                                       label={source || t('mubox.downloader.toolbar.noSource')}
                                       onToggle={() =>
                                           setView(list, {
-                                              sources: toggleChoice(view.sources, sources, source),
+                                              sources: toggleChoice(view.sources, source),
                                           })
                                       }
-                                      ticked={
-                                          view.sources.length === 0 || view.sources.includes(source)
-                                      }
+                                      ticked={view.sources.includes(source)}
                                   />
                               ))}
                         {filtered && (
@@ -232,7 +223,7 @@ export const ActivityToolbar = ({
                                     leftSection={<Icon icon="x" />}
                                     onClick={() => setView(list, { sources: [], statuses: [] })}
                                 >
-                                    {t('mubox.downloader.toolbar.showAll')}
+                                    {t('mubox.downloader.toolbar.clear')}
                                 </DropdownMenu.Item>
                             </>
                         )}

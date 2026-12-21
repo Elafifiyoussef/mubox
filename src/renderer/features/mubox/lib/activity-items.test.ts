@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import {
     activityItems,
     alreadyOwned,
+    failReason,
     filterItems,
     foundItems,
     itemSources,
@@ -310,12 +311,39 @@ test('pickFound: one song off picks the rest one by one; all back on is the whol
     assert.deepEqual(selected(back), [false, false, false, false]);
 });
 
-test('toggleChoice: none chosen is all ticked; never empty; all ticked again is none chosen', () => {
-    const all = ['a', 'b', 'c'];
-    assert.deepEqual(toggleChoice([], all, 'b'), ['a', 'c']);
-    assert.deepEqual(toggleChoice(['a', 'c'], all, 'b'), []);
-    assert.deepEqual(toggleChoice(['a'], all, 'a'), ['a']);
-    assert.deepEqual(toggleChoice(['a', 'b'], all, 'a'), ['b']);
+test('toggleChoice: ticks and unticks one; nothing ticked is allowed (and shows everything)', () => {
+    assert.deepEqual(toggleChoice([], 'b'), ['b']);
+    assert.deepEqual(toggleChoice(['a', 'b'], 'b'), ['a']);
+    assert.deepEqual(toggleChoice(['a'], 'a'), []);
+});
+
+test('failReason: a few plain words for what went wrong, never the raw message', () => {
+    assert.equal(failReason('ERROR: [youtube] abc: Video unavailable'), 'unavailable');
+    assert.equal(
+        failReason('ERROR: [youtube] abc: Private video. Sign in if you have access'),
+        'private',
+    );
+    assert.equal(
+        failReason('Sign in to confirm your age. This video may be inappropriate'),
+        'ageLimit',
+    );
+    assert.equal(
+        failReason('The uploader has not made this video available in your country'),
+        'region',
+    );
+    assert.equal(
+        failReason('Video unavailable. This video is not available in your country'),
+        'region',
+    );
+    assert.equal(failReason('HTTP Error 429: Too Many Requests'), 'busy');
+    assert.equal(failReason("Sign in to confirm you're not a bot"), 'busy');
+    assert.equal(failReason('<urlopen error [Errno 11001] getaddrinfo failed>'), 'network');
+    assert.equal(failReason('HTTP Error 503: Service Unavailable'), 'server');
+    assert.equal(failReason('[Errno 28] No space left on device'), 'diskFull');
+    assert.equal(failReason('Nothing on YouTube or YouTube Music'), 'notFound');
+    assert.equal(failReason(null, 'not_found'), 'notFound');
+    assert.equal(failReason('something odd happened'), 'unknown');
+    assert.equal(failReason(''), 'unknown');
 });
 
 test('pickAllFound and removeFound', () => {
