@@ -858,9 +858,11 @@ const CardTitle = ({ item }: { item: Item }) => {
  * the title and, muted, the artist and length. On the cover only: the checkbox (a found song) or where it stands
  * at its top left, the ⋮ menu at its top right, and Retry or Choose at its bottom right.
  */
-const ActivityCard = memo(({ item }: { item: Item }) => {
+// marks: where the song stands on its cover (Recently downloaded has none: every song there is downloaded)
+const ActivityCard = memo(({ item, marks = true }: { item: Item; marks?: boolean }) => {
     const { busy, chip, menu } = useItemActions(item);
-    const status = useCardStatus(item);
+    const cardStatus = useCardStatus(item);
+    const status = marks ? cardStatus : null;
     const setChecked = useDownloaderStore((state) => state.setChecked);
     const meta = [item.artist, formatDuration(item.duration)].filter(Boolean).join(' · ');
     const picked = Boolean(item.found?.picked);
@@ -1058,12 +1060,15 @@ const NearCell = ({ children, kind }: { children: ReactNode; kind: 'card' | 'row
 const ItemList = ({
     empty,
     items,
+    marks = true,
     onHover,
     onShowAll,
     view,
 }: {
     empty?: string;
     items: Item[];
+    /** the status on each card's cover (not in Recently downloaded, where every song is downloaded) */
+    marks?: boolean;
     /** the pointer comes over the cards or rows (true) or leaves them (false) */
     onHover?: (over: boolean) => void;
     /** the filter hides everything: a button under the message shows all again */
@@ -1108,7 +1113,7 @@ const ItemList = ({
                     <ul className={styles.cardGrid}>
                         {items.map((item) => (
                             <NearCell key={item.key} kind="card">
-                                <ActivityCard item={item} />
+                                <ActivityCard item={item} marks={marks} />
                             </NearCell>
                         ))}
                     </ul>
@@ -1461,6 +1466,7 @@ export const RecentDownloads = () => {
                           : t('mubox.downloader.activity.recentEmpty')
                 }
                 items={shown}
+                marks={false}
                 onShowAll={all.length > 0 ? () => setView('recent', { sources: [] }) : undefined}
                 view={view.view}
             />
