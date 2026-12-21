@@ -211,8 +211,20 @@ export const muboxQueries = {
 
 export const useCheckLinks = () =>
     useMutation({
-        mutationFn: ({ playlist, text }: { playlist?: CheckPlaylistOptions; text: string }) =>
-            muboxFetch<CheckResponse>('/check', { body: { playlist, text }, method: 'POST' }),
+        mutationFn: ({
+            links,
+            playlist,
+            text,
+        }: {
+            /** each list's own part (its chip's From and Max), by its link as it is in `text` */
+            links?: Record<string, CheckPlaylistOptions>;
+            playlist?: CheckPlaylistOptions;
+            text: string;
+        }) =>
+            muboxFetch<CheckResponse>('/check', {
+                body: { links, playlist, text },
+                method: 'POST',
+            }),
     });
 
 export const useDownload = () => {

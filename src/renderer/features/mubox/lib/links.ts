@@ -13,8 +13,12 @@
 export interface ParsedLink {
     id: string;
     kind: 'mix' | 'playlist' | 'spotify' | 'video';
+    /** a list: how many of its songs Check reads at most (its chip's Max); none is its kind's default (rangeOf) */
+    limit?: number;
     /** pasted from YouTube Music (music.youtube.com): its chip shows YouTube Music's icon (see fromYoutubeMusic) */
     music?: boolean;
+    /** a list: the first of its songs Check reads (its chip's From); none is 1 */
+    start?: number;
     /** spotify only: playlist, album or track; none for a short share link, which only Check can follow */
     spotifyType?: SpotifyType;
     /** the link as mubox's Check gets it */
@@ -119,6 +123,32 @@ const urlOn = (raw: string, hosts: Set<string>): null | URL => {
 
 /** A pasted word as a YouTube URL, or null when it is not one. */
 const youtubeUrl = (raw: string) => urlOn(raw, HOSTS);
+
+// How much of a list Check reads when its link says nothing (mubox's own defaults), and the most it can: a mix never
+// ends, so it starts small; Spotify's page shows at most 100 songs of a playlist.
+const RANGE = {
+    mix: { limit: 50, max: 5000 },
+    playlist: { limit: 500, max: 5000 },
+    spotify: { limit: 100, max: 100 },
+};
+
+/**
+ * The part of a list a link's chip reads, From and Max, with the defaults filled in, and the most Max can be. Null
+ * for a link that is one song (a video, a Spotify song) or not known yet (a short Spotify link).
+ */
+export const rangeOf = (link: ParsedLink): null | { limit: number; max: number; start: number } => {
+    const kind =
+        link.kind === 'spotify'
+            ? link.spotifyType === 'album' || link.spotifyType === 'playlist'
+                ? 'spotify'
+                : null
+            : link.kind === 'video'
+              ? null
+              : link.kind;
+    if (!kind) return null;
+    const { limit, max } = RANGE[kind];
+    return { limit: Math.min(link.limit ?? limit, max), max, start: link.start ?? 1 };
+};
 
 /** A link pasted from YouTube Music rather than YouTube (the same video or playlist to mubox). */
 export const fromYoutubeMusic = (raw: string) =>

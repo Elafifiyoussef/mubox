@@ -20,6 +20,7 @@ import {
     RecentDownloads,
 } from '/@/renderer/features/mubox/downloader/activity-panel';
 import {
+    isInvalidChip,
     linksText,
     useDownloaderStore,
 } from '/@/renderer/features/mubox/downloader/downloader-state.store';
@@ -28,7 +29,7 @@ import { LinkComposer } from '/@/renderer/features/mubox/downloader/link-compose
 import { CheckedItem, toCheckedItem } from '/@/renderer/features/mubox/downloader/types';
 import { useAddFiles } from '/@/renderer/features/mubox/downloader/use-add-files';
 import { useEta } from '/@/renderer/features/mubox/downloader/use-eta';
-import { parseLink } from '/@/renderer/features/mubox/lib/links';
+import { parseLink, rangeOf } from '/@/renderer/features/mubox/lib/links';
 import { appendEntries } from '/@/renderer/features/mubox/lib/playlist-options';
 import {
     batchCounts,
@@ -71,10 +72,9 @@ export const DownloaderPage = () => {
 
     const text = useDownloaderStore((state) => linksText(state.chips, state.rest));
     const checked = useDownloaderStore((state) => state.checked);
-    const status = useDownloaderStore((state) => state.status);
+    const chips = useDownloaderStore((state) => state.chips);
     const checking = useDownloaderStore((state) => state.checking);
     const setChecked = useDownloaderStore((state) => state.setChecked);
-    const setStatus = useDownloaderStore((state) => state.setStatus);
     const setChecking = useDownloaderStore((state) => state.setChecking);
     const clearDownloader = useDownloaderStore((state) => state.clear);
     const setSince = useDownloaderStore((state) => state.setSince);
@@ -105,35 +105,49 @@ export const DownloaderPage = () => {
     );
 
     const runCheck = useCallback(
-        (input: string, mode: CheckMode = { kind: 'new' }, playlist?: CheckPlaylistOptions) => {
+        (
+            input: string,
+            mode: CheckMode = { kind: 'new' },
+            playlist?: CheckPlaylistOptions,
+            links?: Record<string, CheckPlaylistOptions>,
+        ) => {
             // text with no link in it is only told why (a toast): the box stays where it is, no spinner
             const quiet = mode.kind === 'new' && !!mode.quiet;
-            if (!quiet) {
-                setStatus(t('mubox.downloader.check.checking'));
-                setChecking(true);
-            }
+            if (!quiet) setChecking(true);
             // mutateAsync, not mutate: its answer still lands after the page was left
             void checkMutation
-                .mutateAsync({ playlist, text: input })
+                .mutateAsync({ links, playlist, text: input })
                 .then(
                     (data) => {
                         const all = data.items.map(toCheckedItem);
                         const items = all.filter((item) => item.status === 'ok');
                         const failed = all.filter((item) => item.status !== 'ok');
 
-                        // a link that could not be checked is a toast, not a row in the results
-                        if (failed.length === 1) {
+                        // how the check went is a toast: how many links are ready, or which could not be read
+                        // and why (each reason once); the songs are the cards under the box
+                        if (failed.length > 0) {
+                            const reasons = [
+                                ...new Set(failed.map((item) => item.error ?? item.status)),
+                            ];
                             toast.error({
-                                message: failed[0].error ?? failed[0].status,
-                                title: failed[0].raw,
+                                message:
+                                    failed.length === 1 && all.length > 1
+                                        ? `${failed[0].raw}: ${reasons[0]}`
+                                        : reasons.join(' · '),
+                                title:
+                                    items.length === 0
+                                        ? t('mubox.downloader.check.noneRead', {
+                                              count: failed.length,
+                                          })
+                                        : t('mubox.downloader.check.someNotRead', {
+                                              failed: failed.length,
+                                              total: all.length,
+                                          }),
                             });
-                        } else if (failed.length > 1) {
-                            toast.error({
-                                message: [
-                                    ...new Set(failed.map((item) => item.error ?? item.status)),
-                                ].join(' · '),
-                                title: t('mubox.downloader.check.failedMany', {
-                                    count: failed.length,
+                        } else if (mode.kind === 'new' && items.length > 0) {
+                            toast.success({
+                                message: t('mubox.downloader.check.ready', {
+                                    count: items.length,
                                 }),
                             });
                         }
@@ -162,24 +176,17 @@ export const DownloaderPage = () => {
                             }
                             return current.flatMap((i) => (sameRow(i, mode.item) ? items : [i]));
                         });
-
-                        setStatus(
-                            items.length === 0
-                                ? ''
-                                : items.length === all.length
-                                  ? t('mubox.downloader.check.okAll', { count: items.length })
-                                  : t('mubox.downloader.check.okSome', {
-                                        ok: items.length,
-                                        total: all.length,
-                                    }),
-                        );
                         refreshJobs();
                     },
-                    (error) => setStatus(getMuboxErrorMessage(error)),
+                    (error) =>
+                        toast.error({
+                            message: getMuboxErrorMessage(error),
+                            title: t('mubox.downloader.check.failed'),
+                        }),
                 )
                 .finally(() => setChecking(false));
         },
-        [checkMutation, refreshJobs, setChecked, setChecking, setStatus, t],
+        [checkMutation, refreshJobs, setChecked, setChecking, t],
     );
 
     // songs still waiting, failed or to check: the queue has something to show
@@ -219,7 +226,15 @@ export const DownloaderPage = () => {
         if (!text.trim()) return;
         // the box moves up only for a search with at least one link mubox can read
         const hasLink = text.split(/\s+/).some((word) => parseLink(word) !== null);
-        runCheck(text.trim(), { kind: 'new', quiet: !hasLink });
+        // each list's own part (its chip's From and Max), by its link as it is in the text
+        const links: Record<string, CheckPlaylistOptions> = {};
+        for (const chip of chips) {
+            const range = isInvalidChip(chip) ? null : rangeOf(chip);
+            if (range && !isInvalidChip(chip)) {
+                links[chip.url] = { limit: range.limit, start: range.start };
+            }
+        }
+        runCheck(text.trim(), { kind: 'new', quiet: !hasLink }, undefined, links);
         if (!hasLink) return;
         // the box goes to the top as one line; a click grows it again
         setExpanded(false);
@@ -318,7 +333,6 @@ export const DownloaderPage = () => {
                         }
                         isChecking={checking}
                         onCheck={handleCheck}
-                        status={status}
                     />
                 </div>
                 <div aria-hidden="true" className={styles.space} />

@@ -29,11 +29,8 @@ interface DownloaderState {
     setChecking: (checking: boolean) => void;
     setLinks: (chips: LinkChip[], rest: string) => void;
     setSince: (since: number) => void;
-    setStatus: (status: string) => void;
     /** when Download started the current batch (seconds, as mubox's times), 0 when not known */
     since: number;
-    /** the line under the link box after a Check */
-    status: string;
 }
 
 interface InvalidChip {
@@ -53,7 +50,7 @@ export const useDownloaderStore = createWithEqualityFn<DownloaderState>()((set) 
     checked: [],
     checking: false,
     chips: [],
-    clear: () => set({ checked: [], chips: [], rest: '', status: '' }),
+    clear: () => set({ checked: [], chips: [], rest: '' }),
     cleared: 0,
     // the batch is over: a new Download starts the next one
     clearFinished: () => set({ cleared: Date.now() / 1000, since: 0 }),
@@ -63,7 +60,5 @@ export const useDownloaderStore = createWithEqualityFn<DownloaderState>()((set) 
     setChecking: (checking) => set({ checking }),
     setLinks: (chips, rest) => set({ chips, rest }),
     setSince: (since) => set({ since }),
-    setStatus: (status) => set({ status }),
     since: 0,
-    status: '',
 }));

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 // @ts-expect-error Node's test runner needs the explicit .ts extension; the app tsconfig does not allow it
 import * as links from './links.ts';
 
-const { isPersonalMix, parseLink } = links;
+const { isPersonalMix, parseLink, rangeOf } = links;
 
 test('videos in every link shape', () => {
     for (const raw of [
@@ -229,4 +229,34 @@ test('a YouTube Music album page is a playlist; other browse pages are not links
     ]) {
         assert.equal(parseLink(raw), null, raw);
     }
+});
+
+test('rangeOf: the part of a list a chip reads, with the defaults; none for one song', () => {
+    const range = (raw: string, extra = {}) => {
+        const link = parseLink(raw);
+        assert.ok(link);
+        return rangeOf({ ...link, ...extra });
+    };
+    assert.deepEqual(
+        range('https://www.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG'),
+        {
+            limit: 500,
+            max: 5000,
+            start: 1,
+        },
+    );
+    assert.equal(
+        range('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ')?.limit,
+        50,
+    );
+    assert.deepEqual(
+        range('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M', { limit: 300, start: 5 }),
+        {
+            limit: 100,
+            max: 100,
+            start: 5,
+        },
+    );
+    assert.equal(range('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), null);
+    assert.equal(range('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC'), null);
 });

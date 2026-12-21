@@ -1,4 +1,4 @@
-import { KeyboardEvent, MouseEvent, useEffect, useRef, useState } from 'react';
+import { KeyboardEvent, MouseEvent, SyntheticEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import styles from './downloader.module.css';
@@ -14,6 +14,7 @@ import {
     isPersonalMix,
     ParsedLink,
     parseLink,
+    rangeOf,
 } from '/@/renderer/features/mubox/lib/links';
 import { Button } from '/@/shared/components/button/button';
 import { AppIconSelection, Icon } from '/@/shared/components/icon/icon';
@@ -25,7 +26,6 @@ interface LinkComposerProps {
     addFiles?: { isAdding: boolean; onAdd: () => void };
     isChecking: boolean;
     onCheck: () => void;
-    status: string;
 }
 
 const PERSONAL_MIX_TOAST = 'personal-mix-toast';
@@ -38,6 +38,98 @@ const sameLink = (chip: LinkChip, link: ParsedLink) =>
 const toChip = (word: string): null | ParsedLink => {
     const link = parseLink(word);
     return link && fromYoutubeMusic(word) ? { ...link, music: true } : link;
+};
+
+/**
+ * One number of a chip's range (From or Max), typed in place in the chip: Enter or leaving it keeps a whole
+ * number from `min` (a bigger one than `max` becomes `max`), anything else goes back to what it was; Escape
+ * goes back too. Its clicks are its own, so a double-click in it does not edit the link.
+ */
+const RangeField = ({
+    label,
+    max,
+    min,
+    onChange,
+    value,
+}: {
+    label: string;
+    max: number;
+    min: number;
+    onChange: (value: number) => void;
+    value: number;
+}) => {
+    const [draft, setDraft] = useState(String(value));
+    useEffect(() => setDraft(String(value)), [value]);
+
+    const commit = () => {
+        const number = Number.parseInt(draft, 10);
+        if (Number.isFinite(number) && number >= min) {
+            const next = Math.min(number, max);
+            setDraft(String(next));
+            if (next !== value) onChange(next);
+        } else {
+            setDraft(String(value));
+        }
+    };
+
+    const own = (event: SyntheticEvent) => event.stopPropagation();
+
+    return (
+        <input
+            aria-label={label}
+            className={styles.linkChipNumber}
+            inputMode="numeric"
+            onBlur={commit}
+            onChange={(event) => setDraft(event.currentTarget.value.replace(/\D/g, ''))}
+            onClick={own}
+            onDoubleClick={own}
+            onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    event.currentTarget.blur();
+                }
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    setDraft(String(value));
+                }
+            }}
+            size={Math.max(draft.length, 1)}
+            title={label}
+            value={draft}
+        />
+    );
+};
+
+/** A list's part, From and Max, typed in place in its chip after another line; nothing for a single song. */
+const ChipRange = ({
+    chip,
+    onChange,
+}: {
+    chip: LinkChip;
+    onChange: (change: { limit?: number; start?: number }) => void;
+}) => {
+    const { t } = useTranslation();
+    const range = isInvalidChip(chip) ? null : rangeOf(chip);
+    if (!range) return null;
+    return (
+        <span className={styles.linkChipRange}>
+            <RangeField
+                label={t('mubox.downloader.check.rangeFrom')}
+                max={100_000}
+                min={1}
+                onChange={(start) => onChange({ start })}
+                value={range.start}
+            />
+            <span aria-hidden="true">–</span>
+            <RangeField
+                label={t('mubox.downloader.check.rangeMax')}
+                max={range.max}
+                min={1}
+                onChange={(limit) => onChange({ limit })}
+                value={range.limit}
+            />
+        </span>
+    );
 };
 
 /** What a chip holds as text, to edit it. */
@@ -95,7 +187,7 @@ const iconOf = (chip: LinkChip): AppIconSelection => {
  * chip as it was. The chips and text live in the Downloader's store (downloader-state.store), so they are still
  * there after a visit to another page; the plain text mubox checks is linksText of them.
  */
-export const LinkComposer = ({ addFiles, isChecking, onCheck, status }: LinkComposerProps) => {
+export const LinkComposer = ({ addFiles, isChecking, onCheck }: LinkComposerProps) => {
     const { t } = useTranslation();
     const chips = useDownloaderStore((state) => state.chips);
     const rest = useDownloaderStore((state) => state.rest);
@@ -164,8 +256,15 @@ export const LinkComposer = ({ addFiles, isChecking, onCheck, status }: LinkComp
             for (const word of words) {
                 const link = toChip(word);
                 if (!link) made.push({ invalid: true, text: word });
-                else if (![...others, ...made].some((chip) => sameLink(chip, link)))
-                    made.push(link);
+                else if (![...others, ...made].some((chip) => sameLink(chip, link))) {
+                    // the same link again keeps its From and Max
+                    const before = chips[index];
+                    made.push(
+                        !isInvalidChip(before) && sameLink(before, link)
+                            ? { ...link, limit: before.limit, start: before.start }
+                            : link,
+                    );
+                }
             }
             warnPersonalMixes(words.filter(isPersonalMix));
             update([...chips.slice(0, index), ...made, ...chips.slice(index + 1)], rest);
@@ -183,6 +282,15 @@ export const LinkComposer = ({ addFiles, isChecking, onCheck, status }: LinkComp
             finishEdit(false);
         }
     };
+
+    // a list's From or Max, changed in its chip: kept with the link (Check reads that part of it)
+    const setRange = (index: number, change: { limit?: number; start?: number }) =>
+        update(
+            chips.map((chip, i) =>
+                i === index && !isInvalidChip(chip) ? { ...chip, ...change } : chip,
+            ),
+            rest,
+        );
 
     const remove = (link: LinkChip) => {
         update(
@@ -259,6 +367,10 @@ export const LinkComposer = ({ addFiles, isChecking, onCheck, status }: LinkComp
                                 <span className={styles.linkChipId}>
                                     {isInvalidChip(chip) ? chip.text : chip.id}
                                 </span>
+                                <ChipRange
+                                    chip={chip}
+                                    onChange={(change) => setRange(index, change)}
+                                />
                             </Pill>
                         ),
                     )}
@@ -303,12 +415,6 @@ export const LinkComposer = ({ addFiles, isChecking, onCheck, status }: LinkComp
                     </Button>
                 </div>
             </div>
-            {/* only a status (searching, how many links were ok): no hint line under the box */}
-            {status && (
-                <span aria-live="polite" className={styles.hint}>
-                    {status}
-                </span>
-            )}
         </section>
     );
 };
