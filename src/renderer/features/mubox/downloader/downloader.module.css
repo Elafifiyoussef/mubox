@@ -240,39 +240,37 @@
 }
 
 /*
- * Where a card's song stands: a small chip tinted with its state's color (the theme's, so it fits light and dark
- * themes alike), the icon and words in that color mixed toward the text color so they stay readable on the tint.
- * Always with a tone, so these win over the badge's own colors.
+ * Where a card's song stands, on its cover: the ⋮ button's look, only the icon takes the status color (the theme's,
+ * so it fits light and dark themes alike). Always with a tone, so this wins over the button's own color.
  */
-.status-chip[data-tone] {
-    --chip-color: var(--theme-colors-state-info);
+.status-mark[data-tone] {
+    --mark-color: var(--theme-colors-state-info);
 
-    align-self: flex-start;
-    max-width: 100%;
-    color: color-mix(in srgb, var(--chip-color) 75%, var(--theme-colors-foreground));
-    text-transform: none;
-    background: alpha(var(--chip-color), 0.14);
+    color: var(--mark-color);
+    cursor: default;
 
     &[data-tone='error'] {
-        --chip-color: var(--theme-colors-state-error);
+        --mark-color: var(--theme-colors-state-error);
     }
 
     &[data-tone='muted'] {
-        --chip-color: var(--theme-colors-foreground-muted);
+        --mark-color: var(--theme-colors-foreground-muted);
     }
 
     &[data-tone='pick'] {
-        --chip-color: var(--mantine-color-orange-6);
+        --mark-color: var(--mantine-color-orange-6);
     }
 
     &[data-tone='success'] {
-        --chip-color: var(--theme-colors-state-success);
+        --mark-color: var(--theme-colors-state-success);
     }
 }
 
-.status-chip-pie {
+/* the same size as an icon in the button (Icon size sm) */
+.status-pie {
     width: 1em;
     height: 1em;
+    font-size: var(--theme-font-size-sm);
 }
 
 /* a downloaded song's title is a button (it opens the song in the library), drawn as the card's title */

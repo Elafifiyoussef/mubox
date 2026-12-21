@@ -45,7 +45,7 @@ import { useDownloaderStore } from '/@/renderer/features/mubox/downloader/downlo
 import { useDownloaderViewStore } from '/@/renderer/features/mubox/downloader/downloader-view.store';
 import { formatDuration } from '/@/renderer/features/mubox/downloader/format-duration';
 import { useRecentClearStore } from '/@/renderer/features/mubox/downloader/recent-clear.store';
-import { ChipKind, StatusChip } from '/@/renderer/features/mubox/downloader/status-chip';
+import { MarkKind, StatusMark } from '/@/renderer/features/mubox/downloader/status-mark';
 import { CheckedItem } from '/@/renderer/features/mubox/downloader/types';
 import { useEta } from '/@/renderer/features/mubox/downloader/use-eta';
 import { useOpenInLibrary } from '/@/renderer/features/mubox/downloader/use-open-in-library';
@@ -679,10 +679,10 @@ const useItemActions = (item: Item) => {
  * why it failed, or already downloaded. None for a song downloaded or found by a search.
  */
 /**
- * Where a card's song stands, as its chip: Needs your pick, Waiting, Searching YouTube, Downloading, Failed (why, in
+ * Where a card's song stands, as the mark on its cover: Needs your pick, Waiting, Searching YouTube, Downloading, Failed (why, in
  * a few plain words, on hover), Canceled, Downloaded or Already downloaded. A found song to pick has none.
  */
-const useCardStatus = (item: Item): null | { hint?: string; kind: ChipKind; label: string } => {
+const useCardStatus = (item: Item): null | { hint?: string; kind: MarkKind; label: string } => {
     const { t } = useTranslation();
     const { find, job } = item;
     const state = (key: string) => t(`mubox.downloader.activity.cardState.${key}`);
@@ -890,8 +890,10 @@ const ActivityCard = memo(({ item }: { item: Item }) => {
                         <span className={styles.cardHover} data-keep={picked || undefined}>
                             <FoundPick item={item} />
                         </span>
+                    ) : status ? (
+                        // where the song stands, always shown (a song to pick has the checkbox here instead)
+                        <StatusMark {...status} />
                     ) : (
-                        // no mark on a card: where it stands is the line under its artist, and Retry or Choose;
                         // the empty corner keeps ⋮ on the right
                         <span />
                     )}
@@ -920,7 +922,6 @@ const ActivityCard = memo(({ item }: { item: Item }) => {
                 <Text className={`${cardStyles.row} ${cardStyles.muted}`} size="sm" title={meta}>
                     {meta || '\u00a0'}
                 </Text>
-                {status && <StatusChip {...status} />}
             </div>
         </div>
     );
