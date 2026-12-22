@@ -619,7 +619,11 @@ const HistorySongCard = ({ busy, onUndo, runId, song }: HistorySongCardProps) =>
                                         change={change}
                                         onUndo={() =>
                                             onUndo(
-                                                { field: change.field, video_id: song.video_id },
+                                                {
+                                                    field: change.field,
+                                                    run_id: runId,
+                                                    video_id: song.video_id,
+                                                },
                                                 i18n.t('mubox.cleanup.history.confirm.field', {
                                                     field: fieldLabel(change.field),
                                                     title: song.title || song.video_id,
