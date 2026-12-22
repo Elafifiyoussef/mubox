@@ -21,6 +21,7 @@ import {
     LockedSection,
     MissingSection,
 } from '/@/renderer/features/mubox/health/lists';
+import { RepairSection } from '/@/renderer/features/mubox/health/repair-section';
 import { ReviewSection } from '/@/renderer/features/mubox/health/review-section';
 import {
     describeRun,
@@ -37,9 +38,17 @@ import { toast } from '/@/shared/components/toast/toast';
 /** While a run adds cards, the review list (the largest) is read again at most this often. */
 const REVIEW_READ_EVERY_MS = 10_000;
 
-type Section = 'artists' | 'duplicates' | 'history' | 'locked' | 'missing' | 'review';
+type Section = 'artists' | 'duplicates' | 'history' | 'locked' | 'missing' | 'repair' | 'review';
 
-const SECTIONS: Section[] = ['review', 'duplicates', 'missing', 'artists', 'history', 'locked'];
+const SECTIONS: Section[] = [
+    'review',
+    'repair',
+    'duplicates',
+    'missing',
+    'artists',
+    'history',
+    'locked',
+];
 
 /**
  * Library Health (mubox 2.0): what the cleanup found and could not decide alone. A summary, the run with
@@ -132,6 +141,7 @@ export const HealthPage = () => {
         summary.data?.missing,
         summary.data?.locked,
         summary.data?.artists,
+        summary.data?.repairs,
     ].join('/');
     const lastReviewRead = useRef(0);
     useEffect(() => {
@@ -141,6 +151,7 @@ export const HealthPage = () => {
             cleanupKeys.locks(),
             cleanupKeys.history(),
             cleanupKeys.artists(),
+            cleanupKeys.repairs(),
         ]) {
             queryClient.invalidateQueries({ queryKey: key });
         }
@@ -163,8 +174,13 @@ export const HealthPage = () => {
         history: undefined,
         locked: summary.data?.locked,
         missing: summary.data?.missing,
+        repair: summary.data?.repairs,
         review: summary.data ? summary.data.review + summary.data.albums : undefined,
     };
+    // Repair shows only while songs wait for it (or while it is open)
+    const shownSections = SECTIONS.filter(
+        (s) => s !== 'repair' || (counts.repair ?? 0) > 0 || section === 'repair',
+    );
 
     return (
         <MuboxPage
@@ -174,7 +190,7 @@ export const HealthPage = () => {
                 <>
                     <div className={styles.bar}>
                         <SegmentedControl
-                            data={SECTIONS.map((s) => {
+                            data={shownSections.map((s) => {
                                 const count = counts[s];
                                 const label = t(`mubox.cleanup.sections.${s}`);
                                 return {
@@ -247,6 +263,7 @@ export const HealthPage = () => {
             title={t('mubox.pages.health.title')}
         >
             {section === 'review' && <ReviewSection />}
+            {section === 'repair' && <RepairSection />}
             {section === 'duplicates' && <DuplicatesSection />}
             {section === 'missing' && <MissingSection />}
             {section === 'artists' && <ArtistsSection />}

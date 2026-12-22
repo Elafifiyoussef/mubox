@@ -203,6 +203,8 @@ export interface CleanupSummary {
     keys: Record<string, boolean>;
     locked: number;
     missing: number;
+    /** Songs the cleanup moved off their YouTube album's release before, waiting for Repair. */
+    repairs?: number;
     review: number;
     sources: Record<string, { down?: boolean; failures: number; paused: boolean }>;
     status: CleanupStatus;
@@ -274,6 +276,16 @@ export interface MissingItem {
     video_id: string;
 }
 
+export interface RepairItem {
+    artist: null | string;
+    current: null | string;
+    locked: boolean;
+    target: null | string;
+    title: null | string;
+    track: null | number;
+    video_id: string;
+}
+
 export type ReviewItem = AlbumReviewItem | SongReviewItem;
 
 export interface SelfTestCheck {
@@ -325,6 +337,7 @@ export const cleanupKeys = {
     locks: () => [...cleanupKeys.all(), 'locks'] as const,
     missing: () => [...cleanupKeys.all(), 'missing'] as const,
     names: () => [...cleanupKeys.all(), 'names'] as const,
+    repairs: () => [...cleanupKeys.all(), 'repairs'] as const,
     review: () => [...cleanupKeys.all(), 'review'] as const,
     settings: () => [...cleanupKeys.all(), 'settings'] as const,
     summary: () => [...cleanupKeys.all(), 'summary'] as const,
@@ -397,6 +410,13 @@ export const cleanupQueries = {
             queryKey: cleanupKeys.names(),
             retry: false,
             staleTime: 5 * 60_000,
+        }),
+    repairs: () =>
+        queryOptions({
+            queryFn: ({ signal }) =>
+                muboxFetch<{ items: RepairItem[] }>('/cleanup/repairs', { signal }),
+            queryKey: cleanupKeys.repairs(),
+            retry: false,
         }),
     review: () =>
         queryOptions({
@@ -575,3 +595,16 @@ export const exportListening = async (format: 'csv' | 'json') => {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
 };
+
+/** Songs moved off their YouTube album's release: put back (all, or these) as one History entry. */
+export const applyRepairs = (videoIds?: string[]) =>
+    muboxFetch<{ run_id: string; skipped: { video_id: string; why: string }[]; songs: number }>(
+        '/cleanup/repairs/apply',
+        { body: { video_ids: videoIds ?? null }, method: 'POST' },
+    );
+
+export const dismissRepairs = (videoIds: string[]) =>
+    muboxFetch<{ dismissed: number }>('/cleanup/repairs/dismiss', {
+        body: { video_ids: videoIds },
+        method: 'POST',
+    });

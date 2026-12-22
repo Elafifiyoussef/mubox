@@ -387,6 +387,17 @@ export const muboxEn = {
             label: 'Recheck',
         },
         reject: 'Turn down',
+        repair: {
+            apply_one: 'Move {{count}} song back',
+            apply_other: 'Move {{count}} songs back',
+            done_one: '{{count}} song is back on its album. You can undo it in History.',
+            done_other: '{{count}} songs are back on their album. You can undo it in History.',
+            empty: 'No song needs to go back to its album.',
+            help: 'Earlier, the cleanup moved these songs off the album their YouTube album is. Nothing changes until you move them back. Locked fields and fields you edited stay as they are.',
+            leave: 'Leave it',
+            left: 'The song stays where it is.',
+            move: '{{current}} → {{target}}, track {{track}}',
+        },
         run: 'Run now',
         runAll: 'Check every song again',
         runAllHelp:
@@ -401,6 +412,7 @@ export const muboxEn = {
             history: 'History',
             locked: 'Locked',
             missing: 'Missing info',
+            repair: 'Repair',
             review: 'To review',
         },
         settings: {
