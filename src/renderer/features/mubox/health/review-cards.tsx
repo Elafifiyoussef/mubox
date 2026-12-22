@@ -564,12 +564,10 @@ const GridCard = ({ actions, badge, cover, onOpen, sub, title }: GridCardProps) 
 );
 
 const CardAction = ({
-    filled,
     icon,
     label,
     onClick,
 }: {
-    filled?: boolean;
     icon: 'check' | 'x';
     label: string;
     onClick: () => void;
@@ -580,7 +578,7 @@ const CardAction = ({
         iconProps={{ size: 'lg' }}
         onClick={onClick}
         tooltip={{ label }}
-        variant={filled ? 'filled' : 'default'}
+        variant="default"
     />
 );
 
@@ -604,7 +602,6 @@ export const SongGridCard = memo(({ item, kind, onOpen }: OpenProps & { item: So
                         onClick={() => settleSong(actions, item, kind, 'reject')}
                     />
                     <CardAction
-                        filled
                         icon="check"
                         label={t('mubox.cleanup.apply')}
                         onClick={() => settleSong(actions, item, kind, 'apply')}
@@ -632,7 +629,6 @@ export const GroupGridCard = memo(({ group, kind, onOpen }: OpenProps & { group:
         <GridCard
             actions={
                 <CardAction
-                    filled
                     icon="check"
                     label={t('mubox.cleanup.group.apply', { count })}
                     onClick={() =>
@@ -670,7 +666,6 @@ export const AlbumGridCard = memo(({ item, onOpen }: OpenProps & { item: AlbumRe
                         onClick={() => act('keep')}
                     />
                     <CardAction
-                        filled
                         icon="check"
                         label={t('mubox.cleanup.album.apply')}
                         onClick={() => act('apply')}
@@ -1023,7 +1018,13 @@ export const ReviewPanel = ({
     kind: ChangeKind | null;
     onClose: () => void;
 }) => (
-    <Drawer onClose={onClose} opened={!!entry} position="right" size="xl">
+    <Drawer
+        classNames={{ content: styles.drawer, header: styles.drawer }}
+        onClose={onClose}
+        opened={!!entry}
+        position="right"
+        size="xl"
+    >
         {entry?.type === 'group' && <GroupPanel group={entry.group} kind={kind} />}
         {entry?.type === 'item' && entry.item.kind === 'song' && (
             <SongPanel item={entry.item} kind={kind} />

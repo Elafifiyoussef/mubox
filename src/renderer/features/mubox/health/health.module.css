@@ -161,6 +161,11 @@
     opacity: 1;
 }
 
+/* the panel a card opens: the sidebar's background, so it follows the theme */
+.drawer {
+    background: var(--theme-colors-background-alternate);
+}
+
 /* the panel a card opens: the same groups and spacing as the cards had */
 .panel {
     display: flex;
