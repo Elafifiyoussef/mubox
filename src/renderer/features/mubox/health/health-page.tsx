@@ -267,6 +267,7 @@ export const HealthPage = () => {
                     </Button>
                 </div>
             }
+            scrollKey={section}
             title={t('mubox.pages.health.title')}
         >
             {section === 'review' && <ReviewSection />}

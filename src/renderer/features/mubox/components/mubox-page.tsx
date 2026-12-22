@@ -23,6 +23,8 @@ interface MuboxPageProps {
     footer?: ReactNode;
     /** Right side of the header (search, buttons). */
     headerActions?: ReactNode;
+    /** A new value gives the content a scroll of its own, from the top (a page's tabs). */
+    scrollKey?: string;
     title: string;
 }
 
@@ -37,6 +39,7 @@ export const MuboxPage = ({
     filterBar,
     footer,
     headerActions,
+    scrollKey,
     title,
 }: MuboxPageProps) => {
     const { t } = useTranslation();
@@ -59,7 +62,9 @@ export const MuboxPage = ({
                 {canManage ? (
                     <>
                         {/* the space under the header and bar, so content fills it and a message can sit in its middle */}
-                        <ScrollArea style={{ flex: 1, minHeight: 0 }}>{children}</ScrollArea>
+                        <ScrollArea key={scrollKey} style={{ flex: 1, minHeight: 0 }}>
+                            {children}
+                        </ScrollArea>
                         {footer}
                     </>
                 ) : (
