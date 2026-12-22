@@ -155,6 +155,8 @@ export interface CleanupRun {
 }
 
 export interface CleanupSettings {
+    /** The name albums get in tags: their original name, or a romanized one when an official one is known. */
+    album_names: 'original' | 'romanized';
     apply_at: number;
     auto_apply: boolean;
     /** False until auto-fix is chosen: the first run only makes suggestions, then the app asks. */

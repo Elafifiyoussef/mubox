@@ -224,6 +224,28 @@ const CleanupOptions = ({ settings }: { settings: CleanupSettingsData }) => {
         },
         {
             control: (
+                <Select
+                    data={[
+                        {
+                            label: t('mubox.cleanup.settings.albumNamesOriginal'),
+                            value: 'original',
+                        },
+                        {
+                            label: t('mubox.cleanup.settings.albumNamesRomanized'),
+                            value: 'romanized',
+                        },
+                    ]}
+                    onChange={(value) =>
+                        value && save({ album_names: value as CleanupSettingsData['album_names'] })
+                    }
+                    value={settings.album_names ?? 'original'}
+                />
+            ),
+            description: t('mubox.cleanup.settings.albumNamesDescription'),
+            title: t('mubox.cleanup.settings.albumNames'),
+        },
+        {
+            control: (
                 <KeyField isSet={settings.keys.acoustid_key} name="acoustid_key" onSave={save} />
             ),
             description: t('mubox.cleanup.settings.acoustidKeyDescription'),

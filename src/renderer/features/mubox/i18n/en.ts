@@ -419,6 +419,11 @@ export const muboxEn = {
             acoustidKey: 'AcoustID key',
             acoustidKeyDescription:
                 'Lets the cleanup recognise songs by their sound. Get a free application key at acoustid.org and paste it here. It is kept on this PC only.',
+            albumNames: 'Album names',
+            albumNamesDescription:
+                'The name albums get in your files. Romanized uses an official Latin name, or the YouTube album’s Latin name, never a guess. The other name still finds the album in search. Songs change at their next look.',
+            albumNamesOriginal: 'Original',
+            albumNamesRomanized: 'Romanized',
             applyAt: 'Apply without asking from',
             applyAtDescription:
                 'Suggestions scored this high or higher are applied on their own (out of 100). Lower ones go to review.',
