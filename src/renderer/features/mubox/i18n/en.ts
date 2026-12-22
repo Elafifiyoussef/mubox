@@ -138,6 +138,7 @@ export const muboxEn = {
             byLength:
                 'Only the song lengths fit this release, no title does. Check each song against its track before you apply it.',
             keep: 'Keep the old name',
+            otherRelease: 'On another release',
             split_one: '{{count}} song belongs to another release.',
             split_other: '{{count}} songs belong to another release.',
             title: 'Rename the album "{{current}}" to "{{proposed}}"?',
@@ -213,11 +214,9 @@ export const muboxEn = {
             collapse: 'Hide details',
             expand: 'Show details',
             guess: 'a guess',
-            mixed: 'differs per song',
             score: '{{score}}%',
             songs_one: '{{count}} song',
             songs_other: '{{count}} songs',
-            songsLabel: 'Songs',
         },
         cover: {
             current: 'Now',
@@ -303,10 +302,7 @@ export const muboxEn = {
         group: {
             apply_one: 'Apply to {{count}} song',
             apply_other: 'Apply to the {{count}} songs',
-            help_one: 'The changes below go to its {{count}} song at once.',
-            help_other:
-                "These {{count}} songs get the same changes below, so one choice covers them all. Each song's own changes follow.",
-            reject: 'Turn down for all',
+            cards: 'Each song has its own card below. Applying to all of them uses what each card shows.',
         },
         guess: 'guess',
         history: {

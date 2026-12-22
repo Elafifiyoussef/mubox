@@ -92,6 +92,61 @@
     align-items: center;
 }
 
+/* a review card's head: the cover, the song and its changes as chips, then its buttons; a click opens it */
+.song-head {
+    display: flex;
+    gap: var(--theme-spacing-md);
+    align-items: center;
+    cursor: pointer;
+
+    & > .head-text {
+        flex: 1;
+    }
+}
+
+/* in an album's track list: the song's new track number before its cover */
+.track-number {
+    min-width: 1.5rem;
+    font-size: var(--theme-font-size-sm);
+    color: var(--theme-colors-foreground-muted);
+    text-align: right;
+}
+
+.big-cover > span {
+    width: 3.5rem;
+    height: 3.5rem;
+}
+
+.album-cover {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 5rem;
+    height: 5rem;
+    overflow: hidden;
+    background: var(--theme-colors-surface);
+    border-radius: var(--theme-radius-md);
+
+    & > span,
+    & img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--theme-spacing-xs);
+    margin-top: var(--theme-spacing-xs);
+}
+
+.chip {
+    max-width: 100%;
+}
+
 /* an icon in place of a cover: centred in a square the size of a cover */
 .head-icon {
     display: flex;
