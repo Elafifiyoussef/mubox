@@ -34,8 +34,7 @@ import {
  */
 
 export type SampleResult =
-    | { error: 'refused' | 'unreachable'; message: string }
-    | { value: unknown };
+    { error: 'refused' | 'unreachable'; message: string } | { value: unknown };
 
 /** Calls that are not Library Health screens: they go to the backend as usual. */
 const PASS = [
