@@ -109,7 +109,7 @@ export const SongLine = ({
             </SongLink>
             {sub && <div className={listStyles.sub}>{sub}</div>}
         </div>
-        <div className={listStyles.badges}>{after}</div>
+        <div className={`${listStyles.badges} ${styles.rowEnd}`}>{after}</div>
     </li>
 );
 
@@ -375,7 +375,7 @@ const AlbumMissingCard = ({ album }: { album: AlbumMissing }) => {
                                 </div>
                             )}
                         </div>
-                        <div className={listStyles.badges}>
+                        <div className={`${listStyles.badges} ${styles.rowEnd}`}>
                             <Text isMuted size="sm">
                                 {formatLength(track.length)}
                             </Text>
@@ -883,11 +883,13 @@ const LockList = ({ locks: all, query }: { locks: CleanupLock[]; query: QuerySta
                                 {lock.video_id ? (
                                     <MuboxCover videoId={lock.video_id} />
                                 ) : (
-                                    <Icon
-                                        color="muted"
-                                        icon={lock.scope === 'artist' ? 'artist' : 'album'}
-                                        size="xl"
-                                    />
+                                    <span className={styles.headIcon}>
+                                        <Icon
+                                            color="muted"
+                                            icon={lock.scope === 'artist' ? 'artist' : 'album'}
+                                            size="lg"
+                                        />
+                                    </span>
                                 )}
                                 <div style={{ minWidth: 0 }}>
                                     {song && lock.video_id ? (

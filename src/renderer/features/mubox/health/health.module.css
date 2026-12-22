@@ -157,7 +157,8 @@
 }
 
 .grid-card:hover .card-hover,
-.grid-card:focus-within .card-hover {
+.grid-card:focus-visible .card-hover,
+.grid-card:has(:focus-visible) .card-hover {
     opacity: 1;
 }
 
@@ -397,7 +398,12 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--theme-spacing-md);
-    align-items: center;
+    align-items: flex-start;
+}
+
+/* level with the middle of the pictures, whatever the captions under them */
+.pictures > .long-arrow {
+    margin-top: calc(4rem - 6px);
 }
 
 .picture {
@@ -461,6 +467,16 @@
     &:last-child {
         border-bottom: none;
     }
+
+    /* a cover, an icon tile or a track number: in the middle of its column */
+    & > :first-child {
+        justify-self: center;
+    }
+}
+
+/* a row's end: its badges, lock and buttons on the middle line of the row */
+.row-end {
+    align-items: center;
 }
 
 /* a narrow window: a smaller field column, then the list under the value when there is no room */

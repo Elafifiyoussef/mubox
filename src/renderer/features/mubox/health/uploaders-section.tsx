@@ -175,7 +175,9 @@ export const UploadersSection = () => {
                 <ul className={listStyles.list}>
                     {rules.map((rule) => (
                         <li className={styles.row} key={rule.uploader}>
-                            <Icon icon="user" />
+                            <span className={styles.headIcon}>
+                                <Icon color="muted" icon="user" size="lg" />
+                            </span>
                             <div style={{ minWidth: 0 }}>
                                 <span className={listStyles.titleText}>{rule.uploader}</span>
                                 <div className={listStyles.sub}>
@@ -186,7 +188,7 @@ export const UploadersSection = () => {
                                     {t('mubox.cleanup.uploaders.songs', { count: rule.songs })}
                                 </div>
                             </div>
-                            <div className={listStyles.badges}>
+                            <div className={`${listStyles.badges} ${styles.rowEnd}`}>
                                 <Button disabled={busy} onClick={() => edit(rule)} variant="subtle">
                                     {t('mubox.cleanup.uploaders.edit')}
                                 </Button>
