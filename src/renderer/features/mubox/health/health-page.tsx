@@ -29,6 +29,7 @@ import {
     LastRun,
     RunProgress,
 } from '/@/renderer/features/mubox/health/run-progress';
+import { SampleBar } from '/@/renderer/features/mubox/health/samples/sample-bar';
 import { UploadersSection } from '/@/renderer/features/mubox/health/uploaders-section';
 import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
 import { Button } from '/@/shared/components/button/button';
@@ -194,6 +195,7 @@ export const HealthPage = () => {
             count={summary.data?.attention}
             filterBar={
                 <>
+                    <SampleBar />
                     <div className={styles.bar}>
                         <SegmentedControl
                             data={shownSections.map((s) => {

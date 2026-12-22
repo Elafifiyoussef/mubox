@@ -1,4 +1,9 @@
 import { getMuboxApiBase } from '/@/renderer/features/mubox/constants';
+import {
+    sampleAnswer,
+    sampleBlob,
+    SampleResult,
+} from '/@/renderer/features/mubox/health/samples/sample-api';
 import { useAuthStore } from '/@/renderer/store/auth.store';
 
 export type MuboxErrorKind =
@@ -55,8 +60,21 @@ const getAuthHeader = (): Record<string, string> => {
     return token ? { 'X-ND-Authorization': `Bearer ${token}` } : {};
 };
 
+/** Sample mode answers a little later, as the backend would, so loading states still show. */
+const SAMPLE_DELAY_MS = 150;
+
+const answerSample = async <T>(answer: SampleResult): Promise<T> => {
+    await new Promise((resolve) => setTimeout(resolve, SAMPLE_DELAY_MS));
+    if ('value' in answer) return answer.value as T;
+    if (answer.error === 'unreachable') throw new MuboxError('unreachable', 0, answer.message);
+    throw new MuboxError('http', 409, answer.message);
+};
+
 export async function muboxFetch<T>(path: string, options: MuboxRequestOptions = {}): Promise<T> {
     const { body, method = 'GET', query, signal, upload } = options;
+
+    const sample = sampleAnswer(path, method, body, query);
+    if (sample) return answerSample<T>(sample);
 
     let contentType: Record<string, string> = {};
     if (upload) contentType = { 'Content-Type': upload.type || 'application/octet-stream' };
@@ -113,6 +131,9 @@ export async function muboxFetchBlob(
     query?: MuboxRequestOptions['query'],
     signal?: AbortSignal,
 ): Promise<Blob> {
+    const sample = sampleBlob(path);
+    if (sample) return sample;
+
     let response: Response;
     try {
         response = await fetch(buildUrl(path, query), { headers: getAuthHeader(), signal });

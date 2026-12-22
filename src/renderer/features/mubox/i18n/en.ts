@@ -429,6 +429,27 @@ export const muboxEn = {
             'Looks at every song again, also the ones already checked, so they get what the cleanup does now.',
         runStarted: 'Cleanup started. You can keep listening.',
         runStarting: 'Getting ready',
+        samples: {
+            bar: 'Sample data: made-up songs in the state you pick. Nothing you do here is saved.',
+            description:
+                'Fills Library Health with made-up songs in every state, to look at each screen with real-looking values. While it is on, nothing is sent to the backend and nothing is changed.',
+            refused: 'Sample data: nothing was changed.',
+            scenarios: {
+                done: 'Run finished',
+                empty: 'Clean library, no run yet',
+                failed: 'Run failed with an error',
+                firstRun: 'First run done (auto-fix question)',
+                nothing: 'Run found nothing new',
+                running: 'Run in progress',
+                sourcesDown: 'Run finished, sources did not answer',
+                starting: 'Run getting ready',
+                stopped: 'Run stopped',
+                unreachable: 'Backend not reachable',
+            },
+            state: 'State',
+            title: 'Sample data',
+            turnOff: 'Turn off',
+        },
         searchFor: 'Search for {{name}}',
         searchOtherNames: 'Also known as',
         sections: {

@@ -16,6 +16,7 @@ import {
     useUpdateCleanupSettings,
 } from '/@/renderer/features/mubox/api/cleanup-api';
 import { sourceLabel } from '/@/renderer/features/mubox/health/format';
+import { SampleSwitch } from '/@/renderer/features/mubox/health/samples/sample-bar';
 import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
 import '/@/renderer/features/mubox/i18n/register';
 import {
@@ -323,6 +324,11 @@ const CleanupOptions = ({ settings }: { settings: CleanupSettingsData }) => {
                 count: listening?.events ?? 0,
             }),
             title: t('mubox.cleanup.settings.listening'),
+        },
+        {
+            control: <SampleSwitch />,
+            description: t('mubox.cleanup.samples.description'),
+            title: t('mubox.cleanup.samples.title'),
         },
     ];
 
