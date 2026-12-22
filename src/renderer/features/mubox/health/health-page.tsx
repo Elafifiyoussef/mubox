@@ -40,14 +40,7 @@ import { toast } from '/@/shared/components/toast/toast';
 const REVIEW_READ_EVERY_MS = 10_000;
 
 type Section =
-    | 'artists'
-    | 'duplicates'
-    | 'history'
-    | 'locked'
-    | 'missing'
-    | 'repair'
-    | 'review'
-    | 'uploaders';
+    'artists' | 'duplicates' | 'history' | 'locked' | 'missing' | 'repair' | 'review' | 'uploaders';
 
 const SECTIONS: Section[] = [
     'review',

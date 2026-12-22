@@ -9,8 +9,8 @@ import {
     CardRelease,
     chooseRelease,
     SearchArtist,
-    SearchRelease,
     searchArtists,
+    SearchRelease,
     searchReleases,
 } from '/@/renderer/features/mubox/api/cleanup-api';
 import { getMuboxErrorMessage } from '/@/renderer/features/mubox/api/client';
