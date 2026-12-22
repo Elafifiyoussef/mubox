@@ -121,7 +121,7 @@ Use the YT-PLAYLIST, YT-MIX and SP-PLAYLIST chips.
 | C2 | Look at the songs. | Six songs at most (5 to 10) as cards under the **Activity** tab, each with its cover filling the square. |
 | C3 | Click the one-line box at the top. | It grows again at the top, with its buttons. Clicking elsewhere shrinks it back. |
 | C4 | Paste `hello world` alone and press Ctrl+Enter. | An error toast; the box does not move to the top and shows no spinner. |
-| C5 | Paste BAD-VIDEO with YT-VIDEO and check. | Error toast titled **1 of 2 links couldn't be read** naming the bad link and its reason. The good one shows its song. |
+| C5 | Paste BAD-VIDEO with YT-VIDEO and check. | Error toast titled **1 of 2 links couldn't be read**, with one line: the bad link's id, then a plain reason (for example **This video is no longer on YouTube**), never the full link or "[youtube]". The bad link's chip turns red, shows the reason on hover, and fades back after about 6 seconds. The good one shows its song. |
 | C6 | Check SP-SHORT alone. | It is followed to its playlist, album or song and its songs show. |
 | C7 | Check SP-PLAYLIST (more than 100 songs). | 100 songs at most, starting at From. |
 | C8 | Check YTM-ALBUM-PAGE. | The album's songs show (read as its album playlist). |

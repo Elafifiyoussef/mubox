@@ -255,6 +255,7 @@ export const muboxEn = {
             tryNow: 'Try now',
         },
         check: {
+            andMore: 'and {{count}} more',
             button: 'Find songs',
             editHint: 'Double-click to edit',
             editLink: 'Edit this link',

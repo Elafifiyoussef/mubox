@@ -29,6 +29,8 @@ interface LinkComposerProps {
 
 const PERSONAL_MIX_TOAST = 'personal-mix-toast';
 
+const ERROR_SHOWN_MS = 6000;
+
 const sameLink = (chip: LinkChip, link: ParsedLink) =>
     !isInvalidChip(chip) && chip.kind === link.kind && chip.id === link.id;
 
@@ -168,6 +170,8 @@ export const LinkComposer = ({ addFiles, isChecking, onCheck }: LinkComposerProp
     const chips = useDownloaderStore((state) => state.chips);
     const rest = useDownloaderStore((state) => state.rest);
     const update = useDownloaderStore((state) => state.setLinks);
+    const linkErrors = useDownloaderStore((state) => state.linkErrors);
+    const setLinkErrors = useDownloaderStore((state) => state.setLinkErrors);
     const value = linksText(chips, rest);
     const pasted = useRef(false);
     const input = useRef<HTMLInputElement>(null);
@@ -178,6 +182,11 @@ export const LinkComposer = ({ addFiles, isChecking, onCheck }: LinkComposerProp
     const [draft, setDraft] = useState('');
     const editingRef = useRef<null | number>(null);
 
+    useEffect(() => {
+        if (Object.keys(linkErrors).length === 0) return undefined;
+        const timer = window.setTimeout(() => setLinkErrors({}), ERROR_SHOWN_MS);
+        return () => window.clearTimeout(timer);
+    }, [linkErrors, setLinkErrors]);
     useEffect(() => {
         if (chips.length === 0 && rest === '') warned.current.clear();
     }, [chips.length, rest]);
@@ -304,6 +313,10 @@ export const LinkComposer = ({ addFiles, isChecking, onCheck }: LinkComposerProp
                         ) : (
                             <Pill
                                 className={styles.linkChip}
+                                data-failed={
+                                    (!isInvalidChip(chip) && Boolean(linkErrors[chip.url])) ||
+                                    undefined
+                                }
                                 data-invalid={isInvalidChip(chip) || undefined}
                                 key={
                                     isInvalidChip(chip)
@@ -319,7 +332,8 @@ export const LinkComposer = ({ addFiles, isChecking, onCheck }: LinkComposerProp
                                 title={
                                     isInvalidChip(chip)
                                         ? t('mubox.downloader.check.invalidLink')
-                                        : `${chip.url}\n${t('mubox.downloader.check.editHint')}`
+                                        : linkErrors[chip.url] ||
+                                          `${chip.url}\n${t('mubox.downloader.check.editHint')}`
                                 }
                                 withRemoveButton
                             >

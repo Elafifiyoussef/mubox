@@ -15,9 +15,12 @@ interface DownloaderState {
     /** Clear finished time, in seconds like mubox's times. */
     cleared: number;
     clearFinished: () => void;
+    /** Links the last Check couldn't read, by url, with the plain reason; shown on their chips for a moment. */
+    linkErrors: Record<string, string>;
     rest: string;
     setChecked: (next: ((current: CheckedItem[]) => CheckedItem[]) | CheckedItem[]) => void;
     setChecking: (checking: boolean) => void;
+    setLinkErrors: (linkErrors: Record<string, string>) => void;
     setLinks: (chips: LinkChip[], rest: string) => void;
     setSince: (since: number) => void;
     /** When Download started the current batch, in seconds like mubox's times; 0 when not known. */
@@ -43,10 +46,12 @@ export const useDownloaderStore = createWithEqualityFn<DownloaderState>()((set) 
     clear: () => set({ checked: [], chips: [], rest: '' }),
     cleared: 0,
     clearFinished: () => set({ cleared: Date.now() / 1000, since: 0 }),
+    linkErrors: {},
     rest: '',
     setChecked: (next) =>
         set((state) => ({ checked: typeof next === 'function' ? next(state.checked) : next })),
     setChecking: (checking) => set({ checking }),
+    setLinkErrors: (linkErrors) => set({ linkErrors }),
     setLinks: (chips, rest) => set({ chips, rest }),
     setSince: (since) => set({ since }),
     since: 0,

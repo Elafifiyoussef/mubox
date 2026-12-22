@@ -41,6 +41,8 @@ import {
 import { SegmentedControl } from '/@/shared/components/segmented-control/segmented-control';
 import { toast } from '/@/shared/components/toast/toast';
 
+const FAILED_LINES = 3;
+
 /**
  * `new` replaces all results; `replace` puts them in one row's place (a video's whole playlist); `append` adds the next
  * part of a playlist to its row.
@@ -68,6 +70,7 @@ export const DownloaderPage = () => {
     const checking = useDownloaderStore((state) => state.checking);
     const setChecked = useDownloaderStore((state) => state.setChecked);
     const setChecking = useDownloaderStore((state) => state.setChecking);
+    const setLinkErrors = useDownloaderStore((state) => state.setLinkErrors);
     const clearDownloader = useDownloaderStore((state) => state.clear);
     const setSince = useDownloaderStore((state) => state.setSince);
 
@@ -95,6 +98,16 @@ export const DownloaderPage = () => {
         [queryClient],
     );
 
+    const plain = useCallback(
+        (item: CheckedItem) => {
+            const reason = linkError(item.error);
+            return reason
+                ? t(`mubox.downloader.activity.failMessage.${reason}`)
+                : (item.error ?? '');
+        },
+        [t],
+    );
+
     const runCheck = useCallback(
         (
             input: string,
@@ -113,19 +126,25 @@ export const DownloaderPage = () => {
                         const items = all.filter((item) => item.status === 'ok');
                         const failed = all.filter((item) => item.status !== 'ok');
 
+                        setLinkErrors(
+                            Object.fromEntries(failed.map((item) => [item.raw, plain(item)])),
+                        );
                         if (failed.length > 0) {
-                            const plain = (item: CheckedItem) => {
-                                const reason = linkError(item.error);
-                                return reason
-                                    ? t(`mubox.downloader.activity.failMessage.${reason}`)
-                                    : (item.error ?? '');
-                            };
-                            const reasons = [...new Set(failed.map(plain))];
+                            const lines = failed
+                                .slice(0, FAILED_LINES)
+                                .map(
+                                    (item) =>
+                                        `${parseLink(item.raw)?.id ?? item.raw}: ${plain(item)}`,
+                                );
+                            if (failed.length > FAILED_LINES) {
+                                lines.push(
+                                    t('mubox.downloader.check.andMore', {
+                                        count: failed.length - FAILED_LINES,
+                                    }),
+                                );
+                            }
                             toast.error({
-                                message:
-                                    failed.length === 1 && all.length > 1
-                                        ? `${failed[0].raw}: ${reasons[0]}`
-                                        : reasons.join(' · '),
+                                message: lines.join('\n'),
                                 title:
                                     items.length === 0
                                         ? t('mubox.downloader.check.noneRead', {
@@ -177,7 +196,7 @@ export const DownloaderPage = () => {
                 )
                 .finally(() => setChecking(false));
         },
-        [checkMutation, refreshJobs, setChecked, setChecking, t],
+        [checkMutation, plain, refreshJobs, setChecked, setChecking, setLinkErrors, t],
     );
 
     const open = useMemo(() => {

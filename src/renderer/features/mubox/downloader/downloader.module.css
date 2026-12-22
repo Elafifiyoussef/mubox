@@ -468,6 +468,14 @@
 .link-chip {
     max-width: 100%;
     cursor: default;
+    transition:
+        background-color 0.6s ease,
+        color 0.6s ease;
+
+    &[data-failed] {
+        color: var(--theme-colors-state-error);
+        background-color: alpha(var(--theme-colors-state-error), 0.15);
+    }
 }
 
 .link-chip > span:first-child {
