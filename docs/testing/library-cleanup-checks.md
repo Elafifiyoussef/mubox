@@ -33,7 +33,7 @@ Branches: `feat/library-cleanup` in both repos. Start from a build of both.
 ## After Part 1 (Part 2)
 
 8. **A song found through an album** (no fixed steps: needs an album where one song is matched only by name). Its card shows "found through its album" with a score no higher than the song that chose the album.
-9. **Possible duplicates**: Duplicates lists "morning lie (feat. てんひなた)" and "ごめんね、好きで" as "Maybe the same song (same name and length, or a remaster)". No remix or "(PTSD Version)" is listed with its original.
+9. **Possible duplicates**: Duplicates lists "morning lie (feat. てんひなた)" and "ごめんね、好きで" as "Maybe the same song (same name and length, or a remaster)" while one of the two has no match (since the rework, two songs that both have a match are never "possible"). No remix or "(PTSD Version)" is listed with its original.
 10. **Undo on an old History row** ⚠: change one field in two runs (for example a genre, by unlocking it between runs). Undo on the older run's row says a newer change came after it, and the newest change stays.
 11. **Cards of trashed songs** ⚠: move a song with an open card to the trash: the card and its count go. Restore it: the card comes back. An album card whose songs can't be written (a file open in another program) stays open with those songs after **Apply**.
 12. **No invisible changes**: no card offers a title that differs only by a dash, a quote, a space or full-width letters, and the To review filter has no "Invisible fixes".
@@ -45,3 +45,35 @@ Branches: `feat/library-cleanup` in both repos. Start from a build of both.
 - Applying a cover by a link to a web page says the link isn't a picture, and the cover stays on its card.
 - With the app's folder watcher off (or a server without one), Navidrome shows a change from Apply, Undo or a download's album fix within about a minute.
 - During a run on a large library, Library Health stays responsive while the progress polls.
+
+## Rework: real artists and whole albums (backend ADR-0014)
+
+The first run after updating looks at every song again (it takes a while on a large library). Use a copy of the library for the ⚠ steps, with Settings > Apply sure fixes on their own as you normally have it, and note which songs change.
+
+14. **Real artists** ⚠
+    - After the run, songs from "鬱P / Utsu-P", "YUKIYANAGI - Topic", "中村さんそ, Toccoyaki" and "ButteryandBubbly" have a MusicBrainz match where one exists (their card or History shows "matched by name" or "found on its album"), and their artist is the real one, not the channel.
+    - A voice synth (初音ミク, 重音テト, GUMI ...) is never written as the artist when the title or credit names a producer; it shows in Artists (ARTISTS) on the card.
+    - A "picco" song goes to the Vocaloid producer, not the German DJ. If a card says "several artists are called ...", nothing about that song was applied on its own.
+15. **Titles read from YouTube**: a song MusicBrainz still doesn't know gets a card with a note that the values are read from its YouTube title. Check a few of the cases from the rework list on real cards (Sky Burial (CD-R Version), Flower/初音ミク, アベリア / 初音ミク - Aliey:S, Hanatan - WAVE). Nothing from these cards is written until you apply it, and "(PTSD Version)" is never left out of an offered title.
+16. **Whole albums** ⚠
+    - GREATEST SHITS: all 21 songs get the release, with track numbers 1 to 21.
+    - 中村さんそはまだ足りない and 中村さんそと夢の続きで: every song of their YouTube album gets the release, and the titles become the release's own (Japanese) titles.
+    - Keep Nakamura Sanso a Secret: nothing is written; one album card says only the lengths fit and shows each song next to tracks 1, 3, 4 and 8 of 中村さんそを秘密にしてて.
+    - Doroamachu ends on どろあまちゅ♡ on 中村さんそがわからない, not on ふわふわ on the EP.
+    - The two 観覧車から見つけてね songs end as tracks 4 and 5 of 中村さんそに触れないで, the one with "(feat. てんひなた)" as the track that credits てんひなた (or both wait on a card if the credits can't tell).
+    - The "(CD-R Version)" songs end on DIARRHEA or CD-R as their description says.
+17. **A song stays on its YouTube album's release** ⚠
+    - Nakamura Sanso ni Miserarete: its songs end on 中村さんそに魅せられて, with album artist 中村さんそ (not Various Artists) and no compilation mark.
+    - Download one more song of that album, alone: it joins 中村さんそに魅せられて, not an older EP.
+    - Library Health > Duplicates lists no song only because its recording is also on another album.
+18. **Repair** ⚠
+    - The Repair tab appears with "sweety girl" and "in the gravity" (moved to an EP by the old cleanup), each saying where it would go back to. Nothing changed for them yet.
+    - **Leave it** on one: it leaves the list and stays where it is. **Move them back** on the rest: they are on 中村さんそに魅せられて; History has one "Repair" entry, and undoing it puts them back on the EP. A field you edited by hand or locked is left as it is.
+19. **Album names**: Settings > Library cleanup > Album names > Romanized, then **Check every song again** ⚠: albums with an official Latin name (or a Latin YouTube album name) get it, the same name for every song of an album. Searching the library by the other name still finds the album. Back to Original restores the original names at the next run.
+20. **Uploader rules**
+    - Library Health > Uploaders lists a suggested rule when several songs of one uploader turned out to be by one other artist. **Don't suggest it again** removes it for good.
+    - **Add a rule…** for an uploader ("Songs from this uploader are by ..."): its songs are looked at again and new cards wait in To review; locked songs get none. Change the rule, then remove it: each time a toast says how many songs are looked at again.
+21. **Choosing a release on a card** ⚠
+    - A song card lists the releases that have the song (name, type, year, track). **Use this release** on another one: album, track, year, cover and ids change together (Edit Metadata and the cover show it), and **Locked** lists the album as yours.
+    - **Find another artist or release…**: find an artist, pick one of their releases, or search a release by name, then **Use this release**. A release with no track that fits the song says so.
+22. **Missing songs**: Missing info starts with the matched albums you don't have every track of. 中村さんそと夢の続きで lists 誰にも言えないけど and says you have it as "can not tell anyone"; clicking it opens that song.
