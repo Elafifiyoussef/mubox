@@ -286,7 +286,6 @@ export const muboxEn = {
                 '{{count}} of {{total}} cards could not be applied and stayed in the list.',
             genres: 'Genres',
             ids: 'IDs',
-            invisible: 'Invisible fixes',
             other: 'Other',
             titles: 'Titles',
         },

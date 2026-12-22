@@ -1,18 +1,11 @@
-import type {
-    CleanupValue,
-    ReviewItem,
-    SongReviewItem,
-} from '/@/renderer/features/mubox/api/cleanup-api';
-
-import { invisibleChange } from '/@/renderer/features/mubox/health/format';
+import type { ReviewItem, SongReviewItem } from '/@/renderer/features/mubox/api/cleanup-api';
 
 /**
  * The kinds of change the To review filter offers, and the album groups: the songs of one album
  * that get the same change share one card, so one decision covers them all.
  */
 
-export type ChangeKind =
-    'albums' | 'artists' | 'covers' | 'genres' | 'ids' | 'invisible' | 'other' | 'titles';
+export type ChangeKind = 'albums' | 'artists' | 'covers' | 'genres' | 'ids' | 'other' | 'titles';
 
 export const KINDS: ChangeKind[] = [
     'covers',
@@ -21,7 +14,6 @@ export const KINDS: ChangeKind[] = [
     'albums',
     'genres',
     'ids',
-    'invisible',
     'other',
 ];
 
@@ -45,21 +37,8 @@ const BY_FIELD: Record<string, ChangeKind> = {
     track: 'albums',
 };
 
-/** Each field's kind, kept per field object: the list keeps unchanged objects between reads. */
-const kindCache = new WeakMap<SongField, ChangeKind>();
-
-/** A change that only fixes spaces or look-alike letters counts as an invisible fix, whatever its field. */
-export const fieldKind = (field: string, entry: SongField): ChangeKind => {
-    const kept = kindCache.get(entry);
-    if (kept) return kept;
-    const first = entry.options[0]?.value;
-    const kind: ChangeKind =
-        first !== undefined && invisibleChange(entry.current, first as CleanupValue)
-            ? 'invisible'
-            : (BY_FIELD[field] ?? (field.startsWith('mb_') ? 'ids' : 'other'));
-    kindCache.set(entry, kind);
-    return kind;
-};
+export const fieldKind = (field: string): ChangeKind =>
+    BY_FIELD[field] ?? (field.startsWith('mb_') ? 'ids' : 'other');
 
 /** The fields of a song card that show under the filter, minus the ones its album group shows. */
 export const visibleFields = (
@@ -68,10 +47,7 @@ export const visibleFields = (
     exclude: string[] = [],
 ): string[] =>
     Object.entries(item.data.fields)
-        .filter(
-            ([field, entry]) =>
-                !exclude.includes(field) && (!kind || fieldKind(field, entry) === kind),
-        )
+        .filter(([field]) => !exclude.includes(field) && (!kind || fieldKind(field) === kind))
         .map(([field]) => field);
 
 /** How many cards hold each kind of change. */
@@ -81,7 +57,7 @@ export const countKinds = (items: ReviewItem[]) => {
         const kinds = new Set<ChangeKind>(
             item.kind === 'album'
                 ? ['albums']
-                : Object.entries(item.data.fields).map(([field, entry]) => fieldKind(field, entry)),
+                : Object.keys(item.data.fields).map((field) => fieldKind(field)),
         );
         for (const kind of kinds) counts[kind] = (counts[kind] ?? 0) + 1;
     }
