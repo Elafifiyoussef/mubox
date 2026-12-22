@@ -32,6 +32,8 @@ import {
     CoverThumb,
 } from '/@/renderer/features/mubox/health/change-table';
 import { fieldLabel, formatValue, sourceLabel } from '/@/renderer/features/mubox/health/format';
+import { formatLength } from '/@/renderer/features/mubox/health/lists';
+import { RELEASE_FIELDS, ReleaseChoice } from '/@/renderer/features/mubox/health/release-choice';
 import {
     AlbumGroup,
     ChangeKind,
@@ -429,7 +431,7 @@ const RecheckButton = ({ checking, onClick }: { checking: boolean; onClick: () =
     );
 };
 
-const NOTES = ['single', 'has genre', 'artist genre'] as const;
+const NOTES = ['single', 'has genre', 'artist genre', 'title reading', 'unsure track'] as const;
 
 interface SongCardProps {
     /** Fields an album group around the card already shows. */
@@ -531,6 +533,20 @@ export const SongCard = memo(({ exclude, item, kind = null }: SongCardProps) => 
             )}
 
             {open && (
+                <ReleaseChoice
+                    id={item.id}
+                    onChoose={(task) =>
+                        settle(
+                            item.id,
+                            RELEASE_FIELDS.filter((f) => every.includes(f)),
+                            task,
+                        )
+                    }
+                    releases={item.data.releases ?? []}
+                />
+            )}
+
+            {open && (
                 <div className={styles.actions}>
                     <RecheckButton checking={checking} onClick={recheck} />
                     <Button
@@ -579,7 +595,7 @@ export const AlbumCard = memo(({ item }: { item: AlbumReviewItem }) => {
     const { settle } = useReview();
     const { checking, recheck } = useRecheck(item.id);
     const [open, setOpen] = useKeptState(`album-${item.id}-open`, true);
-    const { blocked, current, proposed, songs, split, values } = item.data;
+    const { blocked, by, current, proposed, songs, split, tracks, values } = item.data;
     const moving = Math.max(songs.length - blocked.length - split.length, 0);
     const mixed = t('mubox.cleanup.card.mixed');
     const extras = albumExtras(values, mixed);
@@ -616,6 +632,11 @@ export const AlbumCard = memo(({ item }: { item: AlbumReviewItem }) => {
                         {t('mubox.cleanup.album.split', { count: split.length })}
                     </Text>
                 )}
+                {open && by === 'length' && (
+                    <Text isMuted size="sm">
+                        {t('mubox.cleanup.album.byLength')}
+                    </Text>
+                )}
                 {open && (
                     <Text isMuted size="sm">
                         {t('mubox.cleanup.album.applyHelp')}
@@ -641,6 +662,28 @@ export const AlbumCard = memo(({ item }: { item: AlbumReviewItem }) => {
                                     suggestion={<FixedValue field={field} value={extras[field]} />}
                                 />
                             ))}
+                        {songs.map((id) => {
+                            const track = tracks?.[id];
+                            if (!track) return null;
+                            return (
+                                <ChangeRow
+                                    current={track.song ?? id}
+                                    field="track"
+                                    key={id}
+                                    label={formatLength(track.song_length)}
+                                    suggestion={
+                                        <FixedValue
+                                            field="track"
+                                            value={t('mubox.cleanup.album.becomes', {
+                                                length: formatLength(track.length),
+                                                title: track.title ?? '',
+                                                track: track.track ?? '-',
+                                            })}
+                                        />
+                                    }
+                                />
+                            );
+                        })}
                         <ChangeRow
                             current={t('mubox.cleanup.card.songs', { count: songs.length })}
                             field="songs"

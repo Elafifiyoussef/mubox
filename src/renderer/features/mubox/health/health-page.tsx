@@ -29,6 +29,7 @@ import {
     LastRun,
     RunProgress,
 } from '/@/renderer/features/mubox/health/run-progress';
+import { UploadersSection } from '/@/renderer/features/mubox/health/uploaders-section';
 import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
 import { Button } from '/@/shared/components/button/button';
 import { Icon } from '/@/shared/components/icon/icon';
@@ -38,7 +39,15 @@ import { toast } from '/@/shared/components/toast/toast';
 /** While a run adds cards, the review list (the largest) is read again at most this often. */
 const REVIEW_READ_EVERY_MS = 10_000;
 
-type Section = 'artists' | 'duplicates' | 'history' | 'locked' | 'missing' | 'repair' | 'review';
+type Section =
+    | 'artists'
+    | 'duplicates'
+    | 'history'
+    | 'locked'
+    | 'missing'
+    | 'repair'
+    | 'review'
+    | 'uploaders';
 
 const SECTIONS: Section[] = [
     'review',
@@ -46,6 +55,7 @@ const SECTIONS: Section[] = [
     'duplicates',
     'missing',
     'artists',
+    'uploaders',
     'history',
     'locked',
 ];
@@ -152,6 +162,7 @@ export const HealthPage = () => {
             cleanupKeys.history(),
             cleanupKeys.artists(),
             cleanupKeys.repairs(),
+            cleanupKeys.uploaders(),
         ]) {
             queryClient.invalidateQueries({ queryKey: key });
         }
@@ -176,6 +187,7 @@ export const HealthPage = () => {
         missing: summary.data?.missing,
         repair: summary.data?.repairs,
         review: summary.data ? summary.data.review + summary.data.albums : undefined,
+        uploaders: undefined,
     };
     // Repair shows only while songs wait for it (or while it is open)
     const shownSections = SECTIONS.filter(
@@ -264,6 +276,7 @@ export const HealthPage = () => {
         >
             {section === 'review' && <ReviewSection />}
             {section === 'repair' && <RepairSection />}
+            {section === 'uploaders' && <UploadersSection />}
             {section === 'duplicates' && <DuplicatesSection />}
             {section === 'missing' && <MissingSection />}
             {section === 'artists' && <ArtistsSection />}

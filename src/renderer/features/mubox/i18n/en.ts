@@ -132,8 +132,11 @@ export const muboxEn = {
             apply: 'Apply to the others',
             applyHelp:
                 'The songs that can take it get the new name; the locked ones keep the old one.',
+            becomes: '{{track}}. {{title}} ({{length}})',
             blocked_one: '{{count}} song is locked and keeps "{{current}}".',
             blocked_other: '{{count}} songs are locked and keep "{{current}}".',
+            byLength:
+                'Only the song lengths fit this release, no title does. Check each song against its track before you apply it.',
             keep: 'Keep the old name',
             split_one: '{{count}} song belongs to another release.',
             split_other: '{{count}} songs belong to another release.',
@@ -387,6 +390,23 @@ export const muboxEn = {
             label: 'Recheck',
         },
         reject: 'Turn down',
+        release: {
+            artist: 'Artist',
+            artistReleases: 'Their releases',
+            cancel: 'Cancel',
+            findArtist: 'Find artist',
+            findRelease: 'Find release',
+            label: 'Releases that have this song',
+            nothingFound: 'Nothing found. Try another spelling, or the name in its own script.',
+            release: 'Release name',
+            search: 'Find another artist or release…',
+            searchTitle: 'Find the right release',
+            tooMany:
+                'This artist has too many releases to list. Search for the release by its name.',
+            track: 'track {{track}}',
+            use: 'Use this release',
+            used: 'Moved to {{release}}, track {{track}}. The album is now yours: later runs leave it alone.',
+        },
         repair: {
             apply_one: 'Move {{count}} song back',
             apply_other: 'Move {{count}} songs back',
@@ -414,6 +434,7 @@ export const muboxEn = {
             missing: 'Missing info',
             repair: 'Repair',
             review: 'To review',
+            uploaders: 'Uploaders',
         },
         settings: {
             acoustidKey: 'AcoustID key',
@@ -503,6 +524,43 @@ export const muboxEn = {
             failed_other: '{{count}} songs could not be written (open in another app?).',
             table: '{{field}}: before {{before}}, cleanup wrote {{written}}, now {{now}}',
         },
+        uploaders: {
+            add: 'Add a rule…',
+            addSuggested: 'Add this rule',
+            artist: 'Artist',
+            cancel: 'Cancel',
+            dismiss: 'Don’t suggest it again',
+            dismissed: 'This rule won’t be suggested again.',
+            edit: 'Change',
+            editTitle: 'Rule for an uploader',
+            empty: 'No rules yet. A rule tells the cleanup who an uploader’s songs are by.',
+            kind: {
+                artist: 'Songs from this uploader are by {{artist}}',
+                title: 'Read the artist from the title',
+                uploader: 'The uploader is the artist',
+            },
+            kindChoice: {
+                artist: 'Songs from this uploader are by…',
+                title: 'Read the artist from the title',
+                uploader: 'The uploader is the artist',
+            },
+            remove: 'Remove',
+            removed_one: 'Rule removed. {{count}} song is looked at again.',
+            removed_other: 'Rule removed. {{count}} songs are looked at again.',
+            rule: 'Rule',
+            save: 'Save',
+            saved_one:
+                'Rule saved. {{count}} song is looked at again; what changes waits in To review.',
+            saved_other:
+                'Rule saved. {{count}} songs are looked at again; what changes waits in To review.',
+            songs_one: '{{count}} song',
+            songs_other: '{{count}} songs',
+            suggestion_one:
+                '{{count}} song from {{uploader}} turned out to be by {{artist}}. Should its songs be by {{artist}} from now on?',
+            suggestion_other:
+                '{{count}} songs from {{uploader}} turned out to be by {{artist}}. Should its songs be by {{artist}} from now on?',
+            uploader: 'Uploader',
+        },
         why: {
             album: 'found on its album',
             fingerprint: 'matched by sound',
@@ -514,6 +572,10 @@ export const muboxEn = {
                 'This song could not be identified, so the genre suggested is the one MusicBrainz gives its artist.',
             has_genre: 'This song already has a different genre, so the new one waits for you.',
             single: 'This song is tagged as a single. The album below is on MusicBrainz, but no other song of yours confirms it.',
+            title_reading:
+                'MusicBrainz didn’t confirm this song, so these values are read from its YouTube title. They are only a guess.',
+            unsure_track:
+                'Two of your songs fit these tracks and their credits don’t say which is which. Check the track number.',
         },
     },
     connect: {

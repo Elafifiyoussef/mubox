@@ -19,12 +19,16 @@ export interface AlbumReviewItem {
     created: number;
     data: {
         blocked: string[];
+        /** `length`: a whole YouTube album that fits the release by song lengths only. */
+        by?: 'length';
         current: null | string;
         folder: string;
         proposed: string;
         score: number;
         songs: string[];
         split: string[];
+        /** Each song next to the track it would become. */
+        tracks?: Record<string, AlbumTrack>;
         values: Record<string, Record<string, CleanupValue>>;
     };
     id: number;
@@ -54,6 +58,16 @@ export interface AlbumSplitSong {
     title: null | string;
     values: Record<string, CleanupValue>;
     video_id: string;
+}
+
+export interface AlbumTrack {
+    disc: null | number;
+    length: null | number;
+    /** The song's own title. */
+    song?: null | string;
+    song_length: null | number;
+    title: null | string;
+    track: null | number;
 }
 
 export interface ArtistBiography {
@@ -102,6 +116,19 @@ export interface ArtistCheckList {
         running: boolean;
         total?: number;
     };
+}
+
+/** A release that has a card's song, to choose from. */
+export interface CardRelease {
+    disc: null | number;
+    group: null | string;
+    id: string;
+    secondary: string[];
+    title: null | string;
+    track: null | number;
+    track_count: null | number;
+    type: null | string;
+    year: null | string;
 }
 
 export interface CleanupCover {
@@ -290,6 +317,23 @@ export interface RepairItem {
 
 export type ReviewItem = AlbumReviewItem | SongReviewItem;
 
+export interface SearchArtist {
+    country?: null | string;
+    id: string;
+    name: string;
+    type?: null | string;
+}
+
+export interface SearchRelease {
+    artist?: string;
+    date: null | string;
+    id: string;
+    primary_type: null | string;
+    secondary_types: string[];
+    title: string;
+    track_count: null | number;
+}
+
 export interface SelfTestCheck {
     detail: string;
     seconds?: number;
@@ -305,6 +349,8 @@ export interface SongReviewItem {
         fields: Record<string, { current: CleanupValue; options: CleanupOption[]; why: string }>;
         match?: null | { album?: string; score: number; title?: string; via: string };
         notes?: string[];
+        /** Every official release that has the song. */
+        releases?: CardRelease[];
     };
     id: number;
     kind: 'song';
@@ -326,6 +372,20 @@ export interface UndoResult {
     failed: { error: string; video_id: string }[];
 }
 
+/** Who an uploader's songs are by: an artist, the artist in the title, or the uploader itself. */
+export interface UploaderRule {
+    artist: null | string;
+    kind: 'artist' | 'title' | 'uploader';
+    songs: number;
+    uploader: string;
+}
+
+export interface UploaderSuggestion {
+    artist: string;
+    songs: number;
+    uploader: string;
+}
+
 export const cleanupKeys = {
     all: () => [...muboxKeys.all, 'cleanup'] as const,
     artistBiography: (id: string) => [...cleanupKeys.all(), 'artist-biography', id] as const,
@@ -343,6 +403,7 @@ export const cleanupKeys = {
     review: () => [...cleanupKeys.all(), 'review'] as const,
     settings: () => [...cleanupKeys.all(), 'settings'] as const,
     summary: () => [...cleanupKeys.all(), 'summary'] as const,
+    uploaders: () => [...cleanupKeys.all(), 'uploaders'] as const,
 };
 
 const RUN_POLL_MS = 2000;
@@ -439,6 +500,16 @@ export const cleanupQueries = {
             queryFn: ({ signal }) => muboxFetch<CleanupSummary>('/cleanup/summary', { signal }),
             queryKey: cleanupKeys.summary(),
             refetchInterval: (query) => (query.state.data?.status.running ? RUN_POLL_MS : false),
+            retry: false,
+        }),
+    uploaders: () =>
+        queryOptions({
+            queryFn: ({ signal }) =>
+                muboxFetch<{ rules: UploaderRule[]; suggestions: UploaderSuggestion[] }>(
+                    '/cleanup/uploaders',
+                    { signal },
+                ),
+            queryKey: cleanupKeys.uploaders(),
             retry: false,
         }),
 };
@@ -610,3 +681,34 @@ export const dismissRepairs = (videoIds: string[]) =>
         body: { video_ids: videoIds },
         method: 'POST',
     });
+
+/** Add or change a rule; the uploader's songs are looked at again and what that finds goes to review. */
+export const saveUploaderRule = (rule: Pick<UploaderRule, 'artist' | 'kind' | 'uploader'>) =>
+    muboxFetch<{ looking_again?: number }>('/cleanup/uploaders', { body: rule, method: 'PUT' });
+
+export const removeUploaderRule = (uploader: string) =>
+    muboxFetch<{ looking_again: number }>('/cleanup/uploaders', {
+        method: 'DELETE',
+        query: { uploader },
+    });
+
+export const dismissUploaderSuggestion = (uploader: string) =>
+    muboxFetch<unknown>('/cleanup/uploaders/dismiss', { body: { uploader }, method: 'POST' });
+
+/** Put a card's song on this release: album, track, date, cover and ids change together. */
+export const chooseRelease = (id: number, releaseId: string) =>
+    muboxFetch<AcceptResult & { release: string; track: null | number }>(
+        `/cleanup/review/${id}/release`,
+        { body: { release_id: releaseId }, method: 'POST' },
+    );
+
+export const searchArtists = (q: string) =>
+    muboxFetch<{ items: SearchArtist[] }>('/cleanup/search/artists', { query: { q } });
+
+export const searchReleases = (q: string, artist = '') =>
+    muboxFetch<{ items: SearchRelease[] }>('/cleanup/search/releases', { query: { artist, q } });
+
+export const artistReleases = (artistId: string) =>
+    muboxFetch<{ items: SearchRelease[]; too_many: boolean }>(
+        `/cleanup/search/artist/${encodeURIComponent(artistId)}/releases`,
+    );
