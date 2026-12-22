@@ -220,6 +220,9 @@ export const muboxEn = {
             link: 'Use an image link',
             linkPlaceholder: 'https://',
             none: 'No cover',
+            notPicture: "The cover link isn't a picture, so it stays on its card.",
+            notPictureFrom:
+                "The cover link from {{source}} isn't a picture, so it stays on its card.",
             retry: 'Retry',
             size: '{{width}} x {{height}}',
             suggested: 'Suggested',

@@ -113,11 +113,15 @@ const useReviewActions = (items: ReviewItem[] | undefined) => {
                         const cover = accepted?.cover_error;
                         const source =
                             cover?.source === 'you' ? cover.host : sourceLabel(cover?.source);
-                        toast.warn({
-                            message: source
-                                ? t('mubox.cleanup.cover.downloadFailedFrom', { source })
-                                : t('mubox.cleanup.cover.downloadFailed'),
-                        });
+                        let message = source
+                            ? t('mubox.cleanup.cover.downloadFailedFrom', { source })
+                            : t('mubox.cleanup.cover.downloadFailed');
+                        if (cover?.error === 'not a picture') {
+                            message = source
+                                ? t('mubox.cleanup.cover.notPictureFrom', { source })
+                                : t('mubox.cleanup.cover.notPicture');
+                        }
+                        toast.warn({ message });
                     }
                     return true;
                 },
