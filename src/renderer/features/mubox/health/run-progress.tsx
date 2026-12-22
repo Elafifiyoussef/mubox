@@ -4,7 +4,7 @@ import i18n from 'i18next';
 import styles from './health.module.css';
 
 import { CleanupRun } from '/@/renderer/features/mubox/api/cleanup-api';
-import { formatDate } from '/@/renderer/features/mubox/health/format';
+import { formatDate, sourceLabel } from '/@/renderer/features/mubox/health/format';
 import { Icon } from '/@/shared/components/icon/icon';
 import { Progress } from '/@/shared/components/progress/progress';
 import { Text } from '/@/shared/components/text/text';
@@ -43,6 +43,21 @@ export const RunProgress = ({ current, done, total }: RunProgressProps) => {
     );
 };
 
+/** The sources that were down during a run (it saved them in its note), by their names. */
+export const downSources = (run: CleanupRun): string[] => {
+    const note = run.note && typeof run.note === 'object' ? run.note : null;
+    const sources = (note?.sources ?? {}) as Record<string, { down?: boolean }>;
+    return Object.entries(sources)
+        .filter(([, source]) => source.down)
+        .map(([name]) => sourceLabel(name));
+};
+
+/** Songs a source that was down couldn't answer for: the next run looks at them again. */
+const retryCount = (run: CleanupRun) => {
+    const retry = run.note && typeof run.note === 'object' ? run.note.retry : null;
+    return typeof retry === 'number' ? retry : 0;
+};
+
 /** What the last run came to, in one line: how it ended, what it did, and the error when it failed. */
 export const describeRun = (run: CleanupRun): { failed: boolean; text: string } => {
     const date = formatDate(run.finished ?? run.started);
@@ -69,12 +84,18 @@ export const describeRun = (run: CleanupRun): { failed: boolean; text: string } 
         done: run.done,
         reviewed: run.reviewed,
     });
-    return {
-        failed: false,
-        text: run.errors
-            ? `${text} ${i18n.t('mubox.cleanup.lastRun.errors', { errors: run.errors })}`
-            : text,
-    };
+    const parts = [text];
+    if (run.errors) parts.push(i18n.t('mubox.cleanup.lastRun.errors', { errors: run.errors }));
+    const retry = retryCount(run);
+    if (retry) {
+        parts.push(
+            i18n.t('mubox.cleanup.lastRun.sourcesDown', {
+                count: retry,
+                sources: downSources(run).join(', '),
+            }),
+        );
+    }
+    return { failed: false, text: parts.join(' ') };
 };
 
 /** When a run ended, short: the time today, the day and time before. */
@@ -105,9 +126,13 @@ const shortRun = (run: CleanupRun) => {
         reviewed: run.reviewed,
         time,
     });
-    return run.errors
-        ? `${text} · ${i18n.t('mubox.cleanup.lastRun.short.errors', { errors: run.errors })}`
-        : text;
+    const parts = [text];
+    if (run.errors) {
+        parts.push(i18n.t('mubox.cleanup.lastRun.short.errors', { errors: run.errors }));
+    }
+    const retry = retryCount(run);
+    if (retry) parts.push(i18n.t('mubox.cleanup.lastRun.short.retry', { count: retry }));
+    return parts.join(' · ');
 };
 
 /** At the end of the tab bar once a run has ended: how it went in a few words, the whole story on hover. */

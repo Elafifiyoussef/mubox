@@ -328,8 +328,14 @@ export const muboxEn = {
                 errors: '{{errors}} not checked',
                 failed: 'Last run {{time}} failed',
                 nothing: 'Last run {{time}} · nothing new to check',
+                retry_one: '{{count}} to try again',
+                retry_other: '{{count}} to try again',
                 stopped: 'Last run stopped at {{done}} / {{total}}',
             },
+            sourcesDown_one:
+                '{{sources}} did not answer, so {{count}} song will be looked at again on the next run.',
+            sourcesDown_other:
+                '{{sources}} did not answer, so {{count}} songs will be looked at again on the next run.',
             stopped: 'Last run was stopped at {{done}} / {{total}}. Run now carries on from there.',
         },
         locks: {

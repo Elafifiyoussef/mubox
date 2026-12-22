@@ -202,7 +202,7 @@ export interface CleanupSummary {
     locked: number;
     missing: number;
     review: number;
-    sources: Record<string, { failures: number; paused: boolean }>;
+    sources: Record<string, { down?: boolean; failures: number; paused: boolean }>;
     status: CleanupStatus;
 }
 

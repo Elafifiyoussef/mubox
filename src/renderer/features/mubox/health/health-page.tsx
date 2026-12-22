@@ -15,7 +15,6 @@ import {
 import { getMuboxErrorMessage } from '/@/renderer/features/mubox/api/client';
 import { MuboxPage } from '/@/renderer/features/mubox/components/mubox-page';
 import { ArtistsSection } from '/@/renderer/features/mubox/health/artists-section';
-import { sourceLabel } from '/@/renderer/features/mubox/health/format';
 import {
     DuplicatesSection,
     HistorySection,
@@ -23,7 +22,12 @@ import {
     MissingSection,
 } from '/@/renderer/features/mubox/health/lists';
 import { ReviewSection } from '/@/renderer/features/mubox/health/review-section';
-import { describeRun, LastRun, RunProgress } from '/@/renderer/features/mubox/health/run-progress';
+import {
+    describeRun,
+    downSources,
+    LastRun,
+    RunProgress,
+} from '/@/renderer/features/mubox/health/run-progress';
 import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
 import { Button } from '/@/shared/components/button/button';
 import { Icon } from '/@/shared/components/icon/icon';
@@ -52,7 +56,6 @@ export const HealthPage = () => {
     const status = summary.data?.status;
     const run = status?.run;
     const running = !!status?.running;
-    const sources = summary.data?.sources;
 
     // when a run ends, everything on the page may have changed, and a toast says how it went (also for a
     // run started here that ended before the page saw it running), with one more for each source that did
@@ -66,17 +69,13 @@ export const HealthPage = () => {
             const { failed, text } = describeRun(run);
             if (failed) toast.error({ message: text });
             else toast.success({ message: text });
-            for (const [name, source] of Object.entries(sources ?? {})) {
-                if (source.paused) {
-                    toast.info({
-                        message: t('mubox.cleanup.sourcePaused', { source: sourceLabel(name) }),
-                    });
-                }
+            for (const source of downSources(run)) {
+                toast.info({ message: t('mubox.cleanup.sourcePaused', { source }) });
             }
             startedHere.current = null;
         }
         wasRunning.current = running;
-    }, [running, run, invalidate, sources, t]);
+    }, [running, run, invalidate, t]);
 
     const act = async (task: () => Promise<unknown>, done?: string) => {
         setBusy(true);
