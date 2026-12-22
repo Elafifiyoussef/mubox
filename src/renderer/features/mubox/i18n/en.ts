@@ -241,7 +241,7 @@ export const muboxEn = {
             notDuplicateDone: 'These songs won’t be listed as duplicates again.',
             notDuplicateHelp:
                 'Keeps all of them and stops listing them together. If another copy comes in later, they show up again.',
-            possible: 'Maybe the same song (one says remaster)',
+            possible: 'Maybe the same song (same name and length, or a remaster)',
             trashOthers: 'Move the others to trash...',
         },
         empty: {
