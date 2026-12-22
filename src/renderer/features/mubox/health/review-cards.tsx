@@ -2,7 +2,7 @@ import i18n from 'i18next';
 import {
     createContext,
     memo,
-    MouseEvent,
+    ReactNode,
     SetStateAction,
     useCallback,
     useContext,
@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import listStyles from '../library/library.module.css';
 import styles from './health.module.css';
 
+import cardStyles from '/@/renderer/components/item-card/item-card.module.css';
 import {
     acceptAlbumReview,
     acceptReview,
@@ -27,23 +28,24 @@ import {
 } from '/@/renderer/features/mubox/api/cleanup-api';
 import { getMuboxErrorMessage } from '/@/renderer/features/mubox/api/client';
 import { MuboxCover } from '/@/renderer/features/mubox/components/mubox-cover';
-import {
-    ChangeRow,
-    ChangeTable,
-    CollapseButton,
-    CoverThumb,
-} from '/@/renderer/features/mubox/health/change-table';
+import { ChangeRow, ChangeTable, CoverThumb } from '/@/renderer/features/mubox/health/change-table';
 import { fieldLabel, formatValue, sourceLabel } from '/@/renderer/features/mubox/health/format';
 import { formatLength, SongLine } from '/@/renderer/features/mubox/health/lists';
 import { RELEASE_FIELDS, ReleaseChoice } from '/@/renderer/features/mubox/health/release-choice';
 import {
     AlbumGroup,
     ChangeKind,
+    fieldKind,
+    ReviewEntry,
     visibleFields,
 } from '/@/renderer/features/mubox/health/review-kinds';
 import { SongLink } from '/@/renderer/features/mubox/health/song-link';
+import { useMuboxCoverSrc } from '/@/renderer/features/mubox/hooks/use-mubox-cover';
+import { Accordion } from '/@/shared/components/accordion/accordion';
+import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Badge } from '/@/shared/components/badge/badge';
 import { Button } from '/@/shared/components/button/button';
+import { Drawer } from '/@/shared/components/drawer/drawer';
 import { Icon } from '/@/shared/components/icon/icon';
 import { Select } from '/@/shared/components/select/select';
 import { TextInput } from '/@/shared/components/text-input/text-input';
@@ -428,418 +430,604 @@ const RecheckButton = ({ checking, onClick }: { checking: boolean; onClick: () =
 
 const NOTES = ['single', 'has genre', 'artist genre', 'title reading', 'unsure track'] as const;
 
-/** What a row's pick comes to, as text for its chip: the suggestion, the value now (Keep) or yours. */
-const pickedText = (entry: SongField, field: string, pick: Pick) => {
-    if (pick.kind === 'keep') return formatValue(entry.current, field);
-    if (pick.kind === 'own') return pick.value.trim() || i18n.t('mubox.cleanup.ownPlaceholder');
-    const value = entry.options[pick.index]?.value;
-    if (field === 'cover') {
-        const size = (value as CoverValue)?.size;
-        return size
-            ? i18n.t('mubox.cleanup.cover.suggestedSize', { size })
-            : i18n.t('mubox.cleanup.cover.suggested');
-    }
-    return value === undefined ? '' : formatValue(value, field);
-};
+const picksOf = (kept: Map<string, unknown>, item: SongReviewItem) =>
+    (kept.get(`song-${item.id}-picks`) ?? {}) as Record<string, Pick>;
 
-/** One change in a card's head, short: the field, what it has now and what it gets. */
-const ChangeChip = ({ after, before, field }: { after: string; before: string; field: string }) => {
-    const text = `${fieldLabel(field)}: ${before} → ${after}`;
-    return (
-        <Badge className={styles.chip} title={text} tt="none" variant="outline">
-            {text}
-        </Badge>
-    );
-};
-
-/** A click on a card's head opens or closes it, unless it is on a link, a button or a list in it. */
-const toggleFrom = (toggle: () => void) => (event: MouseEvent<HTMLElement>) => {
-    if ((event.target as HTMLElement).closest('a, button, input, [role="listbox"]')) return;
-    toggle();
-};
-
-interface SongCardProps {
-    item: SongReviewItem;
-    /** The kind of change the filter shows; the card shows only those fields. */
-    kind?: ChangeKind | null;
-    /** Its new track number, in an album's track list. */
-    number?: null | number | string;
-}
-
-/**
- * One song, one card: its cover, title and artist, each change as a chip under them, and Apply and
- * Turn down on the right. A click on the card opens every field with its choices, the releases that
- * have the song, and the search for another one.
- */
-export const SongCard = memo(({ item, kind = null, number }: SongCardProps) => {
-    const { t } = useTranslation();
-    const { settle } = useReview();
-    const { checking, recheck } = useRecheck(item.id);
-    const keyOf = `song-${item.id}`;
-    const [open, setOpen] = useKeptState(`${keyOf}-open`, false);
-    const [picks, setPicks] = useKeptState<Record<string, Pick>>(`${keyOf}-picks`, {});
-    const all = item.data.fields;
-    const every = Object.keys(all);
+/** Apply or turn down what a song's card shows, with the picks made in its panel. */
+const settleSong = (
+    actions: ReviewActions,
+    item: SongReviewItem,
+    kind: ChangeKind | null,
+    how: 'apply' | 'reject',
+) => {
     const shown = visibleFields(item, kind);
-    if (shown.length === 0) return null;
-
-    const fields = shown.filter((f) => f !== 'cover').sort(byOrder);
-    const ordered = shown.includes('cover') ? ['cover', ...fields] : fields;
-    const only = shown.length === every.length ? undefined : shown;
-    const setPick = (field: string) => (pick: Pick) => setPicks((p) => ({ ...p, [field]: pick }));
-
-    const act = (done: string[], task: () => Promise<unknown>) => {
-        settle(item.id, done, task);
-    };
-
-    const via = item.data.match?.via;
-    const notes = NOTES.filter((why) => Object.values(all).some((f) => f.why === why));
-
-    return (
-        <li className={styles.card}>
-            <div className={styles.songHead} onClick={toggleFrom(() => setOpen((o) => !o))}>
-                {number !== undefined && (
-                    <span className={styles.trackNumber}>{number ?? '-'}</span>
-                )}
-                <span className={styles.bigCover}>
-                    <MuboxCover videoId={item.video_id} />
-                </span>
-                <div className={styles.headText}>
-                    <SongLink
-                        names={(all.title?.options ?? []).map((o) =>
-                            typeof o.value === 'string' ? o.value : null,
-                        )}
-                        title={item.song.title || item.video_id}
-                        videoId={item.video_id}
-                    >
-                        <Text component="span" fw={500} truncate>
-                            {item.song.title || item.video_id}
-                        </Text>
-                    </SongLink>
-                    <Text isMuted size="sm" truncate>
-                        {[item.song.artist, item.song.album].filter(Boolean).join(' - ')}
-                    </Text>
-                    <div className={styles.chips}>
-                        {ordered.map((field) => (
-                            <ChangeChip
-                                after={pickedText(all[field], field, picks[field] ?? FIRST)}
-                                before={formatValue(all[field].current, field)}
-                                field={field}
-                                key={field}
-                            />
-                        ))}
-                    </div>
-                </div>
-                <div className={styles.headEnd}>
-                    {via && (
-                        <Badge variant="outline">
-                            {t(`mubox.cleanup.why.${via}`)} {item.data.match?.score}
-                        </Badge>
-                    )}
-                    <Button
-                        onClick={() => act(shown, () => rejectReview(item.id, false, only))}
-                        variant="default"
-                    >
-                        {t('mubox.cleanup.reject')}
-                    </Button>
-                    <Button
-                        onClick={() =>
-                            act(shown, () => acceptReview(item.id, choiceOf(picks, shown), only))
-                        }
-                        variant="filled"
-                    >
-                        {t('mubox.cleanup.apply')}
-                    </Button>
-                    <CollapseButton onToggle={() => setOpen((o) => !o)} open={open} />
-                </div>
-            </div>
-
-            {open && (
-                <section className={styles.group}>
-                    <AcoustidNote answer={item.data.acoustid} />
-                    {notes.map((why) => (
-                        <Text isMuted key={why} size="sm">
-                            {t(`mubox.cleanup.whyNote.${why.replace(' ', '_')}`)}
-                        </Text>
-                    ))}
-                </section>
-            )}
-
-            {open && (
-                <section className={styles.group}>
-                    <ChangeTable>
-                        {shown.includes('cover') && (
-                            <CoverRow
-                                entry={all.cover}
-                                onPick={setPick('cover')}
-                                pick={picks.cover ?? FIRST}
-                                videoId={item.video_id}
-                            />
-                        )}
-                        {fields.map((field) => (
-                            <FieldRow
-                                entry={all[field]}
-                                field={field}
-                                key={field}
-                                onPick={setPick(field)}
-                                pick={picks[field] ?? FIRST}
-                            />
-                        ))}
-                    </ChangeTable>
-                </section>
-            )}
-
-            {open && (
-                <ReleaseChoice
-                    id={item.id}
-                    onChoose={(task) =>
-                        settle(
-                            item.id,
-                            RELEASE_FIELDS.filter((f) => every.includes(f)),
-                            task,
-                        )
-                    }
-                    releases={item.data.releases ?? []}
-                />
-            )}
-
-            {open && (
-                <div className={styles.actions}>
-                    <RecheckButton checking={checking} onClick={recheck} />
-                    <Button
-                        leftSection={<Icon icon="lock" />}
-                        onClick={() => act(every, () => rejectReview(item.id, true))}
-                        variant="subtle"
-                    >
-                        {t('mubox.cleanup.neverTouch')}
-                    </Button>
-                </div>
-            )}
-        </li>
+    const only = shown.length === Object.keys(item.data.fields).length ? undefined : shown;
+    actions.settle(item.id, shown, () =>
+        how === 'apply'
+            ? acceptReview(item.id, choiceOf(picksOf(actions.kept, item), shown), only)
+            : rejectReview(item.id, false, only),
     );
-});
-
-/** A big cover box: the picture at `url`, or the song's own cover. */
-const AlbumCover = ({ url, videoId }: { url?: null | string; videoId: string }) => (
-    <span className={styles.albumCover}>
-        {url ? (
-            <img alt="" decoding="async" loading="lazy" src={previewUrl(url)} />
-        ) : (
-            <MuboxCover videoId={videoId} />
-        )}
-    </span>
-);
-
-const firstText = (entry: SongField | undefined) => {
-    const value = entry?.options[0]?.value;
-    return typeof value === 'string' || typeof value === 'number' ? String(value) : null;
 };
 
-/** What a song's album card says beside its name: album artist, year and how many songs. */
-const albumLine = (artist: null | string, year: null | string, count: number) =>
-    [artist, year?.slice(0, 4), i18n.t('mubox.cleanup.card.songs', { count })]
-        .filter(Boolean)
-        .join(' · ');
-
-/** An album rename, as an album card: the album, then its songs as a track list with their new tracks. */
-export const AlbumCard = memo(({ item }: { item: AlbumReviewItem }) => {
-    const { t } = useTranslation();
-    const { settle } = useReview();
-    const { checking, recheck } = useRecheck(item.id);
-    const [open, setOpen] = useKeptState(`album-${item.id}-open`, true);
-    const { blocked, by, current, proposed, songs, split, tracks, values } = item.data;
-    const firstValues = values?.[songs[0]] ?? {};
-    const artist = typeof firstValues.albumartist === 'string' ? firstValues.albumartist : null;
-    const year = typeof firstValues.date === 'string' ? firstValues.date : null;
-
-    const act = (action: 'apply' | 'keep' | 'unlock') => {
-        settle(item.id, null, () => acceptAlbumReview(item.id, action));
-    };
-
-    const songValues = (id: string) =>
-        Object.entries(values?.[id] ?? {})
-            .filter(([field]) => field !== 'album')
-            .map(([field, value]) => `${fieldLabel(field)}: ${formatValue(value, field)}`);
-
-    return (
-        <li className={styles.card}>
-            <div className={styles.songHead} onClick={toggleFrom(() => setOpen((o) => !o))}>
-                <AlbumCover videoId={item.video_id} />
-                <div className={styles.headText}>
-                    <Text fw={500}>
-                        {t('mubox.cleanup.album.title', { current: current ?? '', proposed })}
-                    </Text>
-                    <Text isMuted size="sm" truncate>
-                        {albumLine(artist, year, songs.length)}
-                    </Text>
-                </div>
-                <div className={styles.headEnd}>
-                    <Badge variant="outline">{item.data.score}</Badge>
-                    <Button onClick={() => act('keep')} variant="default">
-                        {t('mubox.cleanup.album.keep')}
-                    </Button>
-                    <Button onClick={() => act('apply')} variant="filled">
-                        {t('mubox.cleanup.album.apply')}
-                    </Button>
-                    <CollapseButton onToggle={() => setOpen((o) => !o)} open={open} />
-                </div>
-            </div>
-
-            {open && (
-                <section className={styles.group}>
-                    {blocked.length > 0 && (
-                        <Text isMuted size="sm">
-                            {t('mubox.cleanup.album.blocked', {
-                                count: blocked.length,
-                                current: current ?? '',
-                            })}
-                        </Text>
-                    )}
-                    {split.length > 0 && (
-                        <Text isMuted size="sm">
-                            {t('mubox.cleanup.album.split', { count: split.length })}
-                        </Text>
-                    )}
-                    {by === 'length' && (
-                        <Text isMuted size="sm">
-                            {t('mubox.cleanup.album.byLength')}
-                        </Text>
-                    )}
-                    <Text isMuted size="sm">
-                        {t('mubox.cleanup.album.applyHelp')}
-                    </Text>
-                </section>
-            )}
-
-            {open && (
-                <ul className={listStyles.list}>
-                    {songs.map((id) => {
-                        const track = tracks?.[id];
-                        const becomes = track
-                            ? t('mubox.cleanup.album.becomes', {
-                                  length: formatLength(track.length),
-                                  title: track.title ?? '',
-                                  track: track.track ?? '-',
-                              })
-                            : null;
-                        return (
-                            <SongLine
-                                after={
-                                    <>
-                                        {blocked.includes(id) && <Icon color="muted" icon="lock" />}
-                                        {split.includes(id) && (
-                                            <Badge variant="outline">
-                                                {t('mubox.cleanup.album.otherRelease')}
-                                            </Badge>
-                                        )}
-                                    </>
-                                }
-                                key={id}
-                                sub={[becomes, ...songValues(id)].filter(Boolean).join(' · ')}
-                                title={track?.song ?? id}
-                                videoId={id}
-                            />
-                        );
-                    })}
-                </ul>
-            )}
-
-            {open && (
-                <div className={styles.actions}>
-                    <RecheckButton checking={checking} onClick={recheck} />
-                    {blocked.length > 0 && (
-                        <Button
-                            leftSection={<Icon icon="lockOpen" />}
-                            onClick={() => act('unlock')}
-                            variant="default"
-                        >
-                            {t('mubox.cleanup.album.unlock')}
-                        </Button>
-                    )}
-                </div>
-            )}
-        </li>
-    );
-});
+/** How sure a song card is: its match's score, or its best suggestion's. */
+const songScore = (item: SongReviewItem) =>
+    item.data.match?.score ??
+    Math.max(0, ...Object.values(item.data.fields).flatMap((f) => f.options.map((o) => o.score)));
 
 const trackOf = (item: SongReviewItem) => {
     const value = item.data.fields.track?.options[0]?.value;
     return typeof value === 'number' ? value : null;
 };
 
-/**
- * The songs of one album that get the same changes, as an album card: the album as it will be, and
- * under it each song's own card in track order. Apply all applies what each song's card shows.
- */
-export const AlbumGroupCard = memo(
-    ({ group, kind }: { group: AlbumGroup; kind: ChangeKind | null }) => {
-        const { t } = useTranslation();
-        const { kept, settle } = useReview();
-        const [first] = group.items;
-        const [open, setOpen] = useKeptState(`group-${first.id}-open`, true);
-        const count = group.items.length;
-        const fieldOf = (name: string) =>
-            group.items.map((item) => item.data.fields[name]).find(Boolean);
-        const artist =
-            firstText(fieldOf('albumartist')) ??
-            [...new Set(group.items.map((item) => item.song.artist).filter(Boolean))].join(', ');
-        const cover = (fieldOf('cover')?.options[0]?.value as CoverValue)?.url ?? null;
-        const items = [...group.items].sort(
-            (a, b) => (trackOf(a) ?? Infinity) - (trackOf(b) ?? Infinity),
-        );
+const firstText = (entry: SongField | undefined) => {
+    const value = entry?.options[0]?.value;
+    return typeof value === 'string' || typeof value === 'number' ? String(value) : null;
+};
 
-        const applyAll = () => {
-            for (const item of group.items) {
-                const shown = visibleFields(item, kind);
-                const picks = (kept.get(`song-${item.id}-picks`) ?? {}) as Record<string, Pick>;
-                const only =
-                    shown.length === Object.keys(item.data.fields).length ? undefined : shown;
-                settle(item.id, shown, () => acceptReview(item.id, choiceOf(picks, shown), only));
-            }
-        };
+/** Album artist, year and how many songs, for an album's card and panel. */
+const albumLine = (artist: null | string, year: null | string, count?: number) =>
+    [artist, year?.slice(0, 4), count ? i18n.t('mubox.cleanup.card.songs', { count }) : null]
+        .filter(Boolean)
+        .join(' · ');
 
+const groupInfo = (group: AlbumGroup) => {
+    const fieldOf = (name: string) =>
+        group.items.map((item) => item.data.fields[name]).find(Boolean);
+    const artist =
+        firstText(fieldOf('albumartist')) ??
+        ([...new Set(group.items.map((item) => item.song.artist).filter(Boolean))].join(', ') ||
+            null);
+    return {
+        artist,
+        cover: (fieldOf('cover')?.options[0]?.value as CoverValue)?.url ?? null,
+        items: [...group.items].sort((a, b) => (trackOf(a) ?? Infinity) - (trackOf(b) ?? Infinity)),
+        year: firstText(fieldOf('date')),
+    };
+};
+
+const albumInfo = (item: AlbumReviewItem) => {
+    const values = item.data.values?.[item.data.songs[0]] ?? {};
+    return {
+        artist: typeof values.albumartist === 'string' ? values.albumartist : null,
+        year: typeof values.date === 'string' ? values.date : null,
+    };
+};
+
+/** A plain <img>: the shared Image would fetch() a blob: cover, which the CSP's connect-src refuses. */
+const CardImage = ({ src }: { src: null | string | undefined }) => {
+    const [failed, setFailed] = useState<null | string>(null);
+    if (!src || failed === src) {
         return (
-            <li className={styles.card}>
-                <div className={styles.songHead} onClick={toggleFrom(() => setOpen((o) => !o))}>
-                    <AlbumCover url={cover} videoId={first.video_id} />
-                    <div className={styles.headText}>
-                        <Text fw={500} truncate>
-                            {group.album}
-                        </Text>
-                        <Text isMuted size="sm" truncate>
-                            {albumLine(artist || null, firstText(fieldOf('date')), count)}
-                        </Text>
-                        <Text isMuted size="sm">
-                            {t('mubox.cleanup.group.cards')}
-                        </Text>
-                    </div>
-                    <div className={styles.headEnd}>
-                        <Button onClick={applyAll} variant="filled">
-                            {t('mubox.cleanup.group.apply', { count })}
-                        </Button>
-                        <CollapseButton onToggle={() => setOpen((o) => !o)} open={open} />
-                    </div>
-                </div>
-
-                {open && (
-                    <ul className={styles.cardList}>
-                        {items.map((item) => (
-                            <SongCard
-                                item={item}
-                                key={item.id}
-                                kind={kind}
-                                number={trackOf(item)}
-                            />
-                        ))}
-                    </ul>
-                )}
-            </li>
+            <span aria-hidden="true" className={styles.cardPlaceholder}>
+                <Icon color="muted" icon="emptySongImage" size="25%" />
+            </span>
         );
-    },
-    // the list makes a new group each time it is read; the same songs draw the same card
-    (a, b) =>
-        a.kind === b.kind &&
-        a.group.album === b.group.album &&
-        a.group.items.length === b.group.items.length &&
-        a.group.items.every((item, index) => item === b.group.items[index]),
+    }
+    return (
+        <img
+            alt=""
+            className={styles.cardImage}
+            decoding="async"
+            loading="lazy"
+            onError={() => setFailed(src)}
+            src={src}
+        />
+    );
+};
+
+const SongCardImage = ({ videoId }: { videoId: string }) => {
+    const { failed, src } = useMuboxCoverSrc(videoId, { full: true });
+    return <CardImage src={failed ? null : src} />;
+};
+
+interface GridCardProps {
+    /** Shown on hover at the cover's bottom right. */
+    actions?: ReactNode;
+    badge: string;
+    cover: ReactNode;
+    onOpen: () => void;
+    sub: string;
+    title: string;
+}
+
+/** The library grid's card: the cover, a badge on it, the title and a line under it. A click opens the panel. */
+const GridCard = ({ actions, badge, cover, onOpen, sub, title }: GridCardProps) => (
+    <div
+        className={`${cardStyles.container} ${cardStyles.poster} ${styles.gridCard}`}
+        onClick={(event) => {
+            if (!(event.target as HTMLElement).closest('a, button, input')) onOpen();
+        }}
+        onKeyDown={(event) => {
+            if (event.key === 'Enter' && event.target === event.currentTarget) onOpen();
+        }}
+        role="button"
+        tabIndex={0}
+    >
+        <div className={cardStyles.imageContainer}>
+            {cover}
+            <div className={styles.cardCorners}>
+                <Badge className={styles.cardBadge} title={badge} tt="none">
+                    {badge}
+                </Badge>
+            </div>
+            {actions && <div className={`${styles.cardChip} ${styles.cardHover}`}>{actions}</div>}
+        </div>
+        <div className={cardStyles.detailContainer}>
+            <Text className={`${cardStyles.row} ${cardStyles.bold}`} size="md" title={title}>
+                {title}
+            </Text>
+            <Text className={`${cardStyles.row} ${cardStyles.muted}`} size="sm" title={sub}>
+                {sub || '\u00a0'}
+            </Text>
+        </div>
+    </div>
+);
+
+const CardAction = ({
+    filled,
+    icon,
+    label,
+    onClick,
+}: {
+    filled?: boolean;
+    icon: 'check' | 'x';
+    label: string;
+    onClick: () => void;
+}) => (
+    <ActionIcon
+        aria-label={label}
+        icon={icon}
+        iconProps={{ size: 'lg' }}
+        onClick={onClick}
+        tooltip={{ label }}
+        variant={filled ? 'filled' : 'default'}
+    />
+);
+
+interface OpenProps {
+    kind: ChangeKind | null;
+    onOpen: () => void;
+}
+
+export const SongGridCard = memo(({ item, kind, onOpen }: OpenProps & { item: SongReviewItem }) => {
+    const { t } = useTranslation();
+    const actions = useReview();
+    const shown = visibleFields(item, kind);
+    if (shown.length === 0) return null;
+    return (
+        <GridCard
+            actions={
+                <>
+                    <CardAction
+                        icon="x"
+                        label={t('mubox.cleanup.reject')}
+                        onClick={() => settleSong(actions, item, kind, 'reject')}
+                    />
+                    <CardAction
+                        filled
+                        icon="check"
+                        label={t('mubox.cleanup.apply')}
+                        onClick={() => settleSong(actions, item, kind, 'apply')}
+                    />
+                </>
+            }
+            badge={`${t('mubox.cleanup.card.score', { score: songScore(item) })} · ${t(
+                'mubox.cleanup.card.changes',
+                { count: shown.length },
+            )}`}
+            cover={<SongCardImage videoId={item.video_id} />}
+            onOpen={onOpen}
+            sub={item.song.artist ?? ''}
+            title={item.song.title || item.video_id}
+        />
+    );
+});
+
+export const GroupGridCard = memo(({ group, kind, onOpen }: OpenProps & { group: AlbumGroup }) => {
+    const { t } = useTranslation();
+    const actions = useReview();
+    const { artist, cover, year } = groupInfo(group);
+    const count = group.items.length;
+    return (
+        <GridCard
+            actions={
+                <CardAction
+                    filled
+                    icon="check"
+                    label={t('mubox.cleanup.group.apply', { count })}
+                    onClick={() =>
+                        group.items.forEach((item) => settleSong(actions, item, kind, 'apply'))
+                    }
+                />
+            }
+            badge={t('mubox.cleanup.card.songs', { count })}
+            cover={
+                cover ? (
+                    <CardImage src={previewUrl(cover)} />
+                ) : (
+                    <SongCardImage videoId={group.items[0].video_id} />
+                )
+            }
+            onOpen={onOpen}
+            sub={albumLine(artist, year)}
+            title={group.album}
+        />
+    );
+});
+
+export const AlbumGridCard = memo(({ item, onOpen }: OpenProps & { item: AlbumReviewItem }) => {
+    const { t } = useTranslation();
+    const { settle } = useReview();
+    const act = (action: 'apply' | 'keep') =>
+        settle(item.id, null, () => acceptAlbumReview(item.id, action));
+    return (
+        <GridCard
+            actions={
+                <>
+                    <CardAction
+                        icon="x"
+                        label={t('mubox.cleanup.album.keep')}
+                        onClick={() => act('keep')}
+                    />
+                    <CardAction
+                        filled
+                        icon="check"
+                        label={t('mubox.cleanup.album.apply')}
+                        onClick={() => act('apply')}
+                    />
+                </>
+            }
+            badge={`${t('mubox.cleanup.card.score', { score: item.data.score })} · ${t(
+                'mubox.cleanup.card.songs',
+                { count: item.data.songs.length },
+            )}`}
+            cover={<SongCardImage videoId={item.video_id} />}
+            onOpen={onOpen}
+            sub={t('mubox.cleanup.album.was', {
+                current: item.data.current ?? t('mubox.cleanup.noValue'),
+            })}
+            title={item.data.proposed}
+        />
+    );
+});
+
+// --- the panel -----------------------------------------------------------------------------------------------------
+
+const PanelHead = ({
+    badge,
+    cover,
+    sub,
+    title,
+}: {
+    badge?: ReactNode;
+    cover: ReactNode;
+    sub: string;
+    title: ReactNode;
+}) => (
+    <div className={styles.panelHead}>
+        <span className={styles.panelCover}>{cover}</span>
+        <div className={styles.headText}>
+            {title}
+            <Text isMuted size="sm">
+                {sub}
+            </Text>
+        </div>
+        {badge && <div className={styles.headEnd}>{badge}</div>}
+    </div>
+);
+
+interface SongPanelProps {
+    item: SongReviewItem;
+    kind: ChangeKind | null;
+    /** Inside an album's panel, under the song's own line: no head of its own. */
+    nested?: boolean;
+}
+
+/**
+ * Everything about one song's changes: why it waits, each field before and after with its choices, the
+ * ids folded away, the releases that have the song, and its buttons.
+ */
+const SongPanel = ({ item, kind, nested }: SongPanelProps) => {
+    const { t } = useTranslation();
+    const actions = useReview();
+    const { settle } = actions;
+    const { checking, recheck } = useRecheck(item.id);
+    const [picks, setPicks] = useKeptState<Record<string, Pick>>(`song-${item.id}-picks`, {});
+    const all = item.data.fields;
+    const every = Object.keys(all);
+    const shown = visibleFields(item, kind);
+    const ids = shown.filter((f) => fieldKind(f) === 'ids').sort(byOrder);
+    const fields = shown.filter((f) => f !== 'cover' && fieldKind(f) !== 'ids').sort(byOrder);
+    const setPick = (field: string) => (pick: Pick) => setPicks((p) => ({ ...p, [field]: pick }));
+    const via = item.data.match?.via;
+    const notes = NOTES.filter((why) => Object.values(all).some((f) => f.why === why));
+    const rows = (list: string[]) =>
+        list.map((field) => (
+            <FieldRow
+                entry={all[field]}
+                field={field}
+                key={field}
+                onPick={setPick(field)}
+                pick={picks[field] ?? FIRST}
+            />
+        ));
+
+    return (
+        <div className={styles.panel}>
+            {!nested && (
+                <PanelHead
+                    badge={
+                        via && (
+                            <Badge variant="outline">
+                                {t(`mubox.cleanup.why.${via}`)} {item.data.match?.score}
+                            </Badge>
+                        )
+                    }
+                    cover={<SongCardImage videoId={item.video_id} />}
+                    sub={[item.song.artist, item.song.album].filter(Boolean).join(' - ')}
+                    title={
+                        <SongLink
+                            names={(all.title?.options ?? []).map((o) =>
+                                typeof o.value === 'string' ? o.value : null,
+                            )}
+                            title={item.song.title || item.video_id}
+                            videoId={item.video_id}
+                        >
+                            <Text component="span" fw={500}>
+                                {item.song.title || item.video_id}
+                            </Text>
+                        </SongLink>
+                    }
+                />
+            )}
+
+            <section className={styles.group}>
+                <AcoustidNote answer={item.data.acoustid} />
+                {notes.map((why) => (
+                    <Text isMuted key={why} size="sm">
+                        {t(`mubox.cleanup.whyNote.${why.replace(' ', '_')}`)}
+                    </Text>
+                ))}
+            </section>
+
+            {(shown.includes('cover') || fields.length > 0) && (
+                <ChangeTable>
+                    {shown.includes('cover') && (
+                        <CoverRow
+                            entry={all.cover}
+                            onPick={setPick('cover')}
+                            pick={picks.cover ?? FIRST}
+                            videoId={item.video_id}
+                        />
+                    )}
+                    {rows(fields)}
+                </ChangeTable>
+            )}
+
+            {ids.length > 0 && (
+                <Accordion>
+                    <Accordion.Item value="ids">
+                        <Accordion.Control>
+                            {t('mubox.cleanup.card.ids', { count: ids.length })}
+                        </Accordion.Control>
+                        <Accordion.Panel>
+                            <ChangeTable>{rows(ids)}</ChangeTable>
+                        </Accordion.Panel>
+                    </Accordion.Item>
+                </Accordion>
+            )}
+
+            <ReleaseChoice
+                id={item.id}
+                onChoose={(task) =>
+                    settle(
+                        item.id,
+                        RELEASE_FIELDS.filter((f) => every.includes(f)),
+                        task,
+                    )
+                }
+                releases={item.data.releases ?? []}
+            />
+
+            <div className={styles.actions}>
+                <RecheckButton checking={checking} onClick={recheck} />
+                <Button
+                    leftSection={<Icon icon="lock" />}
+                    onClick={() => settle(item.id, every, () => rejectReview(item.id, true))}
+                    variant="subtle"
+                >
+                    {t('mubox.cleanup.neverTouch')}
+                </Button>
+                <Button onClick={() => settleSong(actions, item, kind, 'reject')} variant="default">
+                    {t('mubox.cleanup.reject')}
+                </Button>
+                <Button onClick={() => settleSong(actions, item, kind, 'apply')} variant="filled">
+                    {t('mubox.cleanup.apply')}
+                </Button>
+            </div>
+        </div>
+    );
+};
+
+/** An album's songs in track order, each opening to its own changes, and one button for all of them. */
+const GroupPanel = ({ group, kind }: { group: AlbumGroup; kind: ChangeKind | null }) => {
+    const { t } = useTranslation();
+    const actions = useReview();
+    const { artist, cover, items, year } = groupInfo(group);
+    const count = group.items.length;
+    return (
+        <div className={styles.panel}>
+            <PanelHead
+                cover={
+                    cover ? (
+                        <CardImage src={previewUrl(cover)} />
+                    ) : (
+                        <SongCardImage videoId={group.items[0].video_id} />
+                    )
+                }
+                sub={albumLine(artist, year, count)}
+                title={<Text fw={500}>{group.album}</Text>}
+            />
+            <Text isMuted size="sm">
+                {t('mubox.cleanup.group.cards')}
+            </Text>
+            <div className={styles.actions}>
+                <Button
+                    onClick={() =>
+                        group.items.forEach((item) => settleSong(actions, item, kind, 'apply'))
+                    }
+                    variant="filled"
+                >
+                    {t('mubox.cleanup.group.apply', { count })}
+                </Button>
+            </div>
+            <Accordion multiple>
+                {items.map((item) => (
+                    <Accordion.Item key={item.id} value={String(item.id)}>
+                        <Accordion.Control>
+                            <div className={styles.trackLine}>
+                                <span className={styles.trackNumber}>{trackOf(item) ?? '-'}</span>
+                                <span className={styles.coverTile}>
+                                    <MuboxCover videoId={item.video_id} />
+                                </span>
+                                <div className={styles.headText}>
+                                    <Text fw={500} truncate>
+                                        {item.song.title || item.video_id}
+                                    </Text>
+                                    <Text isMuted size="sm" truncate>
+                                        {t('mubox.cleanup.card.changes', {
+                                            count: visibleFields(item, kind).length,
+                                        })}
+                                    </Text>
+                                </div>
+                            </div>
+                        </Accordion.Control>
+                        <Accordion.Panel>
+                            <SongPanel item={item} kind={kind} nested />
+                        </Accordion.Panel>
+                    </Accordion.Item>
+                ))}
+            </Accordion>
+        </div>
+    );
+};
+
+/** An album rename: why, its songs as a track list with what each becomes, and its buttons. */
+const AlbumPanel = ({ item }: { item: AlbumReviewItem }) => {
+    const { t } = useTranslation();
+    const { settle } = useReview();
+    const { checking, recheck } = useRecheck(item.id);
+    const { blocked, by, current, proposed, songs, split, tracks, values } = item.data;
+    const { artist, year } = albumInfo(item);
+    const act = (action: 'apply' | 'keep' | 'unlock') =>
+        settle(item.id, null, () => acceptAlbumReview(item.id, action));
+    const songValues = (id: string) =>
+        Object.entries(values?.[id] ?? {})
+            .filter(([field]) => field !== 'album')
+            .map(([field, value]) => `${fieldLabel(field)}: ${formatValue(value, field)}`);
+
+    return (
+        <div className={styles.panel}>
+            <PanelHead
+                badge={<Badge variant="outline">{item.data.score}</Badge>}
+                cover={<SongCardImage videoId={item.video_id} />}
+                sub={albumLine(artist, year, songs.length)}
+                title={
+                    <Text fw={500}>
+                        {t('mubox.cleanup.album.title', { current: current ?? '', proposed })}
+                    </Text>
+                }
+            />
+            <section className={styles.group}>
+                {blocked.length > 0 && (
+                    <Text isMuted size="sm">
+                        {t('mubox.cleanup.album.blocked', {
+                            count: blocked.length,
+                            current: current ?? '',
+                        })}
+                    </Text>
+                )}
+                {split.length > 0 && (
+                    <Text isMuted size="sm">
+                        {t('mubox.cleanup.album.split', { count: split.length })}
+                    </Text>
+                )}
+                {by === 'length' && (
+                    <Text isMuted size="sm">
+                        {t('mubox.cleanup.album.byLength')}
+                    </Text>
+                )}
+                <Text isMuted size="sm">
+                    {t('mubox.cleanup.album.applyHelp')}
+                </Text>
+            </section>
+            <ul className={listStyles.list}>
+                {songs.map((id) => {
+                    const track = tracks?.[id];
+                    const becomes = track
+                        ? t('mubox.cleanup.album.becomes', {
+                              length: formatLength(track.length),
+                              title: track.title ?? '',
+                              track: track.track ?? '-',
+                          })
+                        : null;
+                    return (
+                        <SongLine
+                            after={
+                                <>
+                                    {blocked.includes(id) && <Icon color="muted" icon="lock" />}
+                                    {split.includes(id) && (
+                                        <Badge variant="outline">
+                                            {t('mubox.cleanup.album.otherRelease')}
+                                        </Badge>
+                                    )}
+                                </>
+                            }
+                            key={id}
+                            sub={[becomes, ...songValues(id)].filter(Boolean).join(' · ')}
+                            title={track?.song ?? id}
+                            videoId={id}
+                        />
+                    );
+                })}
+            </ul>
+            <div className={styles.actions}>
+                <RecheckButton checking={checking} onClick={recheck} />
+                {blocked.length > 0 && (
+                    <Button
+                        leftSection={<Icon icon="lockOpen" />}
+                        onClick={() => act('unlock')}
+                        variant="default"
+                    >
+                        {t('mubox.cleanup.album.unlock')}
+                    </Button>
+                )}
+                <Button onClick={() => act('keep')} variant="default">
+                    {t('mubox.cleanup.album.keep')}
+                </Button>
+                <Button onClick={() => act('apply')} variant="filled">
+                    {t('mubox.cleanup.album.apply')}
+                </Button>
+            </div>
+        </div>
+    );
+};
+
+/** The panel at the right for the card that was clicked; it closes once that card is settled. */
+export const ReviewPanel = ({
+    entry,
+    kind,
+    onClose,
+}: {
+    entry: null | ReviewEntry;
+    kind: ChangeKind | null;
+    onClose: () => void;
+}) => (
+    <Drawer onClose={onClose} opened={!!entry} position="right" size="xl">
+        {entry?.type === 'group' && <GroupPanel group={entry.group} kind={kind} />}
+        {entry?.type === 'item' && entry.item.kind === 'song' && (
+            <SongPanel item={entry.item} kind={kind} />
+        )}
+        {entry?.type === 'item' && entry.item.kind === 'album' && <AlbumPanel item={entry.item} />}
+    </Drawer>
 );

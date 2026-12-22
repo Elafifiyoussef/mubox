@@ -17,11 +17,12 @@ import { MuboxStateMessage } from '/@/renderer/features/mubox/components/mubox-s
 import { editedByCard, watchEditedSongs } from '/@/renderer/features/mubox/health/after-edit';
 import { sourceLabel } from '/@/renderer/features/mubox/health/format';
 import {
-    AlbumCard,
-    AlbumGroupCard,
+    AlbumGridCard,
+    GroupGridCard,
     ReviewActions,
     ReviewContext,
-    SongCard,
+    ReviewPanel,
+    SongGridCard,
 } from '/@/renderer/features/mubox/health/review-cards';
 import {
     ChangeKind,
@@ -32,8 +33,8 @@ import {
     visibleFields,
 } from '/@/renderer/features/mubox/health/review-kinds';
 import { RunProgress } from '/@/renderer/features/mubox/health/run-progress';
-import { useVisibleCards } from '/@/renderer/features/mubox/health/use-visible-cards';
 import { Button } from '/@/shared/components/button/button';
+import { Pagination } from '/@/shared/components/pagination/pagination';
 import { SegmentedControl } from '/@/shared/components/segmented-control/segmented-control';
 import { Spinner } from '/@/shared/components/spinner/spinner';
 import { toast } from '/@/shared/components/toast/toast';
@@ -147,35 +148,42 @@ const useReviewActions = (items: ReviewItem[] | undefined) => {
     return { actions, hidden, settle };
 };
 
+/** A group goes by its album, so it keeps its place (and its open panel) while its songs are settled. */
 const entryKey = (entry: ReviewEntry) =>
     entry.type === 'group'
-        ? `group-${entry.group.items[0].id}`
+        ? `group-${entry.group.album.toLocaleLowerCase()}`
         : `${entry.item.kind}-${entry.item.id}`;
 
-/** The list draws only the cards near the view; the rest are empty space of their height. */
-const CardList = ({ entries, kind }: { entries: ReviewEntry[]; kind: ChangeKind | null }) => {
-    const keys = useMemo(() => entries.map(entryKey), [entries]);
-    const { after, before, end, listRef, start } = useVisibleCards(keys);
-    return (
-        <ul
-            className={styles.cardList}
-            ref={listRef}
-            style={{ paddingBottom: after, paddingTop: before }}
-        >
-            {entries
-                .slice(start, end)
-                .map((entry) =>
-                    entry.type === 'group' ? (
-                        <AlbumGroupCard group={entry.group} key={entryKey(entry)} kind={kind} />
+/** As many cards as a page of the library grid. */
+const PAGE_SIZE = 100;
+
+const CardGrid = ({
+    entries,
+    kind,
+    onOpen,
+}: {
+    entries: ReviewEntry[];
+    kind: ChangeKind | null;
+    onOpen: (key: string) => void;
+}) => (
+    <ul className={styles.cardGrid}>
+        {entries.map((entry) => {
+            const key = entryKey(entry);
+            const open = () => onOpen(key);
+            return (
+                <li className={styles.cell} key={key}>
+                    {entry.type === 'group' ? (
+                        <GroupGridCard group={entry.group} kind={kind} onOpen={open} />
                     ) : entry.item.kind === 'album' ? (
-                        <AlbumCard item={entry.item} key={entryKey(entry)} />
+                        <AlbumGridCard item={entry.item} kind={kind} onOpen={open} />
                     ) : (
-                        <SongCard item={entry.item} key={entryKey(entry)} kind={kind} />
-                    ),
-                )}
-        </ul>
-    );
-};
+                        <SongGridCard item={entry.item} kind={kind} onOpen={open} />
+                    )}
+                </li>
+            );
+        })}
+    </ul>
+);
 
 /**
  * Review cards: what each source suggests next to what the song has now; pick, type your own or
@@ -188,6 +196,8 @@ export const ReviewSection = () => {
     const { actions, hidden, settle } = useReviewActions(query.data?.items);
     const [kind, setKind] = useState<ChangeKind | null>(null);
     const [progress, setProgress] = useState<null | { done: number; total: number }>(null);
+    const [page, setPage] = useState(0);
+    const [opened, setOpened] = useState<null | string>(null);
 
     const items = useMemo(
         () => withoutHidden(query.data?.items ?? [], hidden),
@@ -195,6 +205,13 @@ export const ReviewSection = () => {
     );
     const counts = useMemo(() => countKinds(items), [items]);
     const entries = useMemo(() => reviewEntries(items, kind), [items, kind]);
+    const pageCount = Math.ceil(entries.length / PAGE_SIZE);
+    const openEntry = entries.find((entry) => entryKey(entry) === opened) ?? null;
+
+    // the last cards of the last page settled: show the page before it
+    useEffect(() => {
+        if (page > 0 && page >= pageCount) setPage(Math.max(pageCount - 1, 0));
+    }, [page, pageCount]);
 
     // a kind with no card left goes back to every card
     useEffect(() => {
@@ -203,6 +220,7 @@ export const ReviewSection = () => {
 
     const pickKind = (value: string) => {
         setKind(value === 'all' ? null : (value as ChangeKind));
+        setPage(0);
     };
 
     /** Every card the filter shows takes its first suggestion for the fields shown, one after another. */
@@ -282,8 +300,22 @@ export const ReviewSection = () => {
                         title={t('mubox.cleanup.empty.review')}
                     />
                 ) : (
-                    <CardList entries={entries} kind={kind} />
+                    <CardGrid
+                        entries={entries.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)}
+                        kind={kind}
+                        onOpen={setOpened}
+                    />
                 )}
+                {pageCount > 1 && (
+                    <Pagination
+                        itemsPerPage={PAGE_SIZE}
+                        onChange={setPage}
+                        total={pageCount}
+                        totalItemCount={entries.length}
+                        value={page}
+                    />
+                )}
+                <ReviewPanel entry={openEntry} kind={kind} onClose={() => setOpened(null)} />
             </div>
         </ReviewContext.Provider>
     );

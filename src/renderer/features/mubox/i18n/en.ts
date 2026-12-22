@@ -143,6 +143,7 @@ export const muboxEn = {
             split_other: '{{count}} songs belong to another release.',
             title: 'Rename the album "{{current}}" to "{{proposed}}"?',
             unlock: 'Unlock and check again',
+            was: 'Now: {{current}}',
         },
         albumMissing: {
             help: 'Songs missing from the albums your YouTube albums turned out to be. A song you already have under another name or album says so.',
@@ -211,9 +212,12 @@ export const muboxEn = {
             yes: 'Apply them',
         },
         card: {
+            changes_one: '{{count}} change',
+            changes_other: '{{count}} changes',
             collapse: 'Hide details',
             expand: 'Show details',
             guess: 'a guess',
+            ids: 'IDs ({{count}})',
             score: '{{score}}%',
             songs_one: '{{count}} song',
             songs_other: '{{count}} songs',
