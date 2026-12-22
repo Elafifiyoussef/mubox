@@ -71,7 +71,7 @@ const showToast = ({ action, message, onClose, type, ...props }: NotificationPro
             (message ?? '')
         ),
         onClose,
-        title: getTitle(type),
+        title: props.title ?? getTitle(type),
         withBorder: true,
         withCloseButton: true,
     });

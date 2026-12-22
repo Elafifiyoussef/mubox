@@ -359,6 +359,16 @@ const sameItem = (a: object, b: object) => {
     );
 };
 
+/**
+ * The plain reason for a link that couldn't be read, or null when mubox's own message already says it plainly
+ * (an unknown yt-dlp message still becomes `unknown`).
+ */
+export function linkError(error: null | string | undefined): FailReason | null {
+    const reason = failReason(error);
+    if (reason !== 'unknown') return reason;
+    return !error || /^\s*(ERROR:|\[[\w:]+\])/i.test(error) ? 'unknown' : null;
+}
+
 export function pickAllFound<C extends CheckedLike>(checked: C[], on: boolean): C[] {
     return checked.map((item) => ({
         ...item,
@@ -420,11 +430,10 @@ export function removeFound<C extends CheckedLike>(
     });
 }
 
-export function shortError(error: null | string | undefined, network: string): string {
+/** The raw message, for a row's details only: its first line, without yt-dlp's "ERROR:". */
+export function shortError(error: null | string | undefined): string {
     const full = (error ?? '').trim();
     if (!full) return '';
-    const low = full.toLowerCase();
-    if (NETWORK.some((marker) => low.includes(marker))) return network;
     const first = full.split('\n')[0].replace(/^ERROR:\s*/, '');
     return first.length <= MAX_ERROR ? first : `${first.slice(0, MAX_ERROR - 1).trimEnd()}…`;
 }

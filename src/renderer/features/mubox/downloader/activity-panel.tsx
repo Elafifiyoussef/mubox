@@ -272,8 +272,7 @@ const ActiveRow = memo(({ job }: { job: Job }) => {
 
     const status =
         job.state === 'failed'
-            ? shortError(job.error, t('mubox.downloader.activity.networkError')) ||
-              t('mubox.downloader.activity.note.failed')
+            ? t(`mubox.downloader.activity.failMessage.${failReason(job.error, job.state)}`)
             : job.state === 'running'
               ? t('mubox.downloader.activity.note.downloading')
               : job.state === 'canceled'
@@ -289,6 +288,10 @@ const ActiveRow = memo(({ job }: { job: Job }) => {
             value: job.playlist_title
                 ? `${job.playlist_title}${job.position ? ` #${job.position}` : ''}`
                 : '',
+        },
+        {
+            label: t('mubox.downloader.activity.detail.error'),
+            value: job.state === 'failed' ? shortError(job.error) : null,
         },
     ]);
 
@@ -343,16 +346,13 @@ const FindRow = memo(({ find }: { find: Find }) => {
     const status =
         find.state === 'needs_check'
             ? find.note || t('mubox.downloader.activity.note.needsCheck')
-            : find.state === 'not_found'
-              ? t('mubox.downloader.activity.note.notFound')
-              : find.state === 'failed'
-                ? shortError(find.note, t('mubox.downloader.activity.networkError')) ||
-                  t('mubox.downloader.activity.note.failed')
-                : find.state === 'running'
-                  ? t('mubox.downloader.activity.note.finding')
-                  : find.state === 'canceled'
-                    ? t('mubox.downloader.activity.note.canceled')
-                    : t('mubox.downloader.activity.note.toFind');
+            : find.state === 'not_found' || find.state === 'failed'
+              ? t(`mubox.downloader.activity.failMessage.${failReason(find.note, find.state)}`)
+              : find.state === 'running'
+                ? t('mubox.downloader.activity.note.finding')
+                : find.state === 'canceled'
+                  ? t('mubox.downloader.activity.note.canceled')
+                  : t('mubox.downloader.activity.note.toFind');
 
     const details = withValue([
         { label: t('mubox.downloader.activity.detail.artists'), value: find.artists },
@@ -369,6 +369,10 @@ const FindRow = memo(({ find }: { find: Find }) => {
         {
             label: t('mubox.downloader.activity.detail.youtubeMusic'),
             value: find.state === 'needs_check' ? find.yt_title : null,
+        },
+        {
+            label: t('mubox.downloader.activity.detail.error'),
+            value: find.state === 'failed' ? shortError(find.note) : null,
         },
     ]);
 

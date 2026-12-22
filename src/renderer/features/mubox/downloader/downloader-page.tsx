@@ -29,6 +29,7 @@ import { LinkComposer } from '/@/renderer/features/mubox/downloader/link-compose
 import { CheckedItem, toCheckedItem } from '/@/renderer/features/mubox/downloader/types';
 import { useAddFiles } from '/@/renderer/features/mubox/downloader/use-add-files';
 import { useEta } from '/@/renderer/features/mubox/downloader/use-eta';
+import { linkError } from '/@/renderer/features/mubox/lib/activity-items';
 import { parseLink, rangeOf } from '/@/renderer/features/mubox/lib/links';
 import { appendEntries } from '/@/renderer/features/mubox/lib/playlist-options';
 import {
@@ -113,9 +114,13 @@ export const DownloaderPage = () => {
                         const failed = all.filter((item) => item.status !== 'ok');
 
                         if (failed.length > 0) {
-                            const reasons = [
-                                ...new Set(failed.map((item) => item.error ?? item.status)),
-                            ];
+                            const plain = (item: CheckedItem) => {
+                                const reason = linkError(item.error);
+                                return reason
+                                    ? t(`mubox.downloader.activity.failMessage.${reason}`)
+                                    : (item.error ?? '');
+                            };
+                            const reasons = [...new Set(failed.map(plain))];
                             toast.error({
                                 message:
                                     failed.length === 1 && all.length > 1

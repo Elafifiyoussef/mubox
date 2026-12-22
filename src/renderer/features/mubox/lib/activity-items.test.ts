@@ -10,6 +10,7 @@ import {
     foundItems,
     itemSources,
     keepSame,
+    linkError,
     pickAllFound,
     pickFound,
     recentItems,
@@ -229,14 +230,27 @@ test('filterItems and itemSources: by status and by album or playlist', () => {
     assert.deepEqual(itemSources(items), ['Album', 'Road trip', '']);
 });
 
-test('shortError: a failed connection in plain words, anything else its first line', () => {
-    const dns =
-        "Unable to download: HTTPSConnectionPool(host='rr5---sn.googlevideo.com', port=443): " +
-        "Failed to resolve 'rr5---sn.googlevideo.com' ([Errno 11001] getaddrinfo failed)";
-    assert.equal(shortError(dns, 'offline'), 'offline');
-    assert.equal(shortError('ERROR: Odd\nmore', 'offline'), 'Odd');
-    assert.equal(shortError('x'.repeat(500), 'offline').length, 200);
-    assert.equal(shortError(null, 'offline'), '');
+test('shortError: the raw message for the details, first line only', () => {
+    const removed =
+        'ERROR: [youtube] YNNzBQGgPFQ: Video unavailable. This video is no longer available\nmore';
+    assert.equal(
+        shortError(removed),
+        '[youtube] YNNzBQGgPFQ: Video unavailable. This video is no longer available',
+    );
+    assert.equal(shortError('x'.repeat(500)).length, 200);
+    assert.equal(shortError(null), '');
+});
+
+test('linkError: a plain reason, or mubox own message when it is already plain', () => {
+    assert.equal(
+        linkError('[youtube] YNNzBQGgPFQ: Video unavailable. This video is no longer available'),
+        'unavailable',
+    );
+    assert.equal(linkError('<urlopen error [Errno 11001] getaddrinfo failed>'), 'network');
+    assert.equal(linkError('[youtube] abc: some new yt-dlp message'), 'unknown');
+    assert.equal(linkError('ERROR: something odd'), 'unknown');
+    assert.equal(linkError('No songs at this link'), null);
+    assert.equal(linkError(null), 'unknown');
 });
 
 type Checked = Parameters<typeof pickAllFound>[0][number];
