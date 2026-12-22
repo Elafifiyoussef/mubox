@@ -2,10 +2,9 @@
 
 Library Health filled with made-up songs in every state, to look at each screen with real-looking values (Japanese names, romaji, voice synth singers, very long titles) without a run. The screens are the real ones; only the data is made up. Nothing is sent to the backend while it is on: a button answers as if it worked, and the lists come back as they were.
 
-## Turning it on
+## Turning it on and off
 
-- Settings > General > Library cleanup > **Sample data**, or
-- start the app with `VITE_MUBOX_SAMPLES=true pnpm dev` (keeps it on whatever the switch says; works with the backend off).
+On this branch it is on from the start: open Library Health. **Turn off** in the bar above the tabs, or Settings > General > Library cleanup > **Sample data**, switches it off and on. `VITE_MUBOX_SAMPLES=true pnpm dev` keeps it on whatever the switch says.
 
 Library Health then shows a bar above its tabs with a **State** list and **Turn off**.
 

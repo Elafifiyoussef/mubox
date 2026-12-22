@@ -30,12 +30,17 @@ interface SampleModeState {
 export const useSampleModeStore = createWithEqualityFn<SampleModeState>()(
     persist(
         (set) => ({
-            enabled: false,
+            enabled: true,
             scenario: 'done',
             setEnabled: (enabled) => set({ enabled }),
             setScenario: (scenario) => set({ scenario }),
         }),
-        { name: 'store_mubox_samples', version: 1 },
+        {
+            // a switch saved off before it started on is turned on again once
+            migrate: (saved) => ({ ...(saved as SampleModeState), enabled: true }),
+            name: 'store_mubox_samples',
+            version: 2,
+        },
     ),
 );
 
