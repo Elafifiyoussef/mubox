@@ -103,8 +103,14 @@ export const muboxEn = {
     },
     cleanup: {
         acceptAll: 'Accept all sure fixes',
+        acceptAllCovers_one: "{{count}} cover couldn't be downloaded, so it stays on its card.",
+        acceptAllCovers_other:
+            "{{count}} covers couldn't be downloaded, so they stay on their cards.",
         acceptAllDone_one: 'Applied the sure fixes to {{count}} song.',
         acceptAllDone_other: 'Applied the sure fixes to {{count}} songs.',
+        acceptAllFailed_one: '{{count}} song could not be changed and keeps its card: {{error}}',
+        acceptAllFailed_other:
+            '{{count}} songs could not be changed and keep their cards. The first said: {{error}}',
         acceptAllNone: 'No suggestion is sure enough to apply without a look.',
         acoustid: {
             bad_key:

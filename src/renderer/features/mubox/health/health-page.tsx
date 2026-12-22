@@ -98,11 +98,28 @@ export const HealthPage = () => {
     const acceptAll = () =>
         act(async () => {
             const result = await acceptAllReview();
-            toast.info({
-                message: result.songs
-                    ? t('mubox.cleanup.acceptAllDone', { count: result.songs })
-                    : t('mubox.cleanup.acceptAllNone'),
-            });
+            const covers = result.failed.filter((f) => f.field === 'cover');
+            const songs = result.failed.filter((f) => f.field !== 'cover');
+            if (result.songs || !result.failed.length) {
+                toast.info({
+                    message: result.songs
+                        ? t('mubox.cleanup.acceptAllDone', { count: result.songs })
+                        : t('mubox.cleanup.acceptAllNone'),
+                });
+            }
+            if (covers.length) {
+                toast.warn({
+                    message: t('mubox.cleanup.acceptAllCovers', { count: covers.length }),
+                });
+            }
+            if (songs.length) {
+                toast.error({
+                    message: t('mubox.cleanup.acceptAllFailed', {
+                        count: songs.length,
+                        error: songs[0].error,
+                    }),
+                });
+            }
         });
 
     // the lists are read once; while a run adds cards (or anything else changes the counts), read them again,

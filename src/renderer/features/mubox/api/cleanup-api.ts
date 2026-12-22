@@ -509,8 +509,16 @@ export const acceptAlbumReview = (id: number, action: 'apply' | 'keep' | 'unlock
         method: 'POST',
     });
 
+export interface AcceptAllFailure {
+    error: string;
+    /** `cover`: the cover couldn't be downloaded and stays on its card. */
+    field?: string;
+    source?: string;
+    video_id: string;
+}
+
 export const acceptAllReview = () =>
-    muboxFetch<{ failed: unknown[]; songs: number }>('/cleanup/review/accept-all', {
+    muboxFetch<{ failed: AcceptAllFailure[]; songs: number }>('/cleanup/review/accept-all', {
         method: 'POST',
     });
 
