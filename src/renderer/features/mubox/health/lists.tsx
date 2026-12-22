@@ -8,6 +8,7 @@ import listStyles from '../library/library.module.css';
 import styles from './health.module.css';
 
 import {
+    AlbumMissing,
     AlbumSplit,
     CleanupCover,
     CleanupLock,
@@ -340,30 +341,94 @@ export const DuplicatesSection = () => {
 
 // --- missing info ----------------------------------------------------------------------------------------------------
 
-const MissingList = ({ items, query }: { items: MissingItem[]; query: QueryState }) => {
+/** Tracks missing from an album a YouTube album matched; a track you have elsewhere says where. */
+const AlbumMissingCard = ({ album }: { album: AlbumMissing }) => {
+    const { t } = useTranslation();
+    return (
+        <div className={styles.card}>
+            <Text fw={500}>
+                {t('mubox.cleanup.albumMissing.title', {
+                    have: album.have,
+                    title: album.title,
+                    tracks: album.tracks,
+                })}
+            </Text>
+            <ul className={listStyles.list}>
+                {album.missing.map((track) => (
+                    <li className={styles.row} key={track.recording}>
+                        <Text isMuted size="sm">
+                            {track.track ?? '-'}
+                        </Text>
+                        <div style={{ minWidth: 0 }}>
+                            <span className={listStyles.titleText}>{track.title}</span>
+                            {track.owned && (
+                                <div className={listStyles.sub}>
+                                    <SongLink
+                                        title={track.owned.title || track.owned.video_id}
+                                        videoId={track.owned.video_id}
+                                    >
+                                        {t('mubox.cleanup.albumMissing.owned', {
+                                            album: track.owned.album ?? '',
+                                            title: track.owned.title ?? '',
+                                        })}
+                                    </SongLink>
+                                </div>
+                            )}
+                        </div>
+                        <div className={listStyles.badges}>
+                            <Text isMuted size="sm">
+                                {formatLength(track.length)}
+                            </Text>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+};
+
+const MissingList = ({
+    albums,
+    items,
+    query,
+}: {
+    albums: AlbumMissing[];
+    items: MissingItem[];
+    query: QueryState;
+}) => {
     const { t } = useTranslation();
     return (
         <ListState
-            empty={items.length === 0}
+            empty={items.length === 0 && albums.length === 0}
             emptyTitle="mubox.cleanup.missing.empty"
             query={query}
         >
             <div className={styles.page}>
-                <ul className={listStyles.list}>
-                    {items.map((item) => (
-                        <SongLine
-                            after={item.missing.map((m) => (
-                                <Badge key={m} variant="outline">
-                                    {t(`mubox.cleanup.missing.${m}`)}
-                                </Badge>
-                            ))}
-                            key={item.video_id}
-                            sub={[item.artist, item.album].filter(Boolean).join(' - ')}
-                            title={item.title}
-                            videoId={item.video_id}
-                        />
-                    ))}
-                </ul>
+                {albums.length > 0 && (
+                    <Text isMuted size="sm">
+                        {t('mubox.cleanup.albumMissing.help')}
+                    </Text>
+                )}
+                {albums.map((album) => (
+                    <AlbumMissingCard album={album} key={album.release} />
+                ))}
+                {items.length > 0 && (
+                    <ul className={listStyles.list}>
+                        {items.map((item) => (
+                            <SongLine
+                                after={item.missing.map((m) => (
+                                    <Badge key={m} variant="outline">
+                                        {t(`mubox.cleanup.missing.${m}`)}
+                                    </Badge>
+                                ))}
+                                key={item.video_id}
+                                sub={[item.artist, item.album].filter(Boolean).join(' - ')}
+                                title={item.title}
+                                videoId={item.video_id}
+                            />
+                        ))}
+                    </ul>
+                )}
             </div>
         </ListState>
     );
@@ -371,7 +436,14 @@ const MissingList = ({ items, query }: { items: MissingItem[]; query: QueryState
 
 export const MissingSection = () => {
     const query = useQuery(cleanupQueries.missing());
-    return <MissingList items={query.data?.items ?? []} query={query} />;
+    const albums = useQuery(cleanupQueries.albumMissing());
+    return (
+        <MissingList
+            albums={albums.data?.albums ?? []}
+            items={query.data?.items ?? []}
+            query={query}
+        />
+    );
 };
 
 // --- history and undo ------------------------------------------------------------------------------------------------

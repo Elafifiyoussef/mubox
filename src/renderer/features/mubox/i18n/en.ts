@@ -143,6 +143,11 @@ export const muboxEn = {
             title: 'Rename the album "{{current}}" to "{{proposed}}"?',
             unlock: 'Unlock and check again',
         },
+        albumMissing: {
+            help: 'Songs missing from the albums your YouTube albums turned out to be. A song you already have under another name or album says so.',
+            owned: 'You have it as “{{title}}” on {{album}}',
+            title: '{{title}}: you have {{have}} of {{tracks}}',
+        },
         albums: {
             join: 'Join into one album',
             joined: '{{album}} is one album again. Navidrome shows it after its next scan, and you can undo it in History.',

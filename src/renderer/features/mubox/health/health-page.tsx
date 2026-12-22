@@ -163,6 +163,7 @@ export const HealthPage = () => {
             cleanupKeys.artists(),
             cleanupKeys.repairs(),
             cleanupKeys.uploaders(),
+            cleanupKeys.albumMissing(),
         ]) {
             queryClient.invalidateQueries({ queryKey: key });
         }

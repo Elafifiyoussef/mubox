@@ -15,6 +15,25 @@ export interface AcoustidAnswer {
     state: string;
 }
 
+export interface AlbumMissing {
+    have: number;
+    missing: AlbumMissingTrack[];
+    release: string;
+    title: string;
+    tracks: number;
+    yt_album: null | string;
+}
+
+/** A track missing from a matched album; `owned`: the song that has the same recording elsewhere. */
+export interface AlbumMissingTrack {
+    disc: null | number;
+    length: null | number;
+    owned: null | { album: null | string; title: null | string; video_id: string };
+    recording: string;
+    title: null | string;
+    track: null | number;
+}
+
 export interface AlbumReviewItem {
     created: number;
     data: {
@@ -387,6 +406,7 @@ export interface UploaderSuggestion {
 }
 
 export const cleanupKeys = {
+    albumMissing: () => [...cleanupKeys.all(), 'album-missing'] as const,
     all: () => [...muboxKeys.all, 'cleanup'] as const,
     artistBiography: (id: string) => [...cleanupKeys.all(), 'artist-biography', id] as const,
     artists: () => [...cleanupKeys.all(), 'artists'] as const,
@@ -409,6 +429,14 @@ export const cleanupKeys = {
 const RUN_POLL_MS = 2000;
 
 export const cleanupQueries = {
+    /** Tracks missing from the albums your YouTube albums matched. */
+    albumMissing: () =>
+        queryOptions({
+            queryFn: ({ signal }) =>
+                muboxFetch<{ albums: AlbumMissing[] }>('/cleanup/albums/missing', { signal }),
+            queryKey: cleanupKeys.albumMissing(),
+            retry: false,
+        }),
     artistBiography: (id: string) =>
         queryOptions({
             queryFn: ({ signal }) =>
