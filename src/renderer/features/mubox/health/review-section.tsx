@@ -33,9 +33,9 @@ import {
     visibleFields,
 } from '/@/renderer/features/mubox/health/review-kinds';
 import { RunProgress } from '/@/renderer/features/mubox/health/run-progress';
+import { TabRow } from '/@/renderer/features/mubox/health/tab-row';
 import { Button } from '/@/shared/components/button/button';
 import { Pagination } from '/@/shared/components/pagination/pagination';
-import { SegmentedControl } from '/@/shared/components/segmented-control/segmented-control';
 import { Spinner } from '/@/shared/components/spinner/spinner';
 import { toast } from '/@/shared/components/toast/toast';
 
@@ -270,7 +270,7 @@ export const ReviewSection = () => {
             <div className={styles.page}>
                 {kinds.length > 0 && (
                     <div className={styles.filterBar}>
-                        <SegmentedControl
+                        <TabRow
                             data={[
                                 {
                                     label: `${t('mubox.cleanup.filter.all')} (${items.length})`,
@@ -282,7 +282,6 @@ export const ReviewSection = () => {
                                 })),
                             ]}
                             onChange={pickKind}
-                            size="md"
                             value={kind ?? 'all'}
                         />
                         {kind && (

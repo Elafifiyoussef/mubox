@@ -20,6 +20,18 @@
 }
 
 /* at the right end of the bar, after the tabs */
+/* the tabs and filters: plain buttons in a row, the picked one in the theme's color */
+.tab-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--theme-spacing-xs);
+    align-items: center;
+}
+
+.tab-row > .tab-active[data-variant] {
+    color: var(--theme-colors-primary);
+}
+
 .bar-end {
     margin-left: auto;
 }

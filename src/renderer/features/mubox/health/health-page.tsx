@@ -30,11 +30,11 @@ import {
     RunProgress,
 } from '/@/renderer/features/mubox/health/run-progress';
 import { SampleBar } from '/@/renderer/features/mubox/health/samples/sample-bar';
+import { TabRow } from '/@/renderer/features/mubox/health/tab-row';
 import { UploadersSection } from '/@/renderer/features/mubox/health/uploaders-section';
 import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
 import { Button } from '/@/shared/components/button/button';
 import { Icon } from '/@/shared/components/icon/icon';
-import { SegmentedControl } from '/@/shared/components/segmented-control/segmented-control';
 import { toast } from '/@/shared/components/toast/toast';
 
 /** While a run adds cards, the review list (the largest) is read again at most this often. */
@@ -197,7 +197,7 @@ export const HealthPage = () => {
                 <>
                     <SampleBar />
                     <div className={styles.bar}>
-                        <SegmentedControl
+                        <TabRow
                             data={shownSections.map((s) => {
                                 const count = counts[s];
                                 const label = t(`mubox.cleanup.sections.${s}`);
@@ -207,7 +207,6 @@ export const HealthPage = () => {
                                 };
                             })}
                             onChange={(value) => setSection(value as Section)}
-                            size="md"
                             value={section}
                         />
                         {!running && run && run.state !== 'running' && (

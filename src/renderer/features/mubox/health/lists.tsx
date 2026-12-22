@@ -44,6 +44,7 @@ import {
     sourceLabel,
 } from '/@/renderer/features/mubox/health/format';
 import { SongLink } from '/@/renderer/features/mubox/health/song-link';
+import { TabRow } from '/@/renderer/features/mubox/health/tab-row';
 import { searchHistory } from '/@/renderer/features/mubox/lib/history-search';
 import { SearchInput } from '/@/renderer/features/shared/components/search-input';
 import { Accordion } from '/@/shared/components/accordion/accordion';
@@ -51,7 +52,6 @@ import { Badge } from '/@/shared/components/badge/badge';
 import { Button } from '/@/shared/components/button/button';
 import { Icon } from '/@/shared/components/icon/icon';
 import { ConfirmModal } from '/@/shared/components/modal/modal';
-import { SegmentedControl } from '/@/shared/components/segmented-control/segmented-control';
 import { Spinner } from '/@/shared/components/spinner/spinner';
 import { Stack } from '/@/shared/components/stack/stack';
 import { Text } from '/@/shared/components/text/text';
@@ -845,7 +845,7 @@ const LockList = ({ locks: all, query }: { locks: CleanupLock[]; query: QuerySta
 
     return (
         <div className={styles.page}>
-            <SegmentedControl
+            <TabRow
                 data={[
                     { label: t('common.all', { defaultValue: 'All' }), value: 'all' },
                     ...(['song', 'field', 'album', 'artist'] as const).map((s) => ({
@@ -854,8 +854,6 @@ const LockList = ({ locks: all, query }: { locks: CleanupLock[]; query: QuerySta
                     })),
                 ]}
                 onChange={setScope}
-                size="md"
-                style={{ alignSelf: 'flex-start' }}
                 value={scope}
             />
             <ListState
