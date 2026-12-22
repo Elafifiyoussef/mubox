@@ -9,6 +9,7 @@ import {
     startDailyCleanup,
 } from '/@/renderer/features/mubox/api/cleanup-api';
 import { muboxNavItems } from '/@/renderer/features/mubox/components/mubox-nav-items';
+import { openAutoFixQuestion } from '/@/renderer/features/mubox/health/auto-fix-question';
 import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
 import { useMuboxServerProbe } from '/@/renderer/features/mubox/hooks/use-mubox-probe';
 import '/@/renderer/features/mubox/i18n/register';
@@ -29,11 +30,12 @@ const useVisibleMuboxItems = () => {
 
 // once per app start, whichever sidebar mounts first
 let dailyCleanupAsked = false;
+let autoFixAsked = false;
 
 /**
  * The library cleanup's daily run starts here, in the background, once per app start (the backend
- * skips it when it is off or already ran today), and the Library Health entry shows how many things
- * wait for a look.
+ * skips it when it is off or already ran today), the question about auto-fix is asked here after a
+ * library's first run, and the Library Health entry shows how many things wait for a look.
  */
 const useCleanupAttention = (isAdmin: boolean) => {
     const queryClient = useQueryClient();
@@ -42,6 +44,15 @@ const useCleanupAttention = (isAdmin: boolean) => {
         enabled: isAdmin,
         refetchInterval: (query) => (query.state.data?.status.running ? 2000 : 5 * 60_000),
     });
+
+    const { data: settings } = useQuery({ ...cleanupQueries.settings(), enabled: isAdmin });
+    const firstRunDone = !!data && !data.status.running && data.status.run?.state === 'done';
+    useEffect(() => {
+        // a library's first run only made suggestions: ask once whether sure fixes may apply on their own
+        if (!firstRunDone || !settings || settings.auto_apply_set || autoFixAsked) return;
+        autoFixAsked = true;
+        openAutoFixQuestion();
+    }, [firstRunDone, settings]);
 
     useEffect(() => {
         if (!isAdmin || dailyCleanupAsked) return;

@@ -195,6 +195,12 @@ export const muboxEn = {
             wrongWhy:
                 'Navidrome took the Deezer artist {{name}} ({{fans}} fans), who only shares the name.',
         },
+        autoFixQuestion: {
+            body: 'The first cleanup of your library only made suggestions and changed no file. From now on, should fixes the cleanup is sure about be applied on their own? The others always wait for you on Library Health, and you can change this in Settings.',
+            no: 'Let me review them',
+            title: 'Apply sure fixes on their own?',
+            yes: 'Apply them',
+        },
         card: {
             collapse: 'Hide details',
             expand: 'Show details',

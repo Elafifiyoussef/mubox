@@ -157,6 +157,8 @@ export interface CleanupRun {
 export interface CleanupSettings {
     apply_at: number;
     auto_apply: boolean;
+    /** False until auto-fix is chosen: the first run only makes suggestions, then the app asks. */
+    auto_apply_set: boolean;
     cover_log_mb: number;
     daily: boolean;
     display: 'both' | 'original' | 'romanized';
@@ -171,7 +173,7 @@ export interface CleanupSettings {
 }
 
 export type CleanupSettingsChange = Partial<
-    Omit<CleanupSettings, 'keys'> & {
+    Omit<CleanupSettings, 'auto_apply_set' | 'keys'> & {
         acoustid_key: string;
         discogs_token: string;
         lastfm_key: string;
