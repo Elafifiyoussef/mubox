@@ -253,6 +253,24 @@ test('linkError: a plain reason, or mubox own message when it is already plain',
     assert.equal(linkError(null), 'unknown');
 });
 
+test('linkError: a list or Spotify song that is not there says so for its kind', () => {
+    const missing = '[youtube:tab] PL000: The playlist does not exist.';
+    assert.equal(linkError(missing, 'playlist'), 'playlistGone');
+    assert.equal(linkError(missing, 'mix'), 'playlistGone');
+    assert.equal(
+        linkError("Spotify's page had no song list mubox can read", 'playlist'),
+        'playlistGone',
+    );
+    assert.equal(linkError('No songs at this link', 'album'), 'albumGone');
+    assert.equal(linkError('Spotify has no public item at this link', 'song'), 'songGone');
+    assert.equal(
+        linkError('<urlopen error [Errno 11001] getaddrinfo failed>', 'playlist'),
+        'network',
+    );
+    assert.equal(linkError('No songs from song 50 on', 'playlist'), null);
+    assert.equal(linkError('[youtube] abc: Video unavailable', 'video'), 'unavailable');
+});
+
 type Checked = Parameters<typeof pickAllFound>[0][number];
 type Ref = Parameters<typeof pickFound>[1];
 

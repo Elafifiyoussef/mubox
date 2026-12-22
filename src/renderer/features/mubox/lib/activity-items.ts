@@ -43,6 +43,9 @@ export interface FoundRef {
 
 export type ItemStatus = 'check' | 'done' | 'failed' | 'found' | 'owned' | 'progress';
 
+/** Why a whole link couldn't be read: the list or song isn't there, or can't be seen. */
+export type LinkReason = 'albumGone' | 'playlistGone' | 'songGone';
+
 export const isFinished = (status: ItemStatus) => status === 'done' || status === 'owned';
 
 export type SortKey = 'artist' | 'name' | 'newest' | 'oldest' | 'source' | 'status';
@@ -144,6 +147,8 @@ const NETWORK = [
 ];
 
 export const MAX_ERROR = 200;
+
+const SPOTIFY_GONE = /no public item|no song list|no songs at this link/i;
 
 // First match wins. Private and removed videos also say "video unavailable", so they come first.
 const FAIL_MARKERS: [FailReason, string[]][] = [
@@ -360,13 +365,24 @@ const sameItem = (a: object, b: object) => {
 };
 
 /**
- * The plain reason for a link that couldn't be read, or null when mubox's own message already says it plainly
- * (an unknown yt-dlp message still becomes `unknown`).
+ * The plain reason for a link that couldn't be read, or null when mubox's own message already says it plainly.
+ * `kind` is what the user calls the link (links.ts linkKind).
  */
-export function linkError(error: null | string | undefined): FailReason | null {
+export function linkError(
+    error: null | string | undefined,
+    kind?: string,
+): FailReason | LinkReason | null {
     const reason = failReason(error);
+    if (reason === 'busy' || reason === 'diskFull' || reason === 'network' || reason === 'server') {
+        return reason;
+    }
+    const tool = !error || /^\s*(ERROR:|\[[\w:]+\])/i.test(error);
+    const gone = reason !== 'unknown' || tool || SPOTIFY_GONE.test(error ?? '');
+    if (gone && kind === 'album') return 'albumGone';
+    if (gone && (kind === 'playlist' || kind === 'mix')) return 'playlistGone';
+    if (gone && kind === 'song' && SPOTIFY_GONE.test(error ?? '')) return 'songGone';
     if (reason !== 'unknown') return reason;
-    return !error || /^\s*(ERROR:|\[[\w:]+\])/i.test(error) ? 'unknown' : null;
+    return tool ? 'unknown' : null;
 }
 
 export function pickAllFound<C extends CheckedLike>(checked: C[], on: boolean): C[] {

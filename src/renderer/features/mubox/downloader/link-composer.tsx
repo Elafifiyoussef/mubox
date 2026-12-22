@@ -12,6 +12,7 @@ import {
 import {
     fromYoutubeMusic,
     isPersonalMix,
+    linkKind,
     ParsedLink,
     parseLink,
     rangeOf,
@@ -147,17 +148,7 @@ const split = (text: string, finished: boolean, known: LinkChip[]) => {
     return { chips, personalMixes, rest };
 };
 
-/** Album links (OLAK5uy_, MPREb_) are playlists to mubox but albums to the user. */
-const kindOf = (chip: LinkChip) => {
-    if (isInvalidChip(chip)) return 'invalid';
-    if (chip.kind === 'spotify') {
-        if (!chip.spotifyType) return 'link';
-        return chip.spotifyType === 'track' ? 'song' : chip.spotifyType;
-    }
-    const isAlbum = ['MPREb_', 'OLAK5uy_'].some((prefix) => chip.id.startsWith(prefix));
-    if (chip.kind === 'playlist' && isAlbum) return 'album';
-    return chip.kind === 'video' && chip.music ? 'song' : chip.kind;
-};
+const kindOf = (chip: LinkChip) => (isInvalidChip(chip) ? 'invalid' : linkKind(chip));
 
 const iconOf = (chip: LinkChip): AppIconSelection => {
     if (isInvalidChip(chip)) return 'warn';
@@ -358,6 +349,7 @@ export const LinkComposer = ({ addFiles, isChecking, onCheck }: LinkComposerProp
                     <input
                         aria-label={t('mubox.downloader.check.label')}
                         className={styles.linkInput}
+                        data-empty={(chips.length > 0 && rest === '') || undefined}
                         onBlur={(event) => handleChange(event.currentTarget.value, true)}
                         onChange={(event) => handleChange(event.currentTarget.value)}
                         onKeyDown={handleKeyDown}

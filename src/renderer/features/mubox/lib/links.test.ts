@@ -260,3 +260,20 @@ test('rangeOf: the part of a list a chip reads, with the defaults; none for one 
     assert.equal(range('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), null);
     assert.equal(range('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC'), null);
 });
+
+test('linkKind: what the user calls a link', () => {
+    const kind = (raw: string) => links.linkKind(links.parseLink(raw) as links.ParsedLink);
+    assert.equal(kind('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), 'video');
+    assert.equal(
+        kind('https://www.youtube.com/playlist?list=PL0000000000000000000000000000000'),
+        'playlist',
+    );
+    assert.equal(
+        kind('https://music.youtube.com/playlist?list=OLAK5uy_0000000000000000000000000000000'),
+        'album',
+    );
+    assert.equal(kind('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ'), 'mix');
+    assert.equal(kind('https://open.spotify.com/track/0000000000000000000000'), 'song');
+    assert.equal(kind('https://open.spotify.com/album/0000000000000000000000'), 'album');
+    assert.equal(kind('https://spotify.link/abcdef'), 'link');
+});

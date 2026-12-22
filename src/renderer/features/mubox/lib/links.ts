@@ -4,6 +4,8 @@
  * alone.
  */
 
+export type LinkKind = 'album' | 'link' | 'mix' | 'playlist' | 'song' | 'video';
+
 export interface ParsedLink {
     id: string;
     kind: 'mix' | 'playlist' | 'spotify' | 'video';
@@ -141,6 +143,17 @@ export const fromYoutubeMusic = (raw: string) =>
 export const isPersonalMix = (raw: string) => {
     const list = youtubeUrl(raw)?.searchParams.get('list');
     return !!list && PERSONAL_MIXES.some((prefix) => list.startsWith(prefix));
+};
+
+/** What the user calls the link: album links (OLAK5uy_, MPREb_) are playlists to mubox. */
+export const linkKind = (link: ParsedLink): LinkKind => {
+    if (link.kind === 'spotify') {
+        if (!link.spotifyType) return 'link';
+        return link.spotifyType === 'track' ? 'song' : link.spotifyType;
+    }
+    const isAlbum = ['MPREb_', 'OLAK5uy_'].some((prefix) => link.id.startsWith(prefix));
+    if (link.kind === 'playlist' && isAlbum) return 'album';
+    return link.kind === 'video' && link.music ? 'song' : link.kind;
 };
 
 export function parseLink(raw: string): null | ParsedLink {

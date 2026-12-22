@@ -117,14 +117,15 @@ Use the YT-PLAYLIST, YT-MIX and SP-PLAYLIST chips.
 
 | ID | Do | Expect |
 | --- | --- | --- |
-| C1 | With only the YT-PLAYLIST chip (From 5, Max 10) in the box, press Ctrl+Enter. Capture the movement. | The box glides to the top and shrinks to one line, without a jump. A spinner shows on the search button. Then a success toast **1 link ready**. |
+| C1 | With only the YT-PLAYLIST chip (From 5, Max 10) in the box, press Ctrl+Enter. Capture the movement. | The box glides to the top and shrinks to just its chips (no buttons), without a jump. A spinner shows on the search button. Then a success toast **1 link ready**. |
 | C2 | Look at the songs. | Six songs at most (5 to 10) as cards under the **Activity** tab, each with its cover filling the square. |
 | C3 | Click the one-line box at the top. | It grows again at the top, with its buttons. Clicking elsewhere shrinks it back. |
 | C4 | Paste `hello world` alone and press Ctrl+Enter. | An error toast; the box does not move to the top and shows no spinner. |
-| C5 | Paste BAD-VIDEO with YT-VIDEO and check. | Error toast titled **1 of 2 links couldn't be read**, with one line: the bad link's id, then a plain reason (for example **This video is no longer on YouTube**), never the full link or "[youtube]". The bad link's chip turns red, shows the reason on hover, and fades back after about 6 seconds. The good one shows its song. |
+| C5 | Paste BAD-VIDEO with YT-VIDEO and check. | Error toast titled **1 of 2 links couldn't be read**, with one line: the bad link's id (first 6 characters, then "…"), then a plain reason (for example **This video is no longer on YouTube**), never the full link or "[youtube]". The bad link's chip turns red, shows the reason on hover, and fades back after about 6 seconds. The good one shows its song. |
 | C6 | Check SP-SHORT alone. | It is followed to its playlist, album or song and its songs show. |
 | C7 | Check SP-PLAYLIST (more than 100 songs). | 100 songs at most, starting at From. |
 | C8 | Check YTM-ALBUM-PAGE. | The album's songs show (read as its album playlist). |
+| C9 | Check `https://open.spotify.com/playlist/0000000000000000000000` and `https://www.youtube.com/playlist?list=PL00000000000000000000000000000000` together. | Toast **Couldn't read any of the 2 links** with two lines, each a short id and **This playlist is empty, private, or doesn't exist**. Both chips turn red. The box at the top shows both chip rows in full, nothing cut off at the bottom. |
 
 ## F. Found songs and Download
 

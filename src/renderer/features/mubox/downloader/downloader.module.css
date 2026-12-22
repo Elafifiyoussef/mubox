@@ -76,8 +76,12 @@
 
         .link-box {
             min-height: 0;
-            max-height: 2.5rem;
-            overflow: hidden;
+        }
+
+        .link-input[data-empty] {
+            flex: 0 0 0;
+            min-width: 0;
+            padding: 0;
         }
 
         .composer-buttons {

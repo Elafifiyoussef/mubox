@@ -30,7 +30,7 @@ import { CheckedItem, toCheckedItem } from '/@/renderer/features/mubox/downloade
 import { useAddFiles } from '/@/renderer/features/mubox/downloader/use-add-files';
 import { useEta } from '/@/renderer/features/mubox/downloader/use-eta';
 import { linkError } from '/@/renderer/features/mubox/lib/activity-items';
-import { parseLink, rangeOf } from '/@/renderer/features/mubox/lib/links';
+import { linkKind, parseLink, rangeOf } from '/@/renderer/features/mubox/lib/links';
 import { appendEntries } from '/@/renderer/features/mubox/lib/playlist-options';
 import {
     batchCounts,
@@ -42,6 +42,11 @@ import { SegmentedControl } from '/@/shared/components/segmented-control/segment
 import { toast } from '/@/shared/components/toast/toast';
 
 const FAILED_LINES = 3;
+
+const shortId = (raw: string) => {
+    const id = parseLink(raw)?.id ?? raw;
+    return id.length > 8 ? `${id.slice(0, 6)}…` : id;
+};
 
 /**
  * `new` replaces all results; `replace` puts them in one row's place (a video's whole playlist); `append` adds the next
@@ -100,7 +105,8 @@ export const DownloaderPage = () => {
 
     const plain = useCallback(
         (item: CheckedItem) => {
-            const reason = linkError(item.error);
+            const link = parseLink(item.raw);
+            const reason = linkError(item.error, link ? linkKind(link) : undefined);
             return reason
                 ? t(`mubox.downloader.activity.failMessage.${reason}`)
                 : (item.error ?? '');
@@ -132,10 +138,7 @@ export const DownloaderPage = () => {
                         if (failed.length > 0) {
                             const lines = failed
                                 .slice(0, FAILED_LINES)
-                                .map(
-                                    (item) =>
-                                        `${parseLink(item.raw)?.id ?? item.raw}: ${plain(item)}`,
-                                );
+                                .map((item) => `${shortId(item.raw)}: ${plain(item)}`);
                             if (failed.length > FAILED_LINES) {
                                 lines.push(
                                     t('mubox.downloader.check.andMore', {
