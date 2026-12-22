@@ -431,7 +431,14 @@ const RecheckButton = ({ checking, onClick }: { checking: boolean; onClick: () =
     );
 };
 
-const NOTES = ['single', 'has genre', 'artist genre', 'title reading', 'unsure track'] as const;
+const NOTES = [
+    'single',
+    'has genre',
+    'artist genre',
+    'title reading',
+    'unsure track',
+    'weak match',
+] as const;
 
 interface SongCardProps {
     /** Fields an album group around the card already shows. */
