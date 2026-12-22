@@ -1,20 +1,11 @@
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useState } from 'react';
 
 import { logListening } from '/@/renderer/features/mubox/api/cleanup-api';
 import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
+import { createListeningTracker } from '/@/renderer/features/mubox/lib/listening';
 import { usePlayerEvents } from '/@/renderer/features/player/audio-player/hooks/use-player-events';
 import { useAppStore } from '/@/renderer/store';
 import { QueueSong } from '/@/shared/types/domain-types';
-
-/** Listened this much of a song (or got this close to its end) counts as finished. */
-const COMPLETE_SHARE = 0.9;
-const COMPLETE_LEFT_SEC = 10;
-
-interface Playing {
-    durationSec: number;
-    id: string;
-    positionSec: number;
-}
 
 const send = (event: Parameters<typeof logListening>[0]) => {
     logListening(event).catch(() => {
@@ -28,56 +19,44 @@ const send = (event: Parameters<typeof logListening>[0]) => {
  * backend drops events while the setting is off, and nothing is sent in private mode.
  */
 const useListeningLog = () => {
-    const playing = useRef<null | Playing>(null);
-
-    const finish = useCallback(() => {
-        const last = playing.current;
-        playing.current = null;
-        if (!last) return;
-        const left = last.durationSec - last.positionSec;
-        const done =
-            last.durationSec > 0 &&
-            (last.positionSec / last.durationSec >= COMPLETE_SHARE || left <= COMPLETE_LEFT_SEC);
-        send({
-            duration: last.durationSec || null,
-            event: done ? 'complete' : 'skip',
-            position: Math.round(last.positionSec),
-            song_id: last.id,
-        });
-    }, []);
+    const [tracker] = useState(() => createListeningTracker(send));
 
     const onCurrentSongChange = useCallback(
         (properties: { song: QueueSong | undefined }) => {
-            finish();
             const song = properties.song;
-            if (!song?.id || !song._itemType.includes('song')) return;
-            if (useAppStore.getState().privateMode) return;
-            const durationSec = song.duration ? song.duration / 1000 : 0;
-            playing.current = { durationSec, id: song.id, positionSec: 0 };
-            send({ duration: durationSec || null, event: 'play', position: 0, song_id: song.id });
+            if (
+                !song?.id ||
+                !song._itemType.includes('song') ||
+                useAppStore.getState().privateMode
+            ) {
+                tracker.songChanged(null);
+                return;
+            }
+            tracker.songChanged({
+                durationSec: song.duration ? song.duration / 1000 : 0,
+                id: song.id,
+            });
         },
-        [finish],
+        [tracker],
     );
 
-    const onPlayerProgress = useCallback((properties: { timestamp: number }) => {
-        if (playing.current) playing.current.positionSec = properties.timestamp;
-    }, []);
+    const onPlayerProgress = useCallback(
+        (properties: { timestamp: number }, prev: { timestamp: number }) =>
+            tracker.progress(properties.timestamp, prev.timestamp),
+        [tracker],
+    );
 
-    // the same song again (repeat one): the first round is over
-    const onPlayerRepeated = useCallback(() => {
-        const last = playing.current;
-        if (!last) return;
-        last.positionSec = last.durationSec;
-        finish();
-        playing.current = { ...last, positionSec: 0 };
-        send({ duration: last.durationSec || null, event: 'play', position: 0, song_id: last.id });
-    }, [finish]);
+    const onPlayerSeekToTimestamp = useCallback(
+        (properties: { timestamp: number }) => tracker.seeked(properties.timestamp),
+        [tracker],
+    );
 
-    usePlayerEvents({ onCurrentSongChange, onPlayerProgress, onPlayerRepeated }, [
-        onCurrentSongChange,
-        onPlayerProgress,
-        onPlayerRepeated,
-    ]);
+    const onPlayerRepeated = useCallback(() => tracker.repeated(), [tracker]);
+
+    usePlayerEvents(
+        { onCurrentSongChange, onPlayerProgress, onPlayerRepeated, onPlayerSeekToTimestamp },
+        [onCurrentSongChange, onPlayerProgress, onPlayerRepeated, onPlayerSeekToTimestamp],
+    );
 };
 
 const ListeningLogInner = () => {
