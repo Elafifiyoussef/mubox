@@ -28,7 +28,9 @@ const songOfVideo = async <T extends { path?: null | string }>(songs: T[], video
             });
             const song = songs.find((s) => s.path && results[s.path]?.video_id === videoId);
             if (song) return song;
-        } catch {}
+        } catch {
+            // mubox unreachable: fall back to the file name
+        }
     }
     return findByVideoId(songs, videoId);
 };

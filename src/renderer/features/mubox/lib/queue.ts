@@ -171,13 +171,6 @@ export function estimateSecondsPerTrack(jobs: JobLike[]): null | number {
     return Math.max(1, gaps[Math.floor(gaps.length / 2)]);
 }
 
-/** Taken from the jobs, not the clock, so it is in the same units as `updated`. */
-export function recentClearMark(jobs: JobLike[]): number {
-    return jobs
-        .filter((job) => job.state === 'done' || job.state === 'skipped')
-        .reduce((mark, job) => Math.max(mark, job.updated), 0);
-}
-
 /** mubox queues the download before it marks a song found, so a downloads list read after that already has it. */
 export function lookupsMovedOn(
     before: Partial<Record<string, number>> | undefined,
@@ -186,6 +179,13 @@ export function lookupsMovedOn(
     const found = (counts: typeof before) => counts?.found ?? 0;
     const waiting = (counts: typeof before) => (counts?.queued ?? 0) + (counts?.running ?? 0);
     return found(now) !== found(before) || waiting(now) < waiting(before);
+}
+
+/** Taken from the jobs, not the clock, so it is in the same units as `updated`. */
+export function recentClearMark(jobs: JobLike[]): number {
+    return jobs
+        .filter((job) => job.state === 'done' || job.state === 'skipped')
+        .reduce((mark, job) => Math.max(mark, job.updated), 0);
 }
 
 const FIND_WAITING = ['queued', 'running'];
