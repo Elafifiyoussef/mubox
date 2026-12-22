@@ -165,10 +165,8 @@ export const muboxQueries = {
         }),
 
     /**
-     * GET /finds: Spotify songs being found on YouTube Music (ADR-0014). Polls every 3 s while any is
-     * waiting, like the jobs, and while the queue is paused. Songs found since the last read are downloads now, so
-     * /jobs is read again before this answer shows: the two lists never both miss a song. If that read fails this
-     * one fails too, and the next poll tries both again.
+     * GET /finds. Songs found since the last read are downloads now, so /jobs is read again before this answer shows:
+     * the two lists never both miss a song.
      */
     finds: () =>
         queryOptions({
@@ -192,10 +190,6 @@ export const muboxQueries = {
             retry: false,
         }),
 
-    /**
-     * GET /jobs. Polls every 3 s while anything is waiting or running or the queue is paused, and stops
-     * when the queue is idle (a download or retry refetches it, and so does a lookup that found its song).
-     */
     jobs: () =>
         queryOptions({
             queryFn: ({ signal }) => muboxFetch<JobsResponse>('/jobs', { signal }),
@@ -216,7 +210,6 @@ export const useCheckLinks = () =>
             playlist,
             text,
         }: {
-            /** each list's own part (its chip's From and Max), by its link as it is in `text` */
             links?: Record<string, CheckPlaylistOptions>;
             playlist?: CheckPlaylistOptions;
             text: string;
@@ -236,13 +229,12 @@ export const useDownload = () => {
     });
 };
 
-/** POST /finds: songs of Spotify links, found on YouTube Music in the background, then downloaded. */
 export const useAddFinds = () => {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: (items: FindSelectionItem[]) =>
             muboxFetch<FindsAddResponse>('/finds', { body: { items }, method: 'POST' }),
-        // returned, so the Download that asked is not over (and the page not cleared) before the lists show it
+        // Returned, so Download isn't over before the lists show the new songs.
         onSettled: () =>
             Promise.all([
                 queryClient.invalidateQueries({ queryKey: muboxKeys.finds() }),
@@ -251,7 +243,6 @@ export const useAddFinds = () => {
     });
 };
 
-/** Cancel the waiting finds, search again for the songs not found, or forget the finished ones. */
 export const useFindsAction = () => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -261,7 +252,6 @@ export const useFindsAction = () => {
     });
 };
 
-/** Skip every Spotify song waiting for the user's pick (Skip all); the ids it skipped are for Undo. */
 export const useSkipChecks = () => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -270,7 +260,6 @@ export const useSkipChecks = () => {
     });
 };
 
-/** Undo Skip all: the songs it skipped wait for the user's pick again, with the same results. */
 export const useUnskipChecks = () => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -293,8 +282,8 @@ export const useResumeQueue = () => {
 };
 
 /**
- * The queue's pause (YouTube asked mubox to wait), from whichever list mubox answered last. Both carry it: the
- * downloads list is not read while only Spotify songs are being looked up, and a lookup can start the pause.
+ * From whichever list answered last: /jobs isn't read while only Spotify songs are being looked up, and a lookup can
+ * start the pause.
  */
 export const useQueuePause = (): PauseState | undefined => {
     const jobs = useQuery(muboxQueries.jobs());
@@ -304,18 +293,15 @@ export const useQueuePause = (): PauseState | undefined => {
     return jobs.data?.pause ?? fromFinds;
 };
 
-/** Cancel one waiting Spotify song, or search again for one that was not found (like a job's buttons). */
 export const useFindAction = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        // clear: remove one not found, failed or canceled from the list
         mutationFn: ({ action, id }: { action: 'cancel' | 'clear' | 'retry'; id: number }) =>
             muboxFetch<{ ok: boolean }>(`/finds/${id}/${action}`, { method: 'POST' }),
         onSettled: () => queryClient.invalidateQueries({ queryKey: muboxKeys.finds() }),
     });
 };
 
-/** Download the result the user chose for a Spotify song that needs a check, or the video of a pasted link. */
 export const useChooseSong = () => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -334,10 +320,6 @@ export const useChooseSong = () => {
     });
 };
 
-/**
- * A song found from Spotify downloaded as the wrong one: its file goes to the trash and the Spotify song waits
- * for another result or a link (`needs_check`), or is searched for again (`queued`).
- */
 export const useWrongSong = () => {
     const queryClient = useQueryClient();
     return useMutation({
@@ -357,7 +339,6 @@ export const useWrongSong = () => {
 export const useJobAction = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        // clear: remove a failed or canceled one from the list
         mutationFn: ({ action, id }: { action: 'cancel' | 'clear' | 'retry'; id: number }) =>
             muboxFetch<Job>(`/jobs/${id}/${action}`, { method: 'POST' }),
         onSettled: () => queryClient.invalidateQueries({ queryKey: muboxKeys.jobs() }),
@@ -368,7 +349,6 @@ export const useJobAction = () => {
 export const useJobsBulkAction = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        // clear forgets the failed and canceled ones; cancel and retry act on all that can be
         mutationFn: (action: 'cancel' | 'clear' | 'retry') => {
             const path = action === 'clear' ? 'clear-failed' : `${action}-all`;
             return muboxFetch<{ count: number }>(`/jobs/${path}`, { method: 'POST' });

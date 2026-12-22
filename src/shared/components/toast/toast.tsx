@@ -14,10 +14,7 @@ import styles from './toast.module.css';
 import { Button } from '/@/shared/components/button/button';
 
 interface NotificationProps extends Omit<NotificationData, 'message'> {
-    /**
-     * a small button on the right, lined up with the close button (e.g. Undo); it closes the toast.
-     * `below` puts it under the message instead, for long messages that would be squeezed.
-     */
+    /** Closes the toast. `below` puts it under a long message. */
     action?: { below?: boolean; label: string; onClick: () => void };
     message?: string;
     onClose?: () => void;

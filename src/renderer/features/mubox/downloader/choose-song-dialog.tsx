@@ -21,13 +21,11 @@ import { toast } from '/@/shared/components/toast/toast';
 
 const trackUrl = (id: string) => `https://music.youtube.com/watch?v=${encodeURIComponent(id)}`;
 
-/** A YouTube search for the song's title and first artist, opened in the browser. */
 export const youtubeSearchUrl = (title: string, artists?: null | string) => {
     const query = [title, artists?.split(', ')[0]].filter(Boolean).join(' ');
     return `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
 };
 
-/** One YouTube or YouTube Music result, as a video row of the check results: cover, title, who and how long. */
 const CandidateRow = ({
     busy,
     candidate,
@@ -41,7 +39,6 @@ const CandidateRow = ({
     const who = candidate.artists?.length
         ? candidate.artists.join(', ')
         : candidate.channel?.replace(/ - Topic$/, '');
-    // what kind of upload it is: the label's own audio is the one to take, the same every time
     const kind = candidate.in_library
         ? t('mubox.downloader.choose.inLibrary')
         : candidate.topic
@@ -107,7 +104,6 @@ const ChooseSongBody = ({ find, modalId }: { find: Find; modalId: string }) => {
             { id: find.id, ...choice },
             {
                 onError: (err) => {
-                    // a bad link shows under the box; anything else as a toast, like the other actions
                     if (choice.url) {
                         setError(getMuboxErrorMessage(err));
                     } else {
@@ -116,7 +112,6 @@ const ChooseSongBody = ({ find, modalId }: { find: Find; modalId: string }) => {
                 },
                 onSuccess: (result) => {
                     toast.success({
-                        // a song already in the library is not downloaded again
                         message: t(
                             result.job?.state === 'skipped'
                                 ? 'mubox.downloader.choose.alreadyInLibrary'
@@ -166,7 +161,6 @@ const ChooseSongBody = ({ find, modalId }: { find: Find; modalId: string }) => {
                     {t('mubox.downloader.choose.noResults')}
                 </Text>
             )}
-            {/* the list, the link line, the link box and Skip: one gap between each, like the rest of the dialog */}
             <Group gap="sm" justify="space-between" wrap="nowrap">
                 <Text size="sm">{t('mubox.downloader.choose.link')}</Text>
                 <Button
@@ -225,10 +219,6 @@ const ChooseSongBody = ({ find, modalId }: { find: Find; modalId: string }) => {
 
 let counter = 0;
 
-/**
- * A Spotify song whose YouTube and YouTube Music results don't clearly match it (or that was marked as the wrong
- * song): the user downloads one of the results, searches YouTube and pastes a link to the right one, or skips it. Nothing downloads until then.
- */
 export function openChooseSongDialog(find: Find) {
     const modalId = `mubox-choose-song-${(counter += 1)}`;
     openModal({

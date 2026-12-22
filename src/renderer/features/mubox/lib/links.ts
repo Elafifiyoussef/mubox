@@ -1,27 +1,19 @@
 /**
- * Which pasted text is a YouTube video or playlist link, the same rules as mubox's urls.py (so a chip
- * means mubox will accept it). No imports on purpose: unit tested with Node's runner (links.test.ts).
- * A link to a video inside a playlist (`watch?v=X&list=Y`) is the playlist: whoever copied it from a playlist
- * or album page most likely wants that, and the Check results still let them pick single songs. The same goes
- * for a mix (`RD...`, the endless list YouTube makes from a song): the video is the song the mix is read from,
- * so it comes first. Only a private list or a personal mix, which cannot be downloaded, leaves the video alone.
- * A YouTube Music album page (`music.youtube.com/browse/MPREb_...`) is a playlist: mubox's Check reads it as the
- * album's own playlist. A Spotify playlist, album or song link is its own kind (mubox reads only its song information,
- * ADR-0014); a short share link (spotify.link, spoti.fi) is one too, with no type until Check follows it.
+ * Same rules as mubox's urls.py. No imports: unit tested with Node's built-in test runner. A video inside a playlist or
+ * mix counts as the playlist (a mix is read from that video); only a private list or a personal mix leaves the video
+ * alone.
  */
 
 export interface ParsedLink {
     id: string;
     kind: 'mix' | 'playlist' | 'spotify' | 'video';
-    /** a list: how many of its songs Check reads at most (its chip's Max); none is its kind's default (rangeOf) */
+    /** Check's Max; none means the kind's default (rangeOf). */
     limit?: number;
-    /** pasted from YouTube Music (music.youtube.com): its chip shows YouTube Music's icon (see fromYoutubeMusic) */
     music?: boolean;
-    /** spotify only: playlist, album or track; none for a short share link, which only Check can follow */
+    /** None for a short share link, which only Check can follow. */
     spotifyType?: SpotifyType;
-    /** a list: the first of its songs Check reads (its chip's From); none is 1 */
+    /** Check's From; none means 1. */
     start?: number;
-    /** the link as mubox's Check gets it */
     url: string;
 }
 
@@ -34,11 +26,11 @@ const HOSTS = new Set([
 ]);
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 const PLAYLIST_ID = /^[A-Za-z0-9_-]{10,}$/;
-// RDCLAK5uy_: a playlist YouTube Music made, not a mix
+// RDCLAK5uy_ is a playlist YouTube Music made, not a mix.
 const PLAYLIST_PREFIXES = ['PL', 'OLAK5uy_', 'UU', 'FL', 'RDCLAK5uy_'];
 const PERSONAL_MIXES = ['RDMM', 'RDTMAK5uy_'];
 const VIDEO_PATHS = new Set(['embed', 'live', 'shorts']);
-// music.youtube.com/browse/<id>: an album's page
+// music.youtube.com/browse/<id>: an album page.
 const ALBUM_PAGE = /^MPREb_[A-Za-z0-9_-]+$/;
 const SPOTIFY_HOSTS = new Set(['open.spotify.com', 'play.spotify.com']);
 const SPOTIFY_SHORT_HOSTS = new Set(['spoti.fi', 'spotify.link']);
@@ -57,7 +49,6 @@ const spotify = (type: string | undefined, id: string | undefined): null | Parse
           }
         : null;
 
-/** open.spotify.com/<type>/<id>, with or without /intl-xx/ or /embed/ (spotify:<type>:<id> is read above). */
 const parseSpotify = (url: URL): null | ParsedLink => {
     let segments = url.pathname.split('/').filter(Boolean);
     if (segments[0]?.startsWith('intl-')) segments = segments.slice(1);
@@ -65,7 +56,6 @@ const parseSpotify = (url: URL): null | ParsedLink => {
     return spotify(segments[0], segments[1]);
 };
 
-/** spotify.link/<code> or spoti.fi/<code>: what it stands for is only known once mubox follows it. */
 const spotifyShort = (url: URL): null | ParsedLink => {
     const segments = url.pathname.split('/').filter(Boolean);
     const host = url.hostname.toLowerCase();
@@ -82,14 +72,14 @@ const video = (id: null | string | undefined): null | ParsedLink =>
 export const isMix = (id: string) =>
     id.startsWith('RD') && !PLAYLIST_PREFIXES.some((prefix) => id.startsWith(prefix));
 
-/** The song a mix grew from, when its id names it: RD<id> or RDAMVM<id>. */
+/** RD<id> or RDAMVM<id>. */
 const mixSeed = (id: string) =>
     ['RDAMVM', 'RD']
         .filter((prefix) => id.startsWith(prefix))
         .map((prefix) => id.slice(prefix.length))
         .find((rest) => VIDEO_ID.test(rest));
 
-/** A list mubox can read; for a mix, `seed` is the song it grew from (mubox reads a mix from that song's page). */
+/** `seed`: the song a mix is read from. */
 const playlist = (raw: null | string | undefined, seed?: string): null | ParsedLink => {
     if (!raw || ['LL', 'LM', 'WL'].includes(raw)) return null;
     if (PERSONAL_MIXES.some((prefix) => raw.startsWith(prefix))) return null;
@@ -104,7 +94,6 @@ const playlist = (raw: null | string | undefined, seed?: string): null | ParsedL
     return { id, kind: 'playlist', url };
 };
 
-/** A pasted word as a URL on one of `hosts`, or null when it is not one. */
 const urlOn = (raw: string, hosts: Set<string>): null | URL => {
     const text = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw.trim())
         ? raw.trim()
@@ -121,21 +110,16 @@ const urlOn = (raw: string, hosts: Set<string>): null | URL => {
     return url;
 };
 
-/** A pasted word as a YouTube URL, or null when it is not one. */
 const youtubeUrl = (raw: string) => urlOn(raw, HOSTS);
 
-// How much of a list Check reads when its link says nothing (mubox's own defaults), and the most it can: a mix never
-// ends, so it starts small; Spotify's page shows at most 100 songs of a playlist.
+// mubox's defaults; a mix never ends, and Spotify's page shows at most 100 songs of a playlist.
 const RANGE = {
     mix: { limit: 50, max: 5000 },
     playlist: { limit: 500, max: 5000 },
     spotify: { limit: 100, max: 100 },
 };
 
-/**
- * The part of a list a link's chip reads, From and Max, with the defaults filled in, and the most Max can be. Null
- * for a link that is one song (a video, a Spotify song) or not known yet (a short Spotify link).
- */
+/** Null for a single song, or a short Spotify link that isn't followed yet. */
 export const rangeOf = (link: ParsedLink): null | { limit: number; max: number; start: number } => {
     const kind =
         link.kind === 'spotify'
@@ -150,17 +134,15 @@ export const rangeOf = (link: ParsedLink): null | { limit: number; max: number; 
     return { limit: Math.min(link.limit ?? limit, max), max, start: link.start ?? 1 };
 };
 
-/** A link pasted from YouTube Music rather than YouTube (the same video or playlist to mubox). */
 export const fromYoutubeMusic = (raw: string) =>
     youtubeUrl(raw)?.hostname.toLowerCase() === 'music.youtube.com';
 
-/** A link to a personal mix (My Mix), which YouTube only builds for the signed-in account. */
+/** YouTube builds My Mix only for the signed-in account. */
 export const isPersonalMix = (raw: string) => {
     const list = youtubeUrl(raw)?.searchParams.get('list');
     return !!list && PERSONAL_MIXES.some((prefix) => list.startsWith(prefix));
 };
 
-/** The video or playlist in one pasted word, or null when mubox would not accept it. */
 export function parseLink(raw: string): null | ParsedLink {
     if (/^spotify:/i.test(raw.trim())) {
         const [, type, id] = raw.trim().split(':');
@@ -173,19 +155,18 @@ export function parseLink(raw: string): null | ParsedLink {
     const url = youtubeUrl(raw);
     if (!url) return null;
     const segments = url.pathname.split('/').filter(Boolean);
-    // a trailing slash pasted after the query ends up inside the last value
+    // A trailing slash pasted after the query ends up inside the last value.
     const v = url.searchParams.get('v')?.replace(/\/+$/, '');
     const list = url.searchParams.get('list')?.replace(/\/+$/, '');
 
-    // a video inside a list is the list; inside a mix, the mix is read from that video
     const inList = (id: string | undefined) => video(id) && (playlist(list, id) ?? video(id));
     if (url.hostname.toLowerCase() === 'youtu.be') return inList(segments[0]);
     const head = segments[0] ?? '';
     if (head === 'watch') return v !== undefined ? inList(v) : playlist(list);
     if (VIDEO_PATHS.has(head)) return video(segments[1]);
-    // `&v=` on a playlist link is mubox's own way to name a mix's song
+    // `&v=` on a playlist link is mubox's own way to name a mix's song.
     if (head === 'playlist') return playlist(list, v);
-    // a YouTube Music album page, or a playlist's page (VL<id>)
+    // An album page, or a playlist's page (VL<id>).
     if (head === 'browse' && url.hostname.toLowerCase() === 'music.youtube.com') {
         const page = segments[1] ?? '';
         if (ALBUM_PAGE.test(page))

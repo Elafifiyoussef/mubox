@@ -1,4 +1,3 @@
-/* The page fills the view and never scrolls as a whole: long lists scroll inside their own box */
 .page[data-dragging] {
     outline: 2px dashed var(--theme-colors-primary-filled);
     outline-offset: -4px;
@@ -14,11 +13,6 @@
     container-type: inline-size;
 }
 
-/*
- * One column in the page's flow: a space, the link box, a space, the tabs and the open page. With nothing open the
- * two spaces share the height (the box in the middle, the tabs at the bottom); once a page is open it takes the
- * height and the spaces close, so the box goes to the top and the page grows up from the bottom in one motion.
- */
 .stage {
     --dock-ease: cubic-bezier(0.22, 1, 0.36, 1);
     --dock-time: 0.5s;
@@ -28,7 +22,7 @@
     flex-direction: column;
     min-height: 0;
 
-    /* flex-grow eases between these values; a tiny share rather than 0 keeps the change smooth */
+    /* A tiny share rather than 0 keeps the flex-grow transition smooth. */
     > .space {
         flex: 1 1 0;
         min-height: 0;
@@ -56,7 +50,6 @@
     }
 }
 
-/* the open page: Activity or Recently downloaded, under the tabs */
 .panel {
     display: flex;
     flex-direction: column;
@@ -74,7 +67,6 @@
         visibility: visible;
     }
 
-    /* at the top and not clicked: one line of links, no buttons and no hint (except while searching) */
     &[data-compact] {
         width: min(36rem, 100%);
 
@@ -96,13 +88,11 @@
         }
     }
 
-    /* the size change eases out with the move, so the box glides rather than jumps */
     &[data-animate] {
         transition: width var(--dock-time) var(--dock-ease);
     }
 }
 
-/* which page is shown under the box, Activity or Recently downloaded: its own row, above that page's toolbar */
 .tabs {
     flex-shrink: 0;
     align-self: flex-start;
@@ -110,7 +100,6 @@
     margin-bottom: var(--theme-spacing-md);
 }
 
-/* over Activity and Recently downloaded: ring and order on the left; view, filter and ⋮ on the right */
 .toolbar {
     display: flex;
     flex-shrink: 0;
@@ -128,7 +117,6 @@
     align-items: center;
 }
 
-/* The batch ring and time left, then a line; all of it hidden while neither shows */
 .toolbar-lead {
     display: flex;
     gap: var(--theme-spacing-sm);
@@ -146,11 +134,7 @@
     align-items: center;
 }
 
-/*
- * The songs as square cards, as many to a row as fit. The grid keeps its full height (the list around it
- * scrolls): a card clips what overflows it, so a grid squeezed into the column would shrink every row to a
- * sliver and pile the cards on one another.
- */
+/* Keeps its full height (the list around it scrolls): a squeezed grid would shrink every row to a sliver. */
 .card-grid {
     display: grid;
     flex-shrink: 0;
@@ -162,15 +146,10 @@
     list-style: none;
 }
 
-/*
- * The cards are the library's album card (item-card.module.css, poster look): no background at rest, its hover
- * tint, and its selected tint for a picked song. A song that can be picked is picked by clicking anywhere on it.
- */
 .card[data-pickable] {
     cursor: pointer;
 }
 
-/* A cover with no picture: the plain tile with the bigger music icon */
 .card-placeholder {
     display: flex;
     align-items: center;
@@ -180,10 +159,7 @@
     background: var(--theme-colors-surface);
 }
 
-/*
- * A cover picture fills the card's square: a wide YouTube picture fills it by height and its sides are cut off,
- * whatever the theme's image fit, so no strips show beside it. A block, so no line gap shows under it.
- */
+/* Covers by height whatever the theme's image fit; a block, so no line gap shows under it. */
 .card-image {
     display: block;
     width: 100%;
@@ -192,13 +168,11 @@
     opacity: 0;
     transition: opacity 0.2s ease-out;
 
-    /* each card's picture fades in once it is decoded */
     &[data-shown] {
         opacity: 1;
     }
 }
 
-/* The checkbox and the ⋮ menu show on hover (the checkbox stays while picked, the menu while it is open) */
 .card-hover {
     display: inline-flex;
     opacity: 0;
@@ -212,10 +186,7 @@
     opacity: 1;
 }
 
-/*
- * Only what a Downloader song needs goes on its cover. Over the cover, inset from its edges: the checkbox or where the song stands on the left, the ⋮ menu on the
- * right. Above the cover's hover shade (z-index 5), so they stay clear when it darkens.
- */
+/* Above the cover's hover shade (z-index 5). */
 .card-corners {
     position: absolute;
     top: var(--theme-spacing-sm);
@@ -239,11 +210,7 @@
     z-index: 6;
 }
 
-/*
- * Where a card's song stands, on its cover: the ⋮ button's size and rounding, but no button. Its icon in the
- * status color (the theme's, so it fits light and dark themes alike) on a soft tint of that color, mixed into the
- * page's background so it stays solid and readable on a light cover.
- */
+/* Mixed into the background, not see-through, so it stays readable on a light cover. */
 .status-mark {
     --mark-color: var(--theme-colors-state-info);
 
@@ -273,14 +240,12 @@
     }
 }
 
-/* the same size as the other icons on a card (Icon size lg) */
 .status-pie {
     width: 1em;
     height: 1em;
     font-size: var(--theme-font-size-lg);
 }
 
-/* a downloaded song's title is a button (it opens the song in the library), drawn as the card's title */
 .card-title-button {
     padding: 0;
     font-family: inherit;
@@ -306,11 +271,7 @@
     border-radius: 50%;
 }
 
-/*
- * The activity (or Recently downloaded) is the whole page under the box and its tabs: its toolbar stays at the top
- * and only its songs scroll (.items). It is its own stacking layer, so the marks and menus on its cards (z-index 6)
- * stay under the box.
- */
+/* Its own stacking layer, so the marks and menus on its cards (z-index 6) stay under the box. */
 .layout {
     display: flex;
     flex: 1 1 auto;
@@ -320,7 +281,6 @@
     isolation: isolate;
 }
 
-/* A line separates the composer from the activity (no line when it is the whole page) */
 .activity {
     display: flex;
     flex-direction: column;
@@ -354,10 +314,6 @@
     list-style: none;
 }
 
-/*
- * The row under a list: Recently downloaded's See all and the actions on the whole list (Cancel all, Retry all,
- * Clear all...), only the ones that apply now.
- */
 .list-foot {
     display: flex;
     flex-shrink: 0;
@@ -365,7 +321,7 @@
     gap: var(--theme-spacing-xs);
     align-items: center;
 
-    /* one button high even when no action applies, so the list above keeps its height */
+    /* One button high even with no action, so the list keeps its height. */
     min-height: 2.25rem;
 }
 
@@ -376,28 +332,22 @@
     align-items: center;
 }
 
-/* the main action at the row's right end, apart from the others */
 .list-foot-trailing {
     margin-left: auto;
 }
 
-/*
- * Every button of the Downloader has the toolbar's icon buttons' size: 36px high with 10px on each side (their
- * 16px icon in a 36px square), with or without an icon before its label.
- */
+/* 36px high with 10px on each side, like the toolbar's icon buttons. */
 :is(a, button).button {
     height: 2.25rem;
     padding-inline: 0.625rem;
 }
 
-/* the link box with its buttons, and the hint line under it */
 .composer {
     display: flex;
     flex-direction: column;
     gap: var(--theme-spacing-sm);
 }
 
-/* one block: the links on top, the buttons centered under them */
 .composer-box {
     display: flex;
     flex-direction: column;
@@ -414,7 +364,6 @@
     }
 }
 
-/* the chips one after another, wrapping, with the typing after the last one */
 .link-box {
     display: flex;
     flex-wrap: wrap;
@@ -454,7 +403,6 @@
     }
 }
 
-/* beside the title: the batch in one ring, split by where its songs stand */
 .batch-ring {
     flex-shrink: 0;
     border-radius: 50%;
@@ -482,7 +430,6 @@
     }
 }
 
-/* the wait YouTube asked for: the time left, in a pill whose outline empties as it runs out */
 .rate-pill {
     position: relative;
     display: inline-flex;
@@ -523,11 +470,6 @@
     cursor: default;
 }
 
-/*
- * A chip in two parts split by a thin line, as one box: the icon of where the link is from and what it is, then its
- * id. The chip's own colors, radius and font. Its text (the pill's label, its first child) is one row with every
- * part centered on it: the icon, the kind, the line, the id and the x.
- */
 .link-chip > span:first-child {
     display: flex;
     align-items: center;
@@ -545,7 +487,6 @@
     border-right: 1px solid var(--theme-colors-border);
 }
 
-/* a long id is cut with an ellipsis, as the chip's text was */
 .link-chip-id {
     min-width: 0;
     overflow: hidden;
@@ -553,7 +494,6 @@
     white-space: nowrap;
 }
 
-/* a list's part (From and Max) after another line, the same space on both sides of it as the first one */
 .link-chip-range {
     display: flex;
     flex-shrink: 0;
@@ -565,11 +505,7 @@
     border-left: 1px solid var(--theme-colors-border);
 }
 
-/*
- * A number typed in place: the chip's text, exactly as wide as its digits (set where it is drawn), with no border
- * and no padding of its own, so it starts where the ID's text would after the line. While it is typed in, a light
- * background around it (a shadow, so nothing moves).
- */
+/* As wide as its digits (set inline); a shadow rather than padding while typing, so nothing moves. */
 .link-chip-number {
     padding: 0;
     font: inherit;
@@ -586,12 +522,10 @@
     }
 }
 
-/* text that is no link mubox accepts, kept in its place so it can be edited again */
 .link-chip[data-invalid] .link-chip-kind {
     color: var(--theme-colors-state-error);
 }
 
-/* a chip turned back into text (double-click): it keeps its place among the chips */
 .link-chip-edit {
     flex: 1 1 14rem;
     min-width: 8rem;
@@ -654,9 +588,12 @@
     justify-content: center;
     min-width: 1.25rem;
     min-height: 1.5rem;
+
+    &[data-pick] {
+        color: var(--mantine-color-orange-6);
+    }
 }
 
-/* A playlist row stacks its header (checkbox, title, button) above the opened track list */
 .playlist-row {
     flex-direction: column;
     gap: 0;
@@ -692,10 +629,7 @@
     white-space: nowrap;
 }
 
-/*
- * One line each (title, then the line under it). The shared auto-scrolling text centers a line that fits,
- * so the track's auto margins are dropped to keep it on the left like the rest of the row.
- */
+/* The shared auto-scrolling text centers a line that fits; drop its auto margins to keep it on the left. */
 .line {
     display: block;
     min-width: 0;
@@ -718,7 +652,6 @@
     }
 }
 
-/* a song name that opens the song in the library: a button that reads like the links beside it */
 .title-button {
     width: 100%;
     padding: 0;
@@ -749,7 +682,6 @@
     align-self: center;
 }
 
-/* Retry and Cancel share one width, so those buttons and the arrows before them line up */
 .row-action {
     display: flex;
     width: 4.5rem;
@@ -758,7 +690,7 @@
 .entries {
     padding: var(--theme-spacing-xs) 0 0;
 
-    /* line the tracks up under the playlist title: lead column plus the gap */
+    /* Lines the tracks up under the playlist title: lead column plus the gap. */
     margin: var(--theme-spacing-sm) 0 0 calc(1.25rem + var(--theme-spacing-md));
     user-select: none;
     list-style: none;
@@ -773,7 +705,6 @@
     cursor: pointer;
     border-radius: var(--theme-radius-md);
 
-    /* the playlist row under it is already the surface color while hovered */
     &:hover {
         background: lighten(var(--theme-colors-surface), 4%);
     }
@@ -796,7 +727,6 @@
     }
 }
 
-/* a download's details: the labels in one column as wide as the longest, so every value starts on one line */
 .details {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
@@ -809,7 +739,6 @@
     }
 }
 
-/* An empty list's message: plain text in the middle of the list's room, like the library's empty pages */
 .empty {
     margin: 0;
     font-size: var(--theme-font-size-md);
@@ -817,11 +746,6 @@
     text-align: center;
 }
 
-/*
- * The box that holds the songs of the activity and of Recently downloaded, as cards or rows, under their toolbar:
- * it takes the room left and scrolls on its own. Rows have no box of their own in it, only the lines between them,
- * like the cards.
- */
 .items {
     flex: 1 1 auto;
     min-height: 0;
@@ -836,28 +760,21 @@
     justify-content: center;
 }
 
-/* One card or row of the list; away from the view it holds a plain box of the same size (NearCell) */
 .cell {
     min-width: 0;
 }
 
-/*
- * A card not drawn yet: about a card's shape (the square cover and two lines under it) until it was measured. It
- * keeps the cell's width: with only a height (the measured one) the aspect ratio would set its width from that
- * height, wider than the column for a card with a status line, and the list would scroll sideways.
- */
+/* Width set, so the aspect ratio can't make it wider than the column. */
 .card-spacer {
     width: 100%;
     aspect-ratio: 1 / 1.25;
 }
 
-/* a row not drawn yet: a row's height (the cover tile and its padding) until it was measured */
 .row-spacer {
     height: 3.5rem;
     border-bottom: 1px solid var(--theme-colors-border);
 }
 
-/* rows each sit in their own cell here: the line under each row but the last */
 .cell > .row {
     border-bottom: 1px solid var(--theme-colors-border);
 }
@@ -867,7 +784,7 @@
     border-bottom: none;
 }
 
-/* last, so it wins over the `overflow: hidden` of .list */
+/* Last, so it wins over the `overflow: hidden` of .list. */
 .scroll-y {
     overflow-y: auto;
 }

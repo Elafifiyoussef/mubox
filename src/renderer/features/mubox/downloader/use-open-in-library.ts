@@ -11,17 +11,13 @@ import { useCurrentServer } from '/@/renderer/store';
 import { toast } from '/@/shared/components/toast/toast';
 import { SongListSort, SortOrder } from '/@/shared/types/domain-types';
 
-/** What the album page reads to select and show one of its songs (see use-highlight-song). */
 export interface HighlightSongState {
     songId: string;
 }
 
 type ResolveResponse = { results: Record<string, { video_id: string }> };
 
-/**
- * The song among these that is this video's file. mubox says which video each path is (the same lookup as the rest of
- * the app, since file names no longer carry the id); a file named by an older version still has it in its name.
- */
+/** mubox maps each path to its video; a file named by an older version still has the id in its name. */
 const songOfVideo = async <T extends { path?: null | string }>(songs: T[], videoId: string) => {
     const paths = [...new Set(songs.map((song) => song.path).filter((p): p is string => !!p))];
     if (paths.length) {
@@ -32,17 +28,14 @@ const songOfVideo = async <T extends { path?: null | string }>(songs: T[], video
             });
             const song = songs.find((s) => s.path && results[s.path]?.video_id === videoId);
             if (song) return song;
-        } catch {
-            // mubox could not be asked: the file name is all there is
-        }
+        } catch {}
     }
     return findByVideoId(songs, videoId);
 };
 
 /**
- * Opens a downloaded song in the library: its album, with the song selected and in view. The song is searched
- * in Navidrome by the title tag mubox wrote (then the file name and the YouTube title), and the result is the
- * one mubox says is this video, so a song with the same name is never taken.
+ * Searched by the title tag mubox wrote, then the file name and the YouTube title; the result must be the file mubox
+ * says is this video.
  */
 export const useOpenInLibrary = () => {
     const { t } = useTranslation();
@@ -54,7 +47,7 @@ export const useOpenInLibrary = () => {
         if (!server) return;
         setOpening(job.id);
         try {
-            // the title tag first: it is what Navidrome searches (a YouTube title is often longer than it)
+            // The title tag first: it is what Navidrome searches, and a YouTube title is often longer.
             const names = [
                 job.tag_title,
                 titleFromPath(job.library_path),

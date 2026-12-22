@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-    afterClearMark,
     batchCounts,
     batchStart,
     buildFinds,
@@ -11,96 +10,12 @@ import {
     entriesToDownload,
     estimateEta,
     estimateSecondsPerTrack,
-    isCopyJob,
     lookupsMovedOn,
-    RECENT_LIMIT,
     recentClearMark,
-    splitActivity,
-    splitFinds,
-    summarize,
     // @ts-expect-error Node's test runner needs the explicit .ts extension; the app tsconfig does not allow it
 } from './queue.ts';
 
 const job = (id: number, state: string, updated = 0) => ({ id, state: state as never, updated });
-
-test('splitActivity: active oldest-first (running before queued), failed newest-first', () => {
-    const jobs = [
-        job(1, 'queued'),
-        job(2, 'running'),
-        job(3, 'queued'),
-        job(4, 'failed', 50),
-        job(5, 'canceled', 60),
-    ];
-    const { active, failed } = splitActivity(jobs);
-
-    assert.deepEqual(
-        active.map((j) => j.id),
-        [2, 1, 3],
-    );
-    assert.deepEqual(
-        failed.map((j) => j.id),
-        [5, 4],
-    );
-});
-
-test('splitActivity: recent is the newest done jobs, capped, and drops plain skips', () => {
-    const jobs = [
-        ...Array.from({ length: 12 }, (_, i) => job(100 + i, 'done', 1000 + i)),
-        job(1, 'skipped', 5000),
-        { ...job(2, 'skipped', 2000), error: 'Already in library · added to “Album X” as a copy' },
-    ];
-    const { recent } = splitActivity(jobs);
-
-    assert.equal(recent.length, RECENT_LIMIT);
-    assert.equal(recent[0].id, 2, 'a copy counts and sorts by time');
-    assert.equal(recent[1].id, 111);
-    assert.ok(!recent.some((j) => j.id === 1), 'a plain "already in library" skip is not shown');
-});
-
-test('splitFinds: queue order while finding; to check and the rest newest first', () => {
-    const finds = [
-        { id: 1, state: 'queued', updated: 1 },
-        { id: 2, state: 'running', updated: 2 },
-        { id: 3, state: 'not_found', updated: 3 },
-        { id: 4, state: 'found', updated: 9 },
-        { id: 5, state: 'canceled', updated: 5 },
-        { id: 6, state: 'queued', updated: 6 },
-        { id: 7, state: 'failed', updated: 4 },
-        { id: 8, state: 'needs_check', updated: 7 },
-        { id: 9, state: 'needs_check', updated: 8 },
-    ];
-    const { active, check, failed } = splitFinds(finds);
-    assert.deepEqual(
-        active.map((find) => find.id),
-        [2, 1, 6],
-    );
-    assert.deepEqual(
-        failed.map((find) => find.id),
-        [5, 7, 3],
-    );
-    assert.deepEqual(
-        check.map((find) => find.id),
-        [9, 8],
-    );
-});
-
-test('splitActivity: nothing to show is empty lists', () => {
-    assert.deepEqual(splitActivity([]), { active: [], failed: [], recent: [] });
-});
-
-test('isCopyJob', () => {
-    assert.equal(isCopyJob({ error: 'added to “A” as a copy', state: 'skipped' }), true);
-    assert.equal(isCopyJob({ error: 'Already in library: /music/x', state: 'skipped' }), false);
-    assert.equal(isCopyJob({ error: 'as a copy', state: 'done' }), false);
-});
-
-test('summarize counts from mubox totals, canceled counts as failed', () => {
-    assert.deepEqual(summarize({ canceled: 1, done: 785, failed: 2, queued: 3, running: 1 }), {
-        failed: 3,
-        running: 1,
-        waiting: 3,
-    });
-});
 
 test('estimateSecondsPerTrack needs data and ignores long idle gaps', () => {
     assert.equal(estimateSecondsPerTrack([job(1, 'done', 100), job(2, 'done', 110)]), null);
@@ -235,36 +150,6 @@ test('recentClearMark: newest finish among done and skipped jobs only, 0 when no
     assert.equal(recentClearMark([job(1, 'queued', 10), job(2, 'skipped', 20)]), 20);
     assert.equal(recentClearMark([job(1, 'queued', 10), job(3, 'failed', 30)]), 0);
     assert.equal(recentClearMark([]), 0);
-});
-
-test('afterClearMark: hides what finished at or before the mark, keeps later ones, 0 keeps all', () => {
-    const jobs = [
-        job(1, 'done', 50),
-        job(2, 'done', 70),
-        job(3, 'done', 71),
-        job(4, 'running', 10),
-    ];
-    assert.deepEqual(
-        afterClearMark(jobs, 70).map((j) => j.id),
-        [3],
-    );
-    assert.equal(afterClearMark(jobs, 0), jobs);
-});
-
-test('clear then new download: only the new one is recent, undo (mark 0) brings all back', () => {
-    const before = [job(1, 'done', 50), job(2, 'done', 60)];
-    const mark = recentClearMark(before);
-    assert.deepEqual(splitActivity(afterClearMark(before, mark)).recent, []);
-
-    const later = [...before, job(3, 'done', 80)];
-    assert.deepEqual(
-        splitActivity(afterClearMark(later, mark)).recent.map((j) => j.id),
-        [3],
-    );
-    assert.deepEqual(
-        splitActivity(afterClearMark(later, 0)).recent.map((j) => j.id),
-        [3, 2, 1],
-    );
 });
 
 test('buildFinds: chosen songs of Spotify links, never in the YouTube selection (ADR-0014)', () => {

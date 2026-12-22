@@ -15,7 +15,7 @@ const WIDTH = 68;
 const HEIGHT = 28;
 const STROKE = 2.5;
 
-/** The pill's outline, starting at its top middle and going clockwise, so the ring empties back to the top. */
+/** Starts at the top middle and goes clockwise, so the ring empties back to the top. */
 const outline = () => {
     const half = STROKE / 2;
     const r = HEIGHT / 2 - half;
@@ -33,26 +33,18 @@ const outline = () => {
 
 const PATH = outline();
 
-/** 29:41, or 0:42 in the last minute. */
 const clock = (seconds: number) => {
     const s = Math.max(0, Math.ceil(seconds));
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-/**
- * Beside the Downloader's title while YouTube makes mubox wait (1 minute, then 2, 4... up to 30): the time left in
- * a pill whose outline empties as it runs out, what the wait means on hover, and Try now (admins only) beside it.
- * Not shown otherwise.
- */
 export const RateLimitPill = () => {
     const { t } = useTranslation();
     const resume = useResumeQueue();
-    // lifting the pause is admin only in mubox; everyone else just sees when it ends
     const { isAdmin } = useMuboxAccess();
-    // read in the effect, not while rendering: 0 until the first tick
+    // Set in the effect, not while rendering: 0 until the first tick.
     const [now, setNow] = useState(0);
 
-    // from the downloads or the lookups list, whichever is newer: a pause shows whatever else is going on
     const pause = useQueuePause();
     const until = pause?.paused ? (pause.paused_until ?? 0) : 0;
 
@@ -66,7 +58,7 @@ export const RateLimitPill = () => {
     const left = until - now;
     if (!pause || !now || left <= 0) return null;
 
-    // the whole wait is the current step; a wait read late may have less left than that
+    // A wait read late may have less left than its whole step.
     const whole = Math.max(pause.backoff, left);
     const share = Math.min(100, Math.max(0, (left / whole) * 100));
 

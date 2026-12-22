@@ -82,29 +82,28 @@ import { Text } from '/@/shared/components/text/text';
 import { toast } from '/@/shared/components/toast/toast';
 import { Tooltip } from '/@/shared/components/tooltip/tooltip';
 
-/** A download's state, or a Spotify song waiting for the user to choose its YouTube result. */
 type RowState = 'needs_check' | JobState;
 
-const STATE_ICON: Record<RowState, { color: IconColor; icon: AppIconSelection; spin?: boolean }> = {
+const STATE_ICON: Record<
+    RowState,
+    { color?: IconColor; icon: AppIconSelection; pick?: boolean; spin?: boolean }
+> = {
     canceled: { color: 'muted', icon: 'circleSlash' },
     done: { color: 'success', icon: 'success' },
     failed: { color: 'error', icon: 'xCircle' },
-    needs_check: { color: 'warn', icon: 'warn' },
+    needs_check: { icon: 'warn', pick: true },
     queued: { color: 'muted', icon: 'duration' },
     running: { color: 'info', icon: 'spinner', spin: true },
     skipped: { color: 'info', icon: 'info' },
 };
 
-// The track on YouTube Music (works for any video id). Files only carry YOUTUBE_ID; the link is rebuilt from it.
+// Files only carry YOUTUBE_ID; the link is rebuilt from it.
 const trackUrl = (id: string) => `https://music.youtube.com/watch?v=${encodeURIComponent(id)}`;
 
 const jobTitle = (job: Job) => job.video_title || job.title || job.video_id;
 
-// The title and the line under it are one line each: a long one scrolls by itself (Feishin's own
-// auto-scrolling text, the one the full screen player uses) instead of wrapping.
 const SCROLL = { gap: 32, pause: 3, speed: 40 };
 
-/** One line under a title: muted (red for an error), or plain with muted = false. */
 const Line = ({
     children,
     error,
@@ -148,7 +147,6 @@ const TitleLink = ({ job }: { job: Job }) => (
     </a>
 );
 
-/** A downloaded song's name opens it in the library (its album, with the song selected), not on YouTube. */
 const LibraryLink = ({ job }: { job: Job }) => {
     const { t } = useTranslation();
     const { open, opening } = useOpenInLibrary();
@@ -174,11 +172,6 @@ interface RowDetail {
     value: string;
 }
 
-/**
- * One waiting, running or failed item of the activity panel: state icon, the title, and what is happening to
- * it. Who, from where and the like open with the arrow, before the one action the item allows. A download
- * and a Spotify song being found on YouTube Music (ADR-0014) both use it, so they look and act the same.
- */
 const ActivityRow = ({
     action,
     details,
@@ -199,12 +192,12 @@ const ActivityRow = ({
     const mark = STATE_ICON[state];
 
     return (
-        // the same stacked row as a playlist in the check results: the header, then what opens under it
         <div className={`${styles.row} ${styles.playlistRow}`}>
             <div className={styles.rowHead}>
                 <span
                     aria-label={t(`mubox.downloader.activity.states.${state}`)}
                     className={styles.rowLead}
+                    data-pick={mark.pick || undefined}
                     role="img"
                 >
                     <Icon
@@ -236,7 +229,6 @@ const ActivityRow = ({
                             <Icon icon={open ? 'arrowUpS' : 'arrowDownS'} />
                         </Button>
                     )}
-                    {/* a row with no action has nothing here: the arrow moves to the right edge */}
                     {action && (
                         <div className={styles.rowAction}>
                             <Button
@@ -274,7 +266,6 @@ const ActivityRow = ({
 const withValue = (details: { label: string; value: null | string | undefined }[]) =>
     details.filter((detail): detail is RowDetail => Boolean(detail.value));
 
-/** A download that is waiting, running or failed. */
 const ActiveRow = memo(({ job }: { job: Job }) => {
     const { t } = useTranslation();
     const action = useJobAction();
@@ -335,7 +326,6 @@ const ActiveRow = memo(({ job }: { job: Job }) => {
     );
 });
 
-/** How a Spotify song being found shows: as the download state it stands for. */
 const FIND_STATE: Record<FindState, RowState> = {
     canceled: 'canceled',
     failed: 'failed',
@@ -346,11 +336,6 @@ const FIND_STATE: Record<FindState, RowState> = {
     running: 'running',
 };
 
-/**
- * A Spotify song that is waiting to be found on YouTube, being searched for, waiting for the user to choose
- * the right result, or was not found. Once found it is an ordinary download and shows as one. Its title has no
- * link: there is no video yet.
- */
 const FindRow = memo(({ find }: { find: Find }) => {
     const { t } = useTranslation();
     const action = useFindAction();
@@ -381,7 +366,6 @@ const FindRow = memo(({ find }: { find: Find }) => {
                 ? `${find.source_title}${find.position ? ` #${find.position}` : ''}`
                 : '',
         },
-        // the closest result on YouTube or YouTube Music, when it needs a check
         {
             label: t('mubox.downloader.activity.detail.youtubeMusic'),
             value: find.state === 'needs_check' ? find.yt_title : null,
@@ -445,15 +429,11 @@ const formatRelative = (updatedSeconds: number, locale: string) => {
     return formatter.format(Math.round(diff / 86400), 'day');
 };
 
-/**
- * A finished download (or a copy): cover, title, who and when. A song found from Spotify can be marked as the
- * wrong song (admins only, as every delete): it goes to the Trash and the Spotify song waits for another choice.
- */
 const RecentRow = memo(
     ({ canDelete, job, locale }: { canDelete: boolean; job: Job; locale: string }) => {
         const { t } = useTranslation();
         const notThisSong = useNotThisSong();
-        // a copy says where it went; a song already in the library says so, without its file's path
+        // A skipped job's error says where the copy went, or that the song was already in the library.
         const copyNote =
             job.state !== 'skipped'
                 ? null
@@ -500,10 +480,7 @@ const RecentRow = memo(
     },
 );
 
-/**
- * A Spotify song that was matched to a song already in the library, and is not that song: nothing is deleted,
- * the Spotify song waits under Needs check (or is searched again) for the right one.
- */
+/** Nothing is deleted: the Spotify song waits for another pick (or is searched again). */
 const useNotThisSong = () => {
     const { t } = useTranslation();
     const wrongSong = useWrongSong();
@@ -523,11 +500,8 @@ const useNotThisSong = () => {
     return { isPending: wrongSong.isPending, run };
 };
 
-/** What a found song's ⋮ menu can ask the page for, by the index of its search result. */
 export interface FoundActions {
-    /** reads the next songs of a playlist that goes on */
     onLoadMore: (item: number) => void;
-    /** finds the whole playlist a video link also names, in that video's place */
     onWholePlaylist: (item: number) => void;
 }
 
@@ -535,7 +509,6 @@ type Item = ActivityItem<Job, Find>;
 
 const FoundActionsContext = createContext<FoundActions | null>(null);
 
-/** What a card or a row can do: its ⋮ menu, and the one step its chip offers (Retry, Choose). */
 const useItemActions = (item: Item) => {
     const { t } = useTranslation();
     const { isAdmin } = useMuboxAccess();
@@ -674,14 +647,6 @@ const useItemActions = (item: Item) => {
     return { busy, chip, menu };
 };
 
-/**
- * Where a song stands, in a few words under its artist on its card (a card has no mark): waiting, downloading,
- * why it failed, or already downloaded. None for a song downloaded or found by a search.
- */
-/**
- * Where a card's song stands, as the mark on its cover: Needs your pick, Waiting, Searching YouTube, Downloading, Failed (why, in
- * a few plain words, on hover), Canceled, Downloaded or Already downloaded. A found song to pick has none.
- */
 const useCardStatus = (item: Item): null | { hint?: string; kind: MarkKind; label: string } => {
     const { t } = useTranslation();
     const { find, job } = item;
@@ -709,7 +674,6 @@ const useCardStatus = (item: Item): null | { hint?: string; kind: MarkKind; labe
     };
 };
 
-/** The ⋮ menu of a card or a row: what can be done with that one song. */
 const ItemMenu = ({ menu }: { menu: ToolbarAction[] }) => {
     const { t } = useTranslation();
     if (menu.length === 0) return null;
@@ -719,13 +683,12 @@ const ItemMenu = ({ menu }: { menu: ToolbarAction[] }) => {
                 <ActionIcon
                     aria-label={t('mubox.downloader.toolbar.more')}
                     icon="ellipsisVertical"
-                    // the toolbar's icon size, as Retry or Choose and the status on a card
                     iconProps={{ size: 'lg' }}
                     title={t('mubox.downloader.toolbar.more')}
                     variant="default"
                 />
             </DropdownMenu.Target>
-            {/* marked, so the cards keep their places while it is open (useHeldOrder) */}
+            {/* useHeldOrder looks for this */}
             <DropdownMenu.Dropdown data-song-menu>
                 <MenuItems actions={menu} />
             </DropdownMenu.Dropdown>
@@ -733,10 +696,6 @@ const ItemMenu = ({ menu }: { menu: ToolbarAction[] }) => {
     );
 };
 
-/**
- * A found song's checkbox: picked songs download with Download. A song already in the library has nothing to
- * pick, only its mark.
- */
 const FoundPick = ({ item }: { item: Item }) => {
     const { t } = useTranslation();
     const setChecked = useDownloaderStore((state) => state.setChecked);
@@ -765,15 +724,9 @@ const FoundPick = ({ item }: { item: Item }) => {
     );
 };
 
-/**
- * A card's cover: the picture filling the square, or, with none (or one that fails), the Downloader's plain tile
- * with the bigger music icon. The picture goes straight into an <img>, as the rows' covers
- * do: a downloaded song's cover is already a local blob URL, and the shared Image would fetch() it again, which the
- * app's Content Security Policy refuses (connect-src has no blob:), so the card fell back to the tile.
- */
+/** A plain <img>: the shared Image would fetch() the blob: cover URL, which the CSP's connect-src refuses. */
 const CardImage = ({ src }: { src: null | string | undefined }) => {
     const [failed, setFailed] = useState<null | string>(null);
-    // the picture fades in once it is decoded, each card on its own, rather than the page waiting for all of them
     const [shown, setShown] = useState<null | string>(null);
     if (!src || failed === src) {
         return (
@@ -796,13 +749,11 @@ const CardImage = ({ src }: { src: null | string | undefined }) => {
     );
 };
 
-/** A downloaded song's cover, from mubox. */
 const LibraryCardCover = ({ videoId }: { videoId: string }) => {
     const { failed, src } = useMuboxCoverSrc(videoId, COVER_THUMB);
     return <CardImage src={failed ? null : src} />;
 };
 
-/** The cover of a song on its card: from mubox once downloaded, its YouTube thumbnail before. */
 const CardCover = ({ item }: { item: Item }) =>
     isFinished(item.status) && item.job ? (
         <LibraryCardCover videoId={item.job.video_id} />
@@ -816,7 +767,6 @@ const CardCover = ({ item }: { item: Item }) =>
         />
     );
 
-/** A downloaded song's title on its card: it opens the song in the library. */
 const CardLibraryTitle = ({ job }: { job: Job }) => {
     const { t } = useTranslation();
     const { open, opening } = useOpenInLibrary();
@@ -836,7 +786,6 @@ const CardLibraryTitle = ({ job }: { job: Job }) => {
     );
 };
 
-/** A card's title, in the library card's own title style: to the song in the library, on YouTube, or plain. */
 const CardTitle = ({ item }: { item: Item }) => {
     const { job } = item;
     if (job?.library_path && isFinished(item.status)) return <CardLibraryTitle job={job} />;
@@ -853,12 +802,6 @@ const CardTitle = ({ item }: { item: Item }) => {
     );
 };
 
-/**
- * One song as Mubox's own card, the one albums and songs have, drawn with that card's own styles: the cover,
- * the title and, muted, the artist and length. On the cover only: the checkbox (a found song) or where it stands
- * at its top left, the ⋮ menu at its top right, and Retry or Choose at its bottom right.
- */
-// marks: where the song stands on its cover (Recently downloaded has none: every song there is downloaded)
 const ActivityCard = memo(({ item, marks = true }: { item: Item; marks?: boolean }) => {
     const { busy, chip, menu } = useItemActions(item);
     const cardStatus = useCardStatus(item);
@@ -869,8 +812,7 @@ const ActivityCard = memo(({ item, marks = true }: { item: Item; marks?: boolean
     const { found } = item;
     const pickable = Boolean(found && !found.owned);
 
-    // a click anywhere on the card picks the song, a second one unpicks it; the checkbox, the ⋮ menu (and what
-    // it opens), Retry or Choose and the title's link keep their own clicks
+    // The checkbox, menu, buttons and links keep their own clicks.
     const onClick = (event: MouseEvent<HTMLDivElement>) => {
         if (!found || found.owned) return;
         const target = event.target as HTMLElement;
@@ -890,23 +832,18 @@ const ActivityCard = memo(({ item, marks = true }: { item: Item; marks?: boolean
                 <CardCover item={item} />
                 <div className={styles.cardCorners}>
                     {pickable ? (
-                        // the checkbox shows on hover, and stays while the song is picked
                         <span className={styles.cardHover} data-keep={picked || undefined}>
                             <FoundPick item={item} />
                         </span>
                     ) : status ? (
-                        // where the song stands, always shown (a song to pick has the checkbox here instead)
                         <StatusMark {...status} />
                     ) : (
-                        // the empty corner keeps ⋮ on the right
                         <span />
                     )}
                     <span className={styles.cardHover}>
                         <ItemMenu menu={menu} />
                     </span>
                 </div>
-                {/* Retry (Retry all's icon) or Choose as an icon button, the toolbar's size: it covers little of
-                    the cover */}
                 {chip && (
                     <div className={styles.cardChip}>
                         <ActionIcon
@@ -931,7 +868,6 @@ const ActivityCard = memo(({ item, marks = true }: { item: Item; marks?: boolean
     );
 });
 
-/** A song a search found, as a row: its checkbox, cover, title, who, length and where from, and its ⋮ menu. */
 const FoundRow = memo(({ item }: { item: Item }) => {
     const { menu } = useItemActions(item);
     return (
@@ -939,7 +875,6 @@ const FoundRow = memo(({ item }: { item: Item }) => {
             <span className={styles.rowLead}>
                 <FoundPick item={item} />
             </span>
-            {/* a Spotify song has no YouTube video yet, so no cover */}
             {item.videoId && <YoutubeCover videoId={item.videoId} />}
             <div className={styles.body}>
                 <div className={styles.line} title={item.title}>
@@ -958,10 +893,6 @@ const FoundRow = memo(({ item }: { item: Item }) => {
     );
 });
 
-/**
- * The time left for what is on its way, short, beside the ring; the long form in the same hover box as the
- * ring's, on hover or on keyboard focus.
- */
 const TimeLeft = ({ count, paused }: { count: number; paused: boolean }) => {
     const { t } = useTranslation();
     const { etaShort, etaText } = useEta();
@@ -977,21 +908,17 @@ const TimeLeft = ({ count, paused }: { count: number; paused: boolean }) => {
     );
 };
 
-/** Calls `onChange` when the element comes near the scrolling box's view (true) or leaves it (false). */
 type Watch = (element: Element, onChange: (near: boolean) => void) => () => void;
 
 const WatchContext = createContext<null | Watch>(null);
 
-// how far outside the view a card is drawn already, so a scroll finds it ready
 const NEAR = '600px 0px';
 
-/** One IntersectionObserver for every card or row of a list, on its scrolling box. */
 const useWatch = (root: HTMLDivElement | null): Watch => {
     const observer = useRef<IntersectionObserver | null>(null);
     const listeners = useRef(new Map<Element, (near: boolean) => void>());
 
-    // a layout effect: it runs before the cards' own effects, which start watching. A new scrolling box (the
-    // list shown, or grid and list swapped) gets a new observer, which takes over what was watched
+    // A layout effect, so the observer exists before the cells' own effects start watching.
     useLayoutEffect(() => {
         if (!root) return undefined;
         const watched = listeners.current;
@@ -1019,14 +946,10 @@ const useWatch = (root: HTMLDivElement | null): Watch => {
     }, []);
 };
 
-/**
- * One card or row of a list, drawn only while it is in or near the view: away from it, a plain box of the same
- * size keeps its place (and the scrollbar), so a long list costs no more than what is on screen.
- */
+/** Rendered only near the viewport; away from it a placeholder of the last measured size keeps its place. */
 const NearCell = ({ children, kind }: { children: ReactNode; kind: 'card' | 'row' }) => {
     const watch = useContext(WatchContext);
     const ref = useRef<HTMLLIElement>(null);
-    // `height`: the size it had when drawn, for the box that stands in for it
     const [state, setState] = useState({ height: 0, near: false });
 
     useEffect(() => {
@@ -1056,23 +979,19 @@ const NearCell = ({ children, kind }: { children: ReactNode; kind: 'card' | 'row
     );
 };
 
-/** The items as cards or as rows, as the toolbar says; rows are the detailed form (status line, details). */
 const ItemList = ({
     empty,
     items,
     marks = true,
+    onClear,
     onHover,
-    onShowAll,
     view,
 }: {
     empty?: string;
     items: Item[];
-    /** the status on each card's cover (not in Recently downloaded, where every song is downloaded) */
     marks?: boolean;
-    /** the pointer comes over the cards or rows (true) or leaves them (false) */
+    onClear?: () => void;
     onHover?: (over: boolean) => void;
-    /** the filter hides everything: a button under the message shows all again */
-    onShowAll?: () => void;
     view: 'grid' | 'list';
 }) => {
     const { i18n, t } = useTranslation();
@@ -1080,27 +999,24 @@ const ItemList = ({
     const [box, setBox] = useState<HTMLDivElement | null>(null);
     const watch = useWatch(box);
 
-    // the box takes the room under the toolbar even with nothing in it, so the row under the list stays at the
-    // bottom; an empty list shows its message in the middle of it
     if (items.length === 0) {
         return (
             <div className={`${styles.items} ${styles.itemsEmpty}`}>
                 {empty && <p className={styles.empty}>{empty}</p>}
-                {empty && onShowAll && (
+                {empty && onClear && (
                     <Button
                         className={styles.button}
-                        onClick={onShowAll}
+                        onClick={onClear}
                         size="compact-sm"
                         variant="subtle"
                     >
-                        {t('mubox.downloader.toolbar.showAll')}
+                        {t('mubox.downloader.toolbar.clear')}
                     </Button>
                 )}
             </div>
         );
     }
-    // the box under the toolbar scrolls; the cards or rows in it keep their own height (a grid of cards that is
-    // itself the scrolling box gets the box's height and squeezes its rows)
+    // The wrapper scrolls, not the grid: a scrolling grid would squeeze its rows to its own height.
     if (view === 'grid') {
         return (
             <div
@@ -1153,25 +1069,14 @@ const ItemList = ({
     );
 };
 
-/** The Download button of the toolbar, for the found songs that are picked. */
 export interface DownloadAction {
     count: number;
-    /** the time these take, shown on hover */
     hint: string;
     loading: boolean;
     onDownload: () => void;
 }
 
-/**
- * Activity: the songs a search found, what is on its way, what failed and what waits for the user's pick, as cards
- * or rows. Downloaded songs leave it for Recently downloaded. The toolbar has the batch ring, the order, the view,
- * the filter, in its ⋮ menu Pick all, Pick none, Clear found songs, Cancel all (asked first), Retry all and Clear
- * all failed, and Download when found songs are picked.
- */
-/**
- * The items in their new order, or, while `held` or while a menu is open (a song's ⋮ menu), in the order they had,
- * with new ones after them: a card does not move away from under the pointer or from its open menu.
- */
+/** Keeps the previous order while `held` or a song menu is open, so cards don't move under the pointer. */
 const useHeldOrder = <T extends { key: string }>(items: T[], held: boolean): T[] => {
     const last = useRef<string[]>([]);
     return useMemo(() => {
@@ -1192,11 +1097,7 @@ const useHeldOrder = <T extends { key: string }>(items: T[], held: boolean): T[]
     }, [held, items]);
 };
 
-/**
- * The items, with each one that did not change since the last time (the same fields, job and find) kept as its
- * earlier object: the lists are read again every few seconds, and only the cards and rows that changed are drawn
- * again.
- */
+/** Reuses unchanged items, so the memoized cards skip re-rendering on every poll. */
 const useKeepSame = <T extends { key: string }>(items: T[]): T[] => {
     const previous = useRef(new Map<string, T>());
     return useMemo(() => {
@@ -1206,7 +1107,6 @@ const useKeepSame = <T extends { key: string }>(items: T[]): T[] => {
     }, [items]);
 };
 
-// the one toast of Skip all, so a second one replaces the first one's Undo
 const SKIPPED_TOAST = 'mubox-picks-skipped';
 
 export const ActivityPanel = ({
@@ -1220,7 +1120,6 @@ export const ActivityPanel = ({
     const checked = useDownloaderStore((state) => state.checked);
     const setChecked = useDownloaderStore((state) => state.setChecked);
     const { data, isLoading } = useQuery(muboxQueries.jobs());
-    // Spotify songs being found on YouTube show with the downloads, as the same cards (ADR-0014)
     const { data: findsData } = useQuery(muboxQueries.finds());
     const pause = useQueuePause();
     const view = useDownloaderViewStore((state) => state.activity);
@@ -1239,7 +1138,6 @@ export const ActivityPanel = ({
     const activity = useMemo(() => {
         const jobs = data?.jobs ?? [];
         const finds = findsData?.finds ?? [];
-        // the open songs, and the batch's finished ones until Clear finished (as the ring counts them)
         return activityItems(jobs, finds, { cleared, start: batchStart(jobs, finds, since) });
     }, [cleared, data, findsData, since]);
     const all = useKeepSame(useMemo(() => [...found, ...activity], [activity, found]));
@@ -1247,8 +1145,6 @@ export const ActivityPanel = ({
         () => sortItems(filterItems(all, view.statuses), view.sort),
         [all, view.sort, view.statuses],
     );
-    // the cards keep their places while the pointer is over them or one's menu is open: a song that changed group
-    // moves at the next read of the lists (every few seconds) once the pointer has left
     const [hovered, setHovered] = useState(false);
     const shown = useHeldOrder(sorted, hovered);
 
@@ -1344,7 +1240,6 @@ export const ActivityPanel = ({
             {
                 icon: 'delete',
                 key: 'clear-all',
-                // forgets them, for when Cancel all was meant as "never mind"; nothing was downloaded for them
                 label: t('mubox.downloader.activity.actions.clearAllFailed'),
                 onClick: () => {
                     if (failed.some((item) => item.job)) bulk.mutate('clear', { onError });
@@ -1358,8 +1253,6 @@ export const ActivityPanel = ({
         actions.push({
             icon: 'delete',
             key: 'clear-finished',
-            // the batch is over: its finished songs leave Activity (they stay in Recently downloaded) and the
-            // ring goes until the next Download
             label: t('mubox.downloader.activity.actions.clearFinished'),
             onClick: clearFinished,
         });
@@ -1378,20 +1271,17 @@ export const ActivityPanel = ({
             />
             <FoundActionsContext.Provider value={foundActions}>
                 <ItemList
-                    // nothing at all yet: the area stays empty until the first card
                     empty={
                         all.length === 0 ? undefined : t('mubox.downloader.toolbar.nothingShown')
                     }
                     items={shown}
-                    onHover={setHovered}
-                    onShowAll={
+                    onClear={
                         all.length > 0 ? () => setView('activity', { statuses: [] }) : undefined
                     }
+                    onHover={setHovered}
                     view={view.view}
                 />
             </FoundActionsContext.Provider>
-            {/* always there, at the bottom, like Recently downloaded's: the actions that apply now, and Download
-                at its right end */}
             <ListFoot
                 actions={actions}
                 trailing={
@@ -1415,14 +1305,9 @@ export const ActivityPanel = ({
 
 const CLEARED_TOAST = 'mubox-recent-cleared';
 
-/**
- * Recently downloaded: the downloaded songs, as cards or rows, with the same toolbar as Activity (filtered by
- * album or playlist). Clear all only hides what is listed now (see recent-clear.store): the jobs, the files and
- * the library are left alone, and the toast offers Undo.
- */
+/** Clear all only hides what is listed now (recent-clear.store); jobs and files are left alone. */
 export const RecentDownloads = () => {
     const { t } = useTranslation();
-    // the same polled /jobs query as the activity panel
     const { data } = useQuery(muboxQueries.jobs());
     const mark = useRecentClearStore((state) => state.mark);
     const setMark = useRecentClearStore((state) => state.setMark);
@@ -1441,7 +1326,6 @@ export const RecentDownloads = () => {
         const previous = mark;
         setMark(Math.max(previous, recentClearMark(data.jobs)));
 
-        // one toast at a time: a second clear replaces the first one's Undo
         toast.hide(CLEARED_TOAST);
         toast.success({
             action: {
@@ -1467,7 +1351,7 @@ export const RecentDownloads = () => {
                 }
                 items={shown}
                 marks={false}
-                onShowAll={all.length > 0 ? () => setView('recent', { sources: [] }) : undefined}
+                onClear={all.length > 0 ? () => setView('recent', { sources: [] }) : undefined}
                 view={view.view}
             />
             <ListFoot

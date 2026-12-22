@@ -54,10 +54,6 @@ const WrongSongBody = ({
 
 let counter = 0;
 
-/**
- * A song found from Spotify downloaded as the wrong one. Asks first, like every delete: the file goes to the
- * Trash (it can be restored), then the Spotify song waits under Needs check for the right result or a link.
- */
 export function openWrongSongDialog(jobId: number, title: string) {
     const modalId = `mubox-wrong-song-${(counter += 1)}`;
     openModal({

@@ -5,21 +5,14 @@ import { ItemStatus, SortKey } from '/@/renderer/features/mubox/lib/activity-ite
 
 export type ListName = 'activity' | 'recent';
 
-/** How one list of the Downloader shows: cards or rows, its order and its filter. */
 export interface ListView {
     sort: SortKey;
-    /** albums or playlists to show (Recently downloaded); none: all */
     sources: string[];
-    /** statuses to show (Activity); none: all */
     statuses: ItemStatus[];
     view: 'grid' | 'list';
 }
 
-/**
- * How Activity and Recently downloaded show, kept on this PC with the app's other saved settings: cards or rows and
- * the order. Not the filters: a filter kept from another day could hide the songs of a new download, so each list
- * opens with everything shown. Whether Recently downloaded is open is not kept either (it opens closed).
- */
+/** Filters are not saved: one kept from another day could hide a new download's songs. */
 interface DownloaderViewState {
     activity: ListView;
     recent: ListView;
@@ -29,7 +22,6 @@ interface DownloaderViewState {
 }
 
 const DEFAULT_VIEW: ListView = { sort: 'newest', sources: [], statuses: [], view: 'grid' };
-// Activity shows what needs the user first (a pick, a failure), then what is moving, then what is settled
 const DEFAULT_ACTIVITY: ListView = { ...DEFAULT_VIEW, sort: 'status' };
 
 export const useDownloaderViewStore = createWithEqualityFn<DownloaderViewState>()(
@@ -47,7 +39,6 @@ export const useDownloaderViewStore = createWithEqualityFn<DownloaderViewState>(
                 ),
         }),
         {
-            // a filter saved before (older versions kept it) is dropped too
             merge: (saved, current) => {
                 const kept = (saved ?? {}) as Partial<
                     Pick<DownloaderViewState, 'activity' | 'recent'>
@@ -64,7 +55,7 @@ export const useDownloaderViewStore = createWithEqualityFn<DownloaderViewState>(
                     recent: open(kept.recent, current.recent),
                 };
             },
-            // version 2: Activity's default order is by status; an order kept by version 1 was its newest first
+            // Version 2 made status Activity's default order.
             migrate: (saved, version) => {
                 const kept = (saved ?? {}) as Pick<DownloaderViewState, 'activity' | 'recent'>;
                 if (version < 2 && kept.activity) {

@@ -306,20 +306,17 @@ const makeFolders = () => {
 };
 
 let helper: Promise<unknown> = Promise.resolve();
-// after a normal start the library shows before the backend is up: its requests wait for this
+// After a normal start the library shows before the backend is up: its requests wait for this.
 let toolsReady: Promise<unknown> = Promise.resolve();
 
-/** Navidrome, which is all the library needs. The token helper starts alongside (see startTools). */
 const startLibrary = async () => {
     makeFolders();
-    // only needed for some downloads: it may fail
     helper = tokenHelper
         .start()
         .catch((err) => log.error('Local app: the token helper did not start', err));
     await navidrome.start();
 };
 
-/** The backend, which needs the token helper's address. */
 const startTools = async (username: string, password: string, session: Session) => {
     await helper;
     await backend.start();
@@ -348,8 +345,7 @@ const startNow = async () => {
             if (err instanceof NavidromeError && err.status === 401) return setState('locked');
             throw err;
         }
-        // the library shows now; this job stays in the queue until the tools are up, so a move or a
-        // password change still waits for them
+        // This job stays in the queue until the tools are up, so a move or a password change still waits for them.
         const tools = startTools(account.username, password, session);
         toolsReady = tools.catch(() => {});
         setState('running');

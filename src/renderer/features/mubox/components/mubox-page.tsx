@@ -17,7 +17,6 @@ interface MuboxPageProps {
     children: ReactNode;
     /** Number shown as a badge next to the title (undefined while loading). */
     count?: number;
-    /** The content fits the page and scrolls inside its own boxes, so the page itself never scrolls. */
     fill?: boolean;
     /** A bar under the header that stays put while the content scrolls (sort, filters). */
     filterBar?: ReactNode;
@@ -26,7 +25,6 @@ interface MuboxPageProps {
     /** Right side of the header (search, buttons). */
     headerActions?: ReactNode;
     title: string;
-    /** Beside the title, before the count (a small status mark). */
     titleAddon?: ReactNode;
 }
 

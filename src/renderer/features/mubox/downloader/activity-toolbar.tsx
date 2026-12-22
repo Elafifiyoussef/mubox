@@ -15,10 +15,9 @@ import { Divider } from '/@/shared/components/divider/divider';
 import { DropdownMenu } from '/@/shared/components/dropdown-menu/dropdown-menu';
 import { AppIconSelection, Icon } from '/@/shared/components/icon/icon';
 
-/** One action on a whole list (Cancel all, Retry all, Clear all) or, in a ⋮ menu, on one song. */
 export interface ToolbarAction {
     danger?: boolean;
-    /** opens this address (YouTube) instead of running onClick */
+    /** Opens this address instead of running onClick. */
     href?: string;
     icon: AppIconSelection;
     key: string;
@@ -26,7 +25,6 @@ export interface ToolbarAction {
     onClick: () => void;
 }
 
-/** The items of a ⋮ menu; one with an address opens it (on YouTube) like a link. */
 export const MenuItems = ({ actions }: { actions: ToolbarAction[] }) => (
     <>
         {actions.map((action) => {
@@ -56,11 +54,6 @@ export const MenuItems = ({ actions }: { actions: ToolbarAction[] }) => (
     </>
 );
 
-/**
- * The row under a list: its actions as plain text buttons, the ones that apply now (Cancel all while songs wait,
- * Retry all and Clear all failed when some failed...), so they are one click away; `children` (See all, the same
- * button) goes first. All of them are the library's View more button, so every one has the same padding.
- */
 export const ListFoot = ({
     actions,
     children,
@@ -68,7 +61,6 @@ export const ListFoot = ({
 }: {
     actions: ToolbarAction[];
     children?: ReactNode;
-    /** at the right end of the row: the main action (Download, for the found songs that are picked) */
     trailing?: ReactNode;
 }) => (
     <div className={styles.listFoot}>
@@ -92,7 +84,6 @@ export const ListFoot = ({
     </div>
 );
 
-/** One choice of a filter: its tick box and its name, one click on either toggles it (the menu stays open). */
 const FilterChoice = ({
     label,
     onToggle,
@@ -124,12 +115,6 @@ const FilterChoice = ({
 const SORTS: SortKey[] = ['status', 'newest', 'oldest', 'name', 'artist', 'source'];
 const STATUSES: ItemStatus[] = ['found', 'progress', 'failed', 'check', 'done', 'owned'];
 
-/**
- * The bar over Activity and Recently downloaded, laid out and drawn like the library pages' bar (Albums, Tracks):
- * on the left an optional mark (the batch ring) and a line, then the order and the filter; on the right cards or
- * rows. Its buttons have no background until hovered. Activity filters by status, Recently downloaded by album or playlist (`sources`),
- * and only Activity sorts by status. The actions on the whole list are in the row under it (ListFoot).
- */
 export const ActivityToolbar = ({
     lead,
     list,
@@ -148,7 +133,6 @@ export const ActivityToolbar = ({
     return (
         <div className={styles.toolbar}>
             <div className={styles.toolbarSide}>
-                {/* the line after the mark shows only while the mark does (the ring is there during a batch) */}
                 {lead && (
                     <div className={styles.toolbarLead}>
                         <div className={styles.toolbarLeadItems}>{lead}</div>
@@ -183,14 +167,12 @@ export const ActivityToolbar = ({
                             aria-label={t('mubox.downloader.toolbar.filter')}
                             data-active={filtered || undefined}
                             icon="filter"
-                            // as the library pages' filter: the icon fills when a filter is on
                             iconProps={{ fill: filtered ? 'primary' : undefined, size: 'lg' }}
                             title={t('mubox.downloader.toolbar.filter')}
                             variant="subtle"
                         />
                     </DropdownMenu.Target>
                     <DropdownMenu.Dropdown>
-                        {/* a ticked list: several can be ticked; with none ticked, everything shows */}
                         {list === 'activity'
                             ? STATUSES.map((status) => (
                                   <FilterChoice

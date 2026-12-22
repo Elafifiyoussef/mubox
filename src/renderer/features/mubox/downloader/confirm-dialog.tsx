@@ -6,7 +6,6 @@ import { Text } from '/@/shared/components/text/text';
 
 let counter = 0;
 
-/** Asks before a step on a whole list (Cancel all): the step runs only on Confirm. */
 export function openConfirmDialog({
     body,
     cancel,

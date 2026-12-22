@@ -14,7 +14,7 @@ const MAX_PARALLEL = 6;
 let running = 0;
 const waiting: (() => void)[] = [];
 
-/** The width of a cover drawn on a card or a row: twice a card's width, so it stays sharp on a 2x screen. */
+/** Twice a card's width, so it stays sharp on a 2x screen. */
 export const COVER_THUMB = 480;
 
 const turn = async <T>(task: () => Promise<T>): Promise<T> => {
@@ -28,11 +28,7 @@ const turn = async <T>(task: () => Promise<T>): Promise<T> => {
     }
 };
 
-/**
- * A smaller copy of a cover (`width` pixels wide), so a page of cards decodes and draws small pictures. The picture
- * is decoded off the main thread (createImageBitmap); one already small enough, or one that can't be read, is kept
- * as it is.
- */
+/** Decoded off the main thread; a cover already small enough, or one that can't be read, is kept as it is. */
 const shrink = async (blob: Blob, width: number): Promise<Blob> => {
     try {
         const bitmap = await createImageBitmap(blob);
@@ -74,10 +70,6 @@ const coverBlobUrl = (videoId: string, version: string, width?: number): Promise
     return promise;
 };
 
-/**
- * The track's current cover as a local URL: `src` once loaded, `failed` when it has none. With `width`, a smaller
- * copy that wide (cards and rows use COVER_THUMB).
- */
 export const useMuboxCoverSrc = (videoId: string | undefined, width?: number) => {
     const version = useCoverVersion(videoId ?? '');
     const [state, setState] = useState<{ failed: boolean; key: string; src: null | string }>({

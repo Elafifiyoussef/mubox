@@ -8,9 +8,7 @@ import { useLocation } from 'react-router';
 import { Song } from '/@/shared/types/domain-types';
 
 /**
- * A song opened from the Downloader lands on its album page: once the album's songs are listed, that song is
- * selected and scrolled into view, the same way a picked row looks. Only once per visit, so the person's own
- * clicks are never undone.
+ * Selects and scrolls to a song opened from the Downloader, once per visit, so the user's own clicks are never undone.
  */
 export const useHighlightSong = (list: RefObject<ItemListHandle | null>, songs: Song[]) => {
     const location = useLocation();

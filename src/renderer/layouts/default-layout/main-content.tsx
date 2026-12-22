@@ -63,8 +63,8 @@ export const MainContent = ({ shell }: { shell?: boolean }) => {
         (isNowPlaying || (sideQueueType === 'sideQueue' && sidebarPanels.length > 0));
     const [isResizing, setIsResizing] = useState(false);
     const [isResizingRight, setIsResizingRight] = useState(false);
-    // The right panel opening or closing changes the page's width at once, not over the transition: the page
-    // (a grid of cards) is laid out again once instead of at every frame, and the panel slides in by itself.
+    // The page width changes at once rather than over the transition, so a grid of cards is laid out once, not every
+    // frame.
     const [lastRightVisible, setLastRightVisible] = useState(rightSidebarVisible);
     const [rightSnap, setRightSnap] = useState(false);
     if (lastRightVisible !== rightSidebarVisible) {

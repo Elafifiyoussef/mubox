@@ -12,17 +12,11 @@ import { Tooltip } from '/@/shared/components/tooltip/tooltip';
 const SIZE = 28;
 const STROKE = 4;
 const RADIUS = (SIZE - STROKE) / 2;
-// a small gap between two parts, in hundredths of the circle
+// Gap between two parts, in hundredths of the circle.
 const GAP = 2;
 
 const PARTS = ['done', 'toCheck', 'failed', 'waiting'] as const;
 
-/**
- * Beside the Downloader's title: one ring for the songs of the current batch, split by where they stand. Green
- * is downloaded, amber waits for the user's pick, red failed and gray is still waiting. The counts are in its
- * tooltip. It stays when the batch is over, showing how it ended, until Clear finished; no batch at all (no song
- * open and no Download pressed since the app started): no ring.
- */
 export const BatchRing = () => {
     const { t } = useTranslation();
     const { data: jobs } = useQuery(muboxQueries.jobs());
@@ -35,12 +29,10 @@ export const BatchRing = () => {
         [cleared, finds, jobs, since],
     );
     const total = PARTS.reduce((n, part) => n + counts[part], 0);
-    // it stays once the batch is over, with how it ended, as the cards stay, until Clear finished
     if (total === 0) return null;
 
     const shown = PARTS.filter((part) => counts[part] > 0);
     const gap = shown.length > 1 ? GAP : 0;
-    // each part starts where the parts before it end
     const arcs = shown.map((part, index) => {
         const share = (counts[part] / total) * 100;
         const before = shown.slice(0, index).reduce((n, p) => n + counts[p], 0);
@@ -64,7 +56,6 @@ export const BatchRing = () => {
                 className={styles.batchRing}
                 height={SIZE}
                 role="img"
-                // focusable, so its counts show with the keyboard too
                 tabIndex={0}
                 viewBox={`0 0 ${SIZE} ${SIZE}`}
                 width={SIZE}

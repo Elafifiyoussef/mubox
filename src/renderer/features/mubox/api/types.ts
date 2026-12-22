@@ -40,16 +40,14 @@ export interface BatchUndoResult {
 }
 
 export interface CheckEntry {
-    /** spotify entries: every artist, as Spotify lists them */
     artists?: string[];
     duration?: null | number;
     id: null | string;
-    /** a Spotify song: surely in the library already (the same song, or matched to it before), so not downloaded */
+    /** A Spotify song already in the library (the same song, or matched to it before): not downloaded. */
     in_library?: boolean;
     position: number;
     /** Why the entry can not be downloaded (private, deleted, ...). */
     skip?: null | string;
-    /** spotify entries: the song's Spotify id (they have no YouTube id until found) */
     spotify_id?: null | string;
     title: string;
     uploader?: null | string;
@@ -68,7 +66,7 @@ export interface CheckItem {
     kind: 'invalid' | 'playlist' | 'spotify' | 'video';
     /** playlist only: how many entries were asked for, from `start` */
     limit?: number;
-    /** spotify playlists: the page lists at most 100 songs, so there may be more */
+    /** Spotify's page lists at most 100 songs, so there may be more. */
     maybe_more?: boolean;
     /** playlist only: a mix, the endless list YouTube makes from a song */
     mix?: boolean;
@@ -120,10 +118,8 @@ export interface DownloadResponse {
     jobs: { job_id: number; state: string; video_id: string }[];
 }
 
-/** A Spotify song being found on YouTube Music before it downloads (ADR-0014). */
 export interface Find {
     artists: null | string;
-    /** the YouTube Music results to choose from, for a song that needs a check */
     candidates?: FindCandidate[];
     created: number;
     duration: null | number;
@@ -141,20 +137,16 @@ export interface Find {
     yt_title: null | string;
 }
 
-/** One YouTube Music result for a Spotify song: artists and length are there when mubox read them. */
 export interface FindCandidate {
     artists?: null | string[];
     channel?: null | string;
     duration?: null | number;
     id: string;
-    /** its file is in the library already: choosing it downloads nothing */
     in_library?: boolean;
-    /** where it was found: a library song that may be this one, or a search */
     source?: 'library' | 'YouTube' | 'YouTube Music' | null;
     title?: null | string;
-    /** a Topic upload or a YouTube Music song: the label's own audio, offered first */
+    /** A Topic upload or a YouTube Music song: the label's own audio, offered first. */
     topic?: boolean;
-    /** why it may not be the song (empty when it looks right) */
     why?: null | string;
 }
 
@@ -168,7 +160,7 @@ export interface FindsAddResponse {
 export interface FindsResponse {
     counts: Partial<Record<FindState, number>>;
     finds: Find[];
-    /** the queue's pause: a block met while looking songs up pauses it too (older mubox: absent) */
+    /** Absent from older mubox. */
     pause?: PauseState;
 }
 
@@ -178,7 +170,6 @@ export type FindState =
 export interface Job {
     created: number;
     error: null | string;
-    /** the Spotify song it was found for, if any: such a download can be marked as the wrong song */
     find_id?: null | number;
     /** waits for another download of the same video and ends as "Already in library" */
     follows_other?: boolean | number;
@@ -191,7 +182,7 @@ export interface Job {
     requested_by?: null | string;
     requested_name?: null | string;
     state: JobState;
-    /** the title tag mubox wrote in the file: the name Navidrome knows the song by */
+    /** The title tag mubox wrote: the name Navidrome knows the song by. */
     tag_title?: null | string;
     title: null | string;
     updated: number;
