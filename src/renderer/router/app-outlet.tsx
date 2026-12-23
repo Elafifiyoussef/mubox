@@ -4,8 +4,10 @@ import { shallow } from 'zustand/shallow';
 
 import { normalizeServerUrl } from '/@/renderer/features/action-required/utils/server-lock';
 import { isServerLock } from '/@/renderer/features/action-required/utils/window-properties';
+import { isLocalApp } from '/@/renderer/features/local-library/is-local-app';
 import { AppRoute } from '/@/renderer/router/routes';
 import { useAuthStore, useAuthStoreActions } from '/@/renderer/store';
+import { Spinner } from '/@/shared/components/spinner/spinner';
 import { ServerType } from '/@/shared/types/domain-types';
 
 export const AppOutlet = () => {
@@ -58,6 +60,9 @@ export const AppOutlet = () => {
     }, [currentServer?.id, currentServer?.type, hasMissingCredentials, setCurrentServer]);
 
     const isActionsRequired = !currentServer || hasServerLockMismatch || hasMissingCredentials;
+
+    // there is no server to choose in the local app: LocalAppGate signs in again
+    if (isActionsRequired && isLocalApp) return <Spinner container />;
 
     if (isActionsRequired) {
         return <Navigate replace to={AppRoute.ACTION_REQUIRED} />;

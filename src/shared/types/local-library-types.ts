@@ -33,6 +33,8 @@ export interface LocalAppSetup {
 export type LocalAppState =
     /** something could not start; `error` says what */
     | 'error'
+    /** files of this install are missing: an update is still copying them, or it was cut short */
+    | 'incomplete'
     /** the stored password cannot be read (another PC or Windows user): the account must be reset */
     | 'locked'
     | 'running'

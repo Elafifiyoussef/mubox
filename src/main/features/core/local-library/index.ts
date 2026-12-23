@@ -23,6 +23,7 @@ import {
 import {
     dataPaths,
     devBackendDir,
+    hasLocalAppFiles,
     isLocalAppSupported,
     navidromeExe,
     runtimeDir,
@@ -328,6 +329,13 @@ const fail = (err: unknown) => {
 };
 
 const startNow = async () => {
+    if (!hasLocalAppFiles()) {
+        log.error('Local app: files of this install are missing', {
+            navidrome: navidromeExe(),
+            runtime: runtimeDir(),
+        });
+        return setState('incomplete');
+    }
     const account = getStoredAccount();
     if (!account || !getMusicFolder()) return setState('setup');
     const password = readPassword(account);

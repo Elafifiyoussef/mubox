@@ -330,6 +330,8 @@ export const muboxEn = {
             'The app keeps the new password and signs in with it. Leave the field as it is to use a new random one.',
         errorTitle: 'mubox could not start',
         hidePassword: 'Hide password',
+        incompleteBody:
+            'Some of its files are missing. If mubox was just updated, wait a moment and try again. If this keeps happening, install mubox again: your music, playlists and settings stay.',
         lockedBody:
             'The saved password of your library cannot be read on this PC (this happens after copying the data to another PC or Windows user). Resetting gives the account a new password. Your music, play counts and playlists stay.',
         lockedTitle: 'Your library needs a new password',
