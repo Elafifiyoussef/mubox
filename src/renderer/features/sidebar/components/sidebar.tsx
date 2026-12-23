@@ -135,7 +135,7 @@ export const Sidebar = () => {
                     defaultValue={['library', 'mubox', 'collections', 'playlists']}
                     multiple
                 >
-                    <Accordion.Item value="library">
+                    <Accordion.Item data-tour="nav-library" value="library">
                         <Accordion.Control>
                             <Text fw={500} variant="secondary">
                                 {t('page.sidebar.myLibrary')}

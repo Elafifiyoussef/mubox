@@ -27,7 +27,7 @@ export const LeftSidebar = ({ isResizing, startResizing }: LeftSidebarProps) => 
     const collapsed = useAppStore((state) => state.sidebar.collapsed);
 
     return (
-        <aside className={styles.container} id="sidebar">
+        <aside className={styles.container} data-tour="nav-sidebar" id="sidebar">
             <ResizeHandle
                 isResizing={isResizing}
                 onMouseDown={(e) => {
