@@ -80,3 +80,16 @@ The first run after updating looks at every song again (it takes a while on a la
     - Download one of the missing songs: without a new run it leaves the list within a minute or so, and the album's count goes up.
     - **I have it…** on another one, pick a song: it leaves the list, no file changes and History has no entry. Move that song to trash: the track is listed again. **Undo answers** lists every answered track again.
 23. **One song that is no duplicate**: in a Duplicates group of three, **Not a duplicate** on one song: the other two stay listed, also after a run. The lock on a song opens **Locked** with that song's lock marked.
+
+## Fixes after the real-library test (backend ADR-0014, decision 9)
+
+Run the cleanup again on the same copy of the library, with **Check every song again** ⚠.
+
+24. **The album track wins** ⚠: songs of a matched YouTube album take the track's recording. 19 or more of the 21 GREATEST SHITS songs are applied on their own (score 90 in History, not 60). オトナのオモチャ (feat. Kagamine Rin), 害虫 and 食事 have the Kagamine Rin recording, not 赤飯's. 観覧車から見つけてね (feat. てんひなた) is track 4 and the plain one track 5.
+25. **No match goes missing**: every song the run matched either changed, has a card, or needed nothing. A weak match has a card that says it isn't a close fit. Songs with a match but no card and no change should be close to 0 (it was 23).
+26. **Upload labels** ⚠: the "(PTSD Version)" and "(CD-R Version)" Utsu-P songs score 90 on their album, not 30, and keep the label in their title. A live, remix or instrumental song still waits on a card.
+27. **Singers**: グレてるの feat.可不 matches "picco × 中村さんそ ft. 可不", not the "ft. 中村さんそ" one. Anniv. (feat. 初音ミク) doesn't become the 巡音ルカ version on BRIGHTNESS; when only another singer's recording exists, the song waits on a card.
+28. **A busy MusicBrainz**: the run doesn't stop for 10 minutes at a time when MusicBrainz is busy. In the backend log, busy answers wait a few seconds and go on; "paused for this run" shows only after a long time with no answer at all.
+29. **Songs the title search missed**: "U & Me", Black Showtime, CMYK, 展示中毒, でまかせなシンフォニー and 유령열차 have a match (or a card with one).
+30. **Titles read from YouTube**: on cards of songs MusicBrainz doesn't know, "WHITE & BLUE - z²" by z² reads as WHITE & BLUE by z²; YOASOBI「アイドル」 as アイドル by YOASOBI; 「ねぇ、チャッピー。」/ 初音ミク & 重音テト as ねぇ、チャッピー。 with the two singers; "MI-MI (秘密) / あたたかい水族館 - feat.ノア.カナ.ミオ" as MI-MI by あたたかい水族館, never "feat.…" as a name.
+31. **What gets written** ⚠: "UNIVERCE / 初音ミク & 音街ウナ" becomes UNIVERCE; a 【Original/Tagalog】 bracket can go. History lists no row with Album source alone, and no song with a score of 60 got an album source. グレてるの's Artists has 中村さんそ once. Every Utsu-P album has album artist 鬱P and every あたたかい水族館 album the same spelling.

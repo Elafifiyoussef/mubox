@@ -572,6 +572,7 @@ const NOTES = [
     'title reading',
     'unsure track',
     'other album',
+    'weak match',
 ] as const;
 
 /** A typed track, disc or year the backend would refuse, checked before a picture is sent on its own. */

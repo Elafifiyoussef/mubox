@@ -634,6 +634,8 @@ export const muboxEn = {
                 'MusicBrainz didn’t confirm this song, so these values are read from its YouTube title. They are only a guess.',
             unsure_track:
                 'Two of your songs fit these tracks and their credits don’t say which is which. Check the track number.',
+            weak_match:
+                'This is the closest MusicBrainz has, but it isn’t a close fit. Check that it is your song before you accept it.',
         },
     },
     connect: {
