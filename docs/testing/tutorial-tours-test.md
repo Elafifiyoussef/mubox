@@ -10,7 +10,7 @@ Write down every step that does not match "Expect", with what you saw (a screens
 
 1. In `C:\Users\Phos10\Projects\feishin-mubox`: `git fetch`, `git checkout feat/tutorial-tours`,
    `git pull`, `pnpm install`.
-2. Run `pnpm test:tours`. Expect: 49 tests, all pass.
+2. Run `pnpm test:tours`. Expect: 50 tests, all pass.
 3. Run `pnpm dev` and sign in if asked.
 4. Start from a clean tour state: open DevTools (Ctrl+Shift+I), Console, run
    `localStorage.removeItem('store_mubox_tours')`, close DevTools, press Ctrl+R. (This keeps the
@@ -32,20 +32,22 @@ Write down every step that does not match "Expect", with what you saw (a screens
 
 ## 2. The navigation tour, step by step
 
-Reset (step 4) and press Start. Keep the sidebar expanded, playlists shown in the sidebar, and
-nothing playing. For each step check: the window is dimmed except a highlighted box with a coloured
+Reset (step 4) and press Start. Keep the sidebar expanded and playlists shown in the sidebar. For each step check: the window is dimmed except a highlighted box with a coloured
 outline around the target; the bubble sits next to it and is fully on screen; title and text match;
 the counter reads "N of 7".
 
-12. Step 1 "Your library": the My library group in the sidebar. Back is greyed out.
-13. Step 2 "Add music": the Downloader entry in the sidebar. Text mentions the Downloader and Trash.
-14. Step 3 "Playlists": the Playlists group. With no playlists, an "Example" box shows "Road trip,
-    24 songs" and "Focus, 12 songs" with playlist icons.
+12. Step 1 "Your library": the My library group in the sidebar. Back is greyed out. The text ends
+    with "Pick one to open it." and, on its own new line, "You can hide or reorder these in
+    Settings > General > Sidebar configuration." Check that Settings > General has a Sidebar
+    section with "Sidebar configuration" in it.
+13. Step 2 "Add music": the whole Library tools group, with both Downloader and Trash inside the
+    outline. Text mentions the Downloader and Trash.
+14. Step 3 "Playlists": the Playlists group. Text: "Your playlists live here. You can add a new one
+    with the + button." No Example box.
 15. Step 4 "Moving around": the back and forward buttons at the top left. The outline fits just
     those two buttons, not the empty top bar next to them.
 16. Step 5 "Home and search": the Home button and the search box in the middle of the top bar.
-17. Step 6 "The player bar": the whole player bar at the bottom. With nothing playing, an "Example"
-    box shows "Sample song, Sample artist".
+17. Step 6 "The player bar": the whole player bar at the bottom. No Example box.
 18. Step 7 "The app menu": the menu button at the top right. The Next button reads Done.
 19. Press Done. Expect: the dim and bubble go away and the app works normally.
 20. Check that no step talks about how to use the Downloader or Library Health beyond saying where
@@ -69,10 +71,12 @@ the counter reads "N of 7".
 28. Play a song, then start the tour. Press the arrows and Enter. Expect: only the tour reacts (the
     player does not seek or skip, nothing else opens).
 
-## 5. Sample items
+## 5. No example boxes
 
-29. Create a playlist (any name). Start the tour and go to step 3. Expect: no Example box.
-30. Play any song. Go to step 6. Expect: no Example box.
+29. With no playlists, start the tour and go to step 3. Expect: no Example box. Then create a
+    playlist (any name), start again and go to step 3. Expect: still no Example box.
+30. With nothing playing, go to step 6. Expect: no Example box. Play any song, start again and go
+    to step 6. Expect: still no Example box.
 31. Delete the test playlist if you like and stop playback.
 
 ## 6. Help menu
@@ -99,12 +103,13 @@ the counter reads "N of 7".
 ## 8. Targets that are missing or move
 
 42. Collapse the sidebar (drag its edge to the left). Start the tour. Expect: step 1 highlights the
-    whole collapsed sidebar, step 2 highlights the Downloader icon, step 3 (Playlists) is left out
+    whole collapsed sidebar, step 2 also highlights the whole
+    collapsed sidebar (the Library tools group does not exist there), step 3 (Playlists) is left out
     after about a second and the counter drops to "of 6". No error, no stuck dim.
 43. Expand the sidebar. In Settings > General > Sidebar turn off "Sidebar playlist list". Start the
     tour. Expect: the Playlists step is left out. Turn the setting back on.
 44. Collapse the sidebar again, start the tour and go to step 4 (Moving around). Press Back.
-    Expect: step 2 (the Downloader icon), jumping over the missing Playlists step. Expand the
+    Expect: step 2 (the whole collapsed sidebar), jumping over the missing Playlists step. Expand the
     sidebar again.
 45. During a step, resize the window and maximise it. Expect: the highlight and bubble follow the
     element.

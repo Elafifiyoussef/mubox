@@ -39,12 +39,10 @@ Tours walk people through mubox one screen at a time. They are data: the engine 
     - `target` lists anchors in order; the first one on screen is highlighted. If none shows up
       within 1.5 seconds the step is left out and the tour carries on.
     - `placement` is where the bubble sits: `top`, `right`, `bottom` or `left`.
-    - `sample` (optional) shows example items in the bubble so the step makes sense on an empty
-      library. Give it a `filledSelector` (for example `[data-tour-filled="downloads"]`) and put that
-      attribute on the screen when it has real content: the example then hides.
     - Keep a tour to 7 steps or fewer.
 
-3. Add the English text under `tours` in `src/renderer/features/mubox/i18n/en.ts`.
+3. Add the English text under `tours` in `src/renderer/features/mubox/i18n/en.ts`. A `\n` in a
+   step's text starts a new line in the bubble.
 
 4. Register the tour in `tour-registry.ts` (that also adds it to Help > Tours).
 
@@ -56,7 +54,7 @@ Tours walk people through mubox one screen at a time. They are data: the engine 
 
     The screen can show its own sample items while its tour runs with `useTourSample('downloader')`.
 
-6. Run `pnpm test:tours`. It checks that every anchor, sample mark and text key exists.
+6. Run `pnpm test:tours`. It checks that every anchor and text key exists.
 
 ## Changing a tour
 
