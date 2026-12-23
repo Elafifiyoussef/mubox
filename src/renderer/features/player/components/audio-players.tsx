@@ -89,7 +89,10 @@ export function getDefaultTranscodingProfiles() {
     return isSafari() ? SAFARI_TRANSCODING_PROFILES : DEFAULT_TRANSCODING_PROFILES;
 }
 
+// Filled on first use: the song restored at launch is requested before any effect here runs, and
+// with an empty list the server converts every song.
 export function getDirectPlayProfiles() {
+    if (DIRECT_PLAY_PROFILES.length === 0) detectBrowserProfile();
     return DIRECT_PLAY_PROFILES;
 }
 
@@ -108,8 +111,6 @@ function detectBrowserProfile() {
     }
 
     logger.debug('DIRECT_PLAY_PROFILES', DIRECT_PLAY_PROFILES);
-
-    return DIRECT_PLAY_PROFILES;
 }
 
 function isSafari() {
@@ -127,9 +128,7 @@ export const AudioPlayers = () => {
         webAudio,
     } = usePlaybackSettings();
     const { setWebAudio, webAudio: audioContext } = useWebAudio();
-    useEffect(() => {
-        detectBrowserProfile();
-    }, []);
+
     return (
         <>
             <SleepTimerHook />

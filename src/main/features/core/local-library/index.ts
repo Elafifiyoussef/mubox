@@ -167,6 +167,8 @@ const navidrome = new Service(
             ND_AUTHREQUESTLIMIT: '0',
             ND_DATAFOLDER: dataPaths.navidrome(),
             ND_ENABLEINSIGHTSCOLLECTOR: 'false',
+            // the one the app ships: without it, songs Navidrome has to convert fail on a PC with no ffmpeg
+            ND_FFMPEGPATH: runtime('bin', 'ffmpeg.exe'),
             ND_LOGLEVEL: 'info',
             ND_MUSICFOLDER: getMusicFolder() ?? '',
             ND_PORT: String(port),
