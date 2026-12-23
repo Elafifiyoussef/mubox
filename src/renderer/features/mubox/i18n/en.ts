@@ -454,6 +454,8 @@ export const muboxEn = {
             'The app keeps the new password and signs in with it. Leave the field as it is to use a new random one.',
         errorTitle: 'mubox could not start',
         hidePassword: 'Hide password',
+        incompleteBody:
+            'Some of its files are missing. If mubox was just updated, wait a moment and try again. If this keeps happening, install mubox again: your music, playlists and settings stay.',
         lockedBody:
             'The saved password of your library cannot be read on this PC (this happens after copying the data to another PC or Windows user). Resetting gives the account a new password. Your music, play counts and playlists stay.',
         lockedTitle: 'Your library needs a new password',
@@ -580,6 +582,63 @@ export const muboxEn = {
         retry: 'Retry',
         unauthorized: 'Sign in again to use the library tools.',
         unreachable: 'The library tools are not reachable right now.',
+    },
+    tours: {
+        back: 'Back',
+        counter: '{{position}} of {{total}}',
+        done: 'Done',
+        menu: {
+            help: 'Help',
+            restartAll: 'Restart all tours',
+            tours: 'Tours',
+        },
+        navigation: {
+            steps: {
+                downloader: {
+                    body: 'The Downloader is where new music comes in: paste a YouTube link there. Trash, with the songs you removed, sits next to it.',
+                    title: 'Add music',
+                },
+                history: {
+                    body: 'Go back and forward between the screens you opened.',
+                    title: 'Moving around',
+                },
+                library: {
+                    body: 'Your music by albums, artists, songs, genres and folders. Pick one to open it.\nYou can hide or reorder these in Settings > General > Sidebar configuration.',
+                    title: 'Your library',
+                },
+                menu: {
+                    body: 'Settings, updates and Help live in this menu. Help > Tours plays this tour again.',
+                    title: 'The app menu',
+                },
+                player: {
+                    body: 'What is playing now, with play, pause, skip, volume and the queue.',
+                    title: 'The player bar',
+                },
+                playlists: {
+                    body: 'Your playlists live here. You can add a new one with the + button.',
+                    title: 'Playlists',
+                },
+                search: {
+                    body: 'The house button takes you Home. The search box finds any song, album, artist or playlist in your library.',
+                    title: 'Home and search',
+                },
+            },
+            title: 'Getting around mubox',
+        },
+        next: 'Next',
+        offer: {
+            body: 'Take a short tour of where everything is in mubox? It takes about a minute.',
+            notNow: 'Not now',
+            start: 'Start',
+            title: 'Welcome to mubox',
+        },
+        settings: {
+            autoOffer: 'Offer tours automatically',
+            autoOfferDescription:
+                'Offer the welcome tour on first launch and start a screen tour the first time you open that screen. You can always replay tours from Help in the app menu.',
+            title: 'Tours',
+        },
+        skip: 'Skip tour',
     },
     trash: {
         badge: { again: 'Downloaded again', gone: 'File gone' },

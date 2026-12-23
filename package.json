@@ -1,6 +1,6 @@
 {
     "name": "mubox",
-    "version": "1.2.1",
+    "version": "1.3.0",
     "description": "mubox: a music app for Windows that downloads songs from YouTube into your own library and plays them.",
     "keywords": [
         "subsonic",
@@ -68,6 +68,7 @@
         "start": "electron-vite preview",
         "test:music-folder": "node --test scripts/tests/music-folder.test.mts",
         "test:runtime-check": "node --test scripts/tests/runtime-check.test.mjs",
+        "test:tours": "node --test --experimental-strip-types src/renderer/features/tours/tour-logic.test.ts src/renderer/features/tours/startup-gate.test.ts src/renderer/features/tours/tours.test.ts",
         "typecheck": "pnpm run typecheck:node && pnpm run typecheck:web",
         "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
         "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",

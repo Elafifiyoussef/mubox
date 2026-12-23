@@ -23,6 +23,7 @@ import {
 import {
     dataPaths,
     devBackendDir,
+    hasLocalAppFiles,
     isLocalAppSupported,
     navidromeExe,
     runtimeDir,
@@ -166,6 +167,8 @@ const navidrome = new Service(
             ND_AUTHREQUESTLIMIT: '0',
             ND_DATAFOLDER: dataPaths.navidrome(),
             ND_ENABLEINSIGHTSCOLLECTOR: 'false',
+            // the one the app ships: without it, songs Navidrome has to convert fail on a PC with no ffmpeg
+            ND_FFMPEGPATH: runtime('bin', 'ffmpeg.exe'),
             ND_LOGLEVEL: 'info',
             ND_MUSICFOLDER: getMusicFolder() ?? '',
             ND_PORT: String(port),
@@ -317,6 +320,7 @@ const startLibrary = async () => {
     await navidrome.start();
 };
 
+/** The backend, which needs the token helper's address. */
 const startTools = async (username: string, password: string, session: Session) => {
     await helper;
     await backend.start();
@@ -330,6 +334,13 @@ const fail = (err: unknown) => {
 };
 
 const startNow = async () => {
+    if (!hasLocalAppFiles()) {
+        log.error('Local app: files of this install are missing', {
+            navidrome: navidromeExe(),
+            runtime: runtimeDir(),
+        });
+        return setState('incomplete');
+    }
     const account = getStoredAccount();
     if (!account || !getMusicFolder()) return setState('setup');
     const password = readPassword(account);

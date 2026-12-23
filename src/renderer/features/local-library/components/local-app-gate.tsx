@@ -1,10 +1,13 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import styles from './local-app-gate.module.css';
 
 import { signInLocalApp, useLocalAppStatus } from '/@/renderer/features/local-library/local-app';
+import { canSignInAgain, signInAgain } from '/@/renderer/features/local-library/sign-in-again';
 import '/@/renderer/features/mubox/i18n/register';
+import { useAuthStore } from '/@/renderer/store';
+import { logger } from '/@/renderer/utils/logger';
 import { Button } from '/@/shared/components/button/button';
 import { Group } from '/@/shared/components/group/group';
 import { Icon } from '/@/shared/components/icon/icon';
@@ -149,7 +152,11 @@ const Problem = ({ status }: { status: LocalAppStatus }) => {
                     {t(isLocked ? 'mubox.localApp.lockedTitle' : 'mubox.localApp.errorTitle')}
                 </Text>
                 <Text isMuted size="md">
-                    {isLocked ? t('mubox.localApp.lockedBody') : status.error}
+                    {isLocked
+                        ? t('mubox.localApp.lockedBody')
+                        : status.state === 'incomplete'
+                          ? t('mubox.localApp.incompleteBody')
+                          : status.error}
                 </Text>
             </Stack>
             <Group justify="flex-end">
@@ -181,6 +188,12 @@ export const LocalAppGate = ({ children }: { children: ReactNode }) => {
     // the first-launch screen stays for the whole setup, also while its steps run
     const [inSetup, setInSetup] = useState(false);
     const state = status?.state;
+    const hasSignIn = useAuthStore((store) =>
+        Boolean(store.currentServer?.credential && store.currentServer.ndCredential),
+    );
+    // the library refused the sign-in while the app was open (the pages show a spinner meanwhile)
+    const isSignInLost = state === 'running' && signedIn && !hasSignIn;
+    const lastSignInAgain = useRef<null | number>(null);
 
     useEffect(() => {
         if (state === 'setup') setInSetup(true);
@@ -200,12 +213,29 @@ export const LocalAppGate = ({ children }: { children: ReactNode }) => {
         };
     }, [state, t]);
 
-    if (state === 'unsupported' || (state === 'running' && signedIn)) return <>{children}</>;
+    useEffect(() => {
+        if (!isSignInLost) return;
+        const failed = (error?: unknown) => {
+            // only the message: the request in the error holds the password
+            logger.error('Local app: the library refused the sign-in', {
+                error: (error as Error | undefined)?.message,
+            });
+            setSignInError(t('mubox.localApp.signInFailed'));
+        };
+        const now = Date.now();
+        if (!canSignInAgain(lastSignInAgain.current, now)) return failed();
+        lastSignInAgain.current = now;
+        logger.warn('Local app: the sign-in was lost, signing in again');
+        signInAgain(signInLocalApp).catch(failed);
+    }, [isSignInLost, t]);
+
+    if (state === 'running' && signedIn && !signInError) return <>{children}</>;
 
     let body: ReactNode = <Spinner container />;
     if (status) {
-        if (state === 'error' || state === 'locked') body = <Problem status={status} />;
-        else if (signInError) {
+        if (state === 'error' || state === 'incomplete' || state === 'locked') {
+            body = <Problem status={status} />;
+        } else if (signInError) {
             body = <Problem status={{ ...status, error: signInError, state: 'error' }} />;
         } else if (inSetup || state === 'setup') body = <Setup status={status} />;
         else if (status.moving) {
