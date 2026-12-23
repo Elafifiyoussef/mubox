@@ -142,10 +142,14 @@ const FIRST: Pick = { index: 0, kind: 'option' };
 
 const pickKey = (pick: Pick) => (pick.kind === 'option' ? `option:${pick.index}` : pick.kind);
 
-/** What the box to type in starts with: the picked suggestion, or what the song has when it is kept. */
-const ownStart = (entry: SongField, pick: Pick) => {
+/**
+ * What the box to type in starts with: the picked suggestion, or what the song has when it is kept. Names
+ * are joined with "; ", since some names have a comma ("Tyler, The Creator").
+ */
+const ownStart = (entry: SongField, pick: Pick, field: string) => {
     if (pick.kind === 'own') return pick.value;
-    return plainValue(pick.kind === 'option' ? entry.options[pick.index]?.value : entry.current);
+    const value = pick.kind === 'option' ? entry.options[pick.index]?.value : entry.current;
+    return field === 'artists' && Array.isArray(value) ? value.join('; ') : plainValue(value);
 };
 
 const choiceOf = (picks: Record<string, Pick>, fields: string[]): ReviewChoice => {
@@ -276,7 +280,11 @@ const FieldRow = ({ entry, field, onPick, pick }: FieldRowProps) => {
                             setBefore(null);
                         }
                     }}
-                    placeholder={t('mubox.cleanup.ownPlaceholder')}
+                    placeholder={t(
+                        field === 'artists'
+                            ? 'mubox.cleanup.ownPlaceholderArtists'
+                            : 'mubox.cleanup.ownPlaceholder',
+                    )}
                     size="sm"
                     value={pick.value}
                 />
@@ -289,10 +297,17 @@ const FieldRow = ({ entry, field, onPick, pick }: FieldRowProps) => {
                 </Text>
             );
         }
+        if (pick.kind === 'own' && !pick.value.trim()) {
+            return (
+                <Text isMuted size="md">
+                    {t('mubox.cleanup.noValue')}
+                </Text>
+            );
+        }
         const after =
             pick.kind === 'option'
                 ? plainValue(entry.options[pick.index]?.value, field)
-                : ownStart(entry, pick);
+                : ownStart(entry, pick, field);
         return <ChangeText after={after} before={current} />;
     };
 
@@ -312,7 +327,7 @@ const FieldRow = ({ entry, field, onPick, pick }: FieldRowProps) => {
                                 setBefore(pick);
                                 onPick({
                                     kind: 'own',
-                                    value: typed.current ?? ownStart(entry, pick),
+                                    value: typed.current ?? ownStart(entry, pick, field),
                                 });
                             },
                         },
@@ -550,7 +565,29 @@ const RecheckButton = ({ checking, onClick }: { checking: boolean; onClick: () =
     );
 };
 
-const NOTES = ['single', 'has genre', 'artist genre', 'title reading', 'unsure track'] as const;
+const NOTES = [
+    'single',
+    'has genre',
+    'artist genre',
+    'title reading',
+    'unsure track',
+    'other album',
+] as const;
+
+/** A typed track, disc or year the backend would refuse, checked before a picture is sent on its own. */
+const typedProblem = (picks: Record<string, Pick>, shown: string[]) => {
+    for (const field of ['track', 'disc', 'date'] as const) {
+        const pick = picks[field];
+        if (!shown.includes(field) || pick?.kind !== 'own' || !pick.value.trim()) continue;
+        const value = pick.value.trim();
+        const fits =
+            field === 'date'
+                ? /^\d{4}(-\d{2}-\d{2})?$/.test(value)
+                : /^\d+$/.test(value) && +value >= 1;
+        if (!fits) return i18n.t(`mubox.cleanup.typedCheck.${field}`);
+    }
+    return null;
+};
 
 const picksOf = (kept: Map<string, unknown>, item: SongReviewItem) =>
     (kept.get(`song-${item.id}-picks`) ?? {}) as Record<string, Pick>;
@@ -564,6 +601,8 @@ const settleSong = (actions: ReviewActions, item: SongReviewItem, how: 'apply' |
         const cover = shown.includes('cover') ? picks.cover : undefined;
         // first the picture: when it fails, the card comes back with every choice still on it
         if (cover?.kind === 'file') {
+            const problem = typedProblem(picks, shown);
+            if (problem) throw new Error(problem);
             await uploadTrackCover(item.video_id, cover.file);
             bumpCoverVersion(item.video_id);
         }

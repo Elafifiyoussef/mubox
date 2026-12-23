@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { MouseEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconType } from 'react-icons';
 import {
@@ -191,6 +191,20 @@ export const HealthPage = () => {
 
     // the run's circle counts its songs from these two, so what the run changed reads them again too
     const applied = run?.applied;
+    // the second click of a double-click would hit whatever slid under the mouse: it is ignored
+    const lastClick = useRef({ at: 0, x: 0, y: 0 });
+    const ignoreSecondClick = (event: MouseEvent) => {
+        if (event.detail === 0) return;
+        if (!(event.target as HTMLElement).closest('button, [role="button"]')) return;
+        const { at, x, y } = lastClick.current;
+        const now = Date.now();
+        if (now - at < 400 && Math.hypot(event.clientX - x, event.clientY - y) < 12) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+        lastClick.current = { at: now, x: event.clientX, y: event.clientY };
+    };
     const lastLargeRead = useRef(0);
     useEffect(() => {
         const read = () => {
@@ -304,14 +318,16 @@ export const HealthPage = () => {
             title={t('mubox.pages.health.title')}
         >
             <OpenLockContext.Provider value={openLock}>
-                {section === 'review' && <ReviewSection />}
-                {section === 'repair' && <RepairSection />}
-                {section === 'uploaders' && <UploadersSection />}
-                {section === 'duplicates' && <DuplicatesSection />}
-                {section === 'missing' && <MissingSection />}
-                {section === 'artists' && <ArtistsSection />}
-                {section === 'history' && <HistorySection />}
-                {section === 'locked' && <LockedSection focus={lockFocus} />}
+                <div className={styles.clickGuard} onClickCapture={ignoreSecondClick}>
+                    {section === 'review' && <ReviewSection />}
+                    {section === 'repair' && <RepairSection />}
+                    {section === 'uploaders' && <UploadersSection />}
+                    {section === 'duplicates' && <DuplicatesSection />}
+                    {section === 'missing' && <MissingSection />}
+                    {section === 'artists' && <ArtistsSection />}
+                    {section === 'history' && <HistorySection />}
+                    {section === 'locked' && <LockedSection focus={lockFocus} />}
+                </div>
             </OpenLockContext.Provider>
         </MuboxPage>
     );

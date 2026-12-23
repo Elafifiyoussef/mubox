@@ -1,6 +1,6 @@
 import { closeModal, openModal } from '@mantine/modals';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import listStyles from '../library/library.module.css';
@@ -19,6 +19,7 @@ import { ListState } from '/@/renderer/features/mubox/health/lists';
 import { Button } from '/@/shared/components/button/button';
 import { Group } from '/@/shared/components/group/group';
 import { Icon } from '/@/shared/components/icon/icon';
+import { ConfirmModal } from '/@/shared/components/modal/modal';
 import { Select } from '/@/shared/components/select/select';
 import { Stack } from '/@/shared/components/stack/stack';
 import { TextInput } from '/@/shared/components/text-input/text-input';
@@ -28,10 +29,12 @@ import { toast } from '/@/shared/components/toast/toast';
 type Rule = Pick<UploaderRule, 'artist' | 'kind' | 'uploader'>;
 
 const RULE_MODAL = 'mubox-cleanup-uploader-rule';
+const REMOVE_MODAL = 'mubox-cleanup-uploader-remove';
 
 const RuleForm = ({ initial, onSave }: { initial: Rule; onSave: (rule: Rule) => void }) => {
     const { t } = useTranslation();
     const [rule, setRule] = useState<Rule>(initial);
+    const saved = useRef(false);
     const ready = rule.uploader.trim() && (rule.kind !== 'artist' || (rule.artist ?? '').trim());
     return (
         <Stack gap="md">
@@ -63,6 +66,9 @@ const RuleForm = ({ initial, onSave }: { initial: Rule; onSave: (rule: Rule) => 
                 <Button
                     disabled={!ready}
                     onClick={() => {
+                        // the window is outside the page's double-click guard
+                        if (saved.current) return;
+                        saved.current = true;
                         closeModal(RULE_MODAL);
                         onSave({ ...rule, artist: rule.kind === 'artist' ? rule.artist : null });
                     }}
@@ -118,6 +124,32 @@ export const UploadersSection = () => {
             const result = await removeUploaderRule(uploader);
             return t('mubox.cleanup.uploaders.removed', { count: result.looking_again });
         });
+
+    const confirmRemove = (uploader: string) => {
+        let done = false;
+        openModal({
+            children: (
+                <ConfirmModal
+                    labels={{
+                        cancel: t('mubox.cleanup.uploaders.cancel'),
+                        confirm: t('mubox.cleanup.uploaders.remove'),
+                    }}
+                    onCancel={() => closeModal(REMOVE_MODAL)}
+                    onConfirm={() => {
+                        if (done) return;
+                        done = true;
+                        closeModal(REMOVE_MODAL);
+                        void remove(uploader);
+                    }}
+                >
+                    <Text>{t('mubox.cleanup.uploaders.removeConfirm', { uploader })}</Text>
+                </ConfirmModal>
+            ),
+            closeOnClickOutside: false,
+            modalId: REMOVE_MODAL,
+            title: t('mubox.cleanup.uploaders.editTitle'),
+        });
+    };
 
     const dismiss = (uploader: string) =>
         act(async () => {
@@ -206,7 +238,7 @@ export const UploadersSection = () => {
                                 </Button>
                                 <Button
                                     disabled={busy}
-                                    onClick={() => remove(rule.uploader)}
+                                    onClick={() => confirmRemove(rule.uploader)}
                                     variant="subtle"
                                 >
                                     {t('mubox.cleanup.uploaders.remove')}

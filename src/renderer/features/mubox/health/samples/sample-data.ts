@@ -555,6 +555,28 @@ const songCards = (): SongReviewItem[] => [
         notes: [],
         releases: [],
     }),
+    // another album with a Latin name: its name, track, year and cover wait together
+    songCard(116, 'smp-fuwari', {
+        acoustid: { score: 97, state: 'matched' },
+        fields: {
+            album: field(
+                '中村さんそに魅せられて',
+                [opt('Lemonade Candy', 'musicbrainz', 95)],
+                'other album',
+            ),
+            date: field(null, [opt('2021', 'musicbrainz', 95)], 'other album'),
+            mb_albumid: field(null, [opt('rel-lemonade-7d2e', 'musicbrainz', 95)], 'other album'),
+            track: field(null, [opt(4, 'musicbrainz', 95)], 'other album'),
+        },
+        match: {
+            album: 'Lemonade Candy',
+            score: 95,
+            title: 'ふわり',
+            via: 'search',
+        },
+        notes: [],
+        releases: [release('rel-lemonade-7d2e', 'Lemonade Candy', 'Album', '2021', 4, 12)],
+    }),
 ];
 
 const albumCard = (id: number, videoId: string, data: AlbumReviewItem['data']): AlbumReviewItem => {
@@ -652,16 +674,20 @@ const dupSong = (
     codec: string,
     bitrate: number,
     locked = false,
+    complete = true,
 ): DuplicateGroup['songs'][number] => {
     const { album, artist, seconds, title } = song(videoId);
+    const size = Math.round((bitrate * 125 * seconds) / (complete ? 1 : 20));
     return {
         album,
         artist,
         bitrate,
         codec,
+        complete,
         duration: seconds,
         locked,
         path: `${artist}/${album ?? 'Singles'}/${title}.${codec === 'opus' ? 'opus' : 'm4a'}`,
+        size,
         title,
         video_id: videoId,
     };
@@ -673,8 +699,8 @@ const duplicateGroups = (): DuplicateGroup[] => [
         kind: 'copies',
         songs: [
             dupSong('smp-anti-1', 'opus', 160),
-            dupSong('smp-anti-2', 'aac', 128),
             dupSong('smp-anti-3', 'aac', 128, true),
+            dupSong('smp-anti-2', 'aac', 256, false, false),
         ],
     },
     {

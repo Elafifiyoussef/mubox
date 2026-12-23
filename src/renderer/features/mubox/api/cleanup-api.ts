@@ -287,9 +287,12 @@ export interface DuplicateSong {
     artist: null | string;
     bitrate: null | number;
     codec: null | string;
+    /** false: the file has much less data than its length needs (cut off). Missing from an older backend. */
+    complete?: boolean;
     duration: null | number;
     locked: boolean;
     path: string;
+    size?: null | number;
     title: null | string;
     video_id: string;
 }

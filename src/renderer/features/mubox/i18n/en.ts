@@ -273,6 +273,7 @@ export const muboxEn = {
         duplicates: {
             best: 'Best copy',
             copies: 'Same recording',
+            cutOff: 'Looks cut off',
             empty: 'No duplicates found.',
             noneDuplicate: 'None are duplicates',
             notDuplicate: 'Not a duplicate',
@@ -401,6 +402,7 @@ export const muboxEn = {
         own: 'Type my own',
         ownPicked: 'My own',
         ownPlaceholder: 'Your value',
+        ownPlaceholderArtists: 'Name one; Name two',
         recheck: {
             clean: 'Looked again. Nothing is left to change on this song.',
             done_one: 'Looked again. {{count}} new card waits for you.',
@@ -558,6 +560,11 @@ export const muboxEn = {
         sourcePaused: '{{source}} did not answer and was skipped this run.',
         staysEmpty: 'stays empty',
         stop: 'Stop',
+        typedCheck: {
+            date: 'Year must be YYYY or YYYY-MM-DD',
+            disc: 'Disc must be a whole number from 1',
+            track: 'Track must be a whole number from 1',
+        },
         undo: {
             blocked_one: '{{count}} change could not be undone: a newer change came after it.',
             blocked_other: '{{count}} changes could not be undone: newer changes came after them.',
@@ -592,6 +599,8 @@ export const muboxEn = {
                 uploader: 'The uploader is the artist',
             },
             remove: 'Remove',
+            removeConfirm:
+                'Remove the rule for {{uploader}}? Its songs are looked at again with the next check.',
             removed_one: 'Rule removed. {{count}} song is looked at again.',
             removed_other: 'Rule removed. {{count}} songs are looked at again.',
             rule: 'Rule',
@@ -618,6 +627,8 @@ export const muboxEn = {
             artist_genre:
                 'This song could not be identified, so the genre suggested is the one MusicBrainz gives its artist.',
             has_genre: 'This song already has a different genre, so the new one waits for you.',
+            other_album:
+                'The album found has a name in another script than the one your file has. Check that it is the same album.',
             single: 'This song is tagged as a single. The album below is on MusicBrainz, but no other song of yours confirms it.',
             title_reading:
                 'MusicBrainz didn’t confirm this song, so these values are read from its YouTube title. They are only a guess.',

@@ -14,6 +14,7 @@ import {
     CleanupLock,
     cleanupQueries,
     DuplicateGroup,
+    DuplicateSong,
     HistoryChange,
     HistoryRun,
     joinAlbum,
@@ -49,6 +50,7 @@ import { TabRow } from '/@/renderer/features/mubox/health/tab-row';
 import { useOpenSong } from '/@/renderer/features/mubox/hooks/use-open-song';
 import { searchHistory } from '/@/renderer/features/mubox/lib/history-search';
 import { SearchInput } from '/@/renderer/features/shared/components/search-input';
+import { formatSizeString } from '/@/renderer/utils/format';
 import { Accordion } from '/@/shared/components/accordion/accordion';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Badge } from '/@/shared/components/badge/badge';
@@ -153,6 +155,21 @@ export const formatLength = (seconds?: null | number) =>
         ? `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`
         : '';
 
+/** The file's folder and name, which tell two copies with the same title apart. */
+const fileOf = (path: string) => path.split(/[\\/]/).slice(-2).join('/');
+
+/** Format, quality, length, size and file of one copy. */
+const copyLine = (song: DuplicateSong) =>
+    [
+        song.codec,
+        song.bitrate ? `${song.bitrate} kbps` : null,
+        formatLength(song.duration),
+        song.size ? formatSizeString(song.size) : null,
+        fileOf(song.path),
+    ]
+        .filter(Boolean)
+        .join(' · ');
+
 /** One group of copies: its songs, best first, then Not a duplicate and Move the others to trash. */
 const DuplicateCard = ({ canSplit, group }: { canSplit: boolean; group: DuplicateGroup }) => {
     const { t } = useTranslation();
@@ -211,6 +228,9 @@ const DuplicateCard = ({ canSplit, group }: { canSplit: boolean; group: Duplicat
                             onClick={() =>
                                 openBatchDialog({
                                     actionKey: 'delete',
+                                    details: Object.fromEntries(
+                                        group.songs.map((s) => [s.video_id, copyLine(s)]),
+                                    ),
                                     onDone: invalidate,
                                     selectedIds: others,
                                 })
@@ -231,6 +251,11 @@ const DuplicateCard = ({ canSplit, group }: { canSplit: boolean; group: Duplicat
                             {song.video_id === group.keep && (
                                 <Badge>{t('mubox.cleanup.duplicates.best')}</Badge>
                             )}
+                            {song.complete === false && (
+                                <Badge variant="outline">
+                                    {t('mubox.cleanup.duplicates.cutOff')}
+                                </Badge>
+                            )}
                             {song.locked && <LockButton videoId={song.video_id} />}
                             {bySong && (
                                 <Button
@@ -246,15 +271,7 @@ const DuplicateCard = ({ canSplit, group }: { canSplit: boolean; group: Duplicat
                         </>
                     }
                     key={song.video_id}
-                    sub={[
-                        song.artist,
-                        song.album,
-                        song.codec,
-                        song.bitrate ? `${song.bitrate} kbps` : null,
-                        formatLength(song.duration),
-                    ]
-                        .filter(Boolean)
-                        .join(' · ')}
+                    sub={[song.artist, song.album, copyLine(song)].filter(Boolean).join(' · ')}
                     title={song.title}
                     videoId={song.video_id}
                 />
@@ -848,13 +865,17 @@ const LockList = ({
         return () => cancelAnimationFrame(frame);
     }, [focused]);
 
+    const [busy, setBusy] = useState(false);
     const unlock = async (id: number) => {
+        setBusy(true);
         try {
             await removeCleanupLock(id);
             toast.success({ message: t('mubox.cleanup.locks.unlocked') });
             invalidate();
         } catch (error) {
             toast.error({ message: getMuboxErrorMessage(error) });
+        } finally {
+            setBusy(false);
         }
     };
 
@@ -930,6 +951,7 @@ const LockList = ({
                                     <div className={listStyles.sub}>{sub}</div>
                                 </div>
                                 <Button
+                                    disabled={busy}
                                     leftSection={<Icon icon="lockOpen" />}
                                     onClick={() => unlock(lock.id)}
                                     size="compact-sm"
