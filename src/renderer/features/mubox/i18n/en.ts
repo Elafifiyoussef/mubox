@@ -469,7 +469,7 @@ export const muboxEn = {
         navigation: {
             steps: {
                 downloader: {
-                    body: 'The Downloader is where new music comes in: paste a YouTube or Spotify link there. Trash, with the songs you removed, sits next to it.',
+                    body: 'The Downloader is where new music comes in: paste a YouTube link there. Trash, with the songs you removed, sits next to it.',
                     title: 'Add music',
                 },
                 history: {
