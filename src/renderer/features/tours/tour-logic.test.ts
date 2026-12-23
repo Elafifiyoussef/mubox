@@ -25,7 +25,6 @@ const {
     setAutoOffer,
     shouldAutoStart,
     shouldOfferFirstLaunch,
-    showSample,
     skipMissingStep,
     startRun,
     stepPosition,
@@ -332,35 +331,4 @@ test('Restart all forgets every tour and asks the popup again, even with the set
 test('Restart all with the setting on lets feature tours start again', () => {
     const saved = restartAll(markFinished(defaultTourState(), feature, 1));
     assert.equal(shouldAutoStart(saved, feature, false), true);
-});
-
-test('sample items show on an empty screen and hide once it has real content', () => {
-    const withSample: TourStep = {
-        ...makeStep('x'),
-        sample: {
-            filledSelector: '[data-tour-filled="x"]',
-            icon: 'playlist',
-            items: [{ subtitleKey: 's', titleKey: 't' }],
-        },
-    };
-    assert.equal(
-        showSample(withSample, () => false),
-        true,
-    );
-    assert.equal(
-        showSample(withSample, () => true),
-        false,
-    );
-    assert.equal(
-        showSample(makeStep('x'), () => false),
-        false,
-    );
-    const always: TourStep = {
-        ...withSample,
-        sample: { icon: 'playlist', items: withSample.sample!.items },
-    };
-    assert.equal(
-        showSample(always, () => true),
-        true,
-    );
 });

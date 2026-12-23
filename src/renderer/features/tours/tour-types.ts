@@ -1,5 +1,3 @@
-import type { AppIconSelection } from '/@/shared/components/icon/icon';
-
 export interface Tour {
     id: string;
     /** first-launch: offered by a popup once. feature: starts on the first visit to `screen`. */
@@ -25,18 +23,6 @@ export interface TourRun {
     tourId: string;
 }
 
-export interface TourSample {
-    /** When this selector matches, the screen already has real content and the sample is hidden. */
-    filledSelector?: string;
-    icon: AppIconSelection;
-    items: TourSampleItem[];
-}
-
-export interface TourSampleItem {
-    subtitleKey: string;
-    titleKey: string;
-}
-
 export interface TourSavedState {
     autoOffer: boolean;
     offerRequested: boolean;
@@ -49,7 +35,6 @@ export interface TourStep {
     bodyKey: string;
     id: string;
     placement: TourPlacement;
-    sample?: TourSample;
     /** data-tour anchors, tried in order; the first one on screen is highlighted. */
     target: string[];
     titleKey: string;

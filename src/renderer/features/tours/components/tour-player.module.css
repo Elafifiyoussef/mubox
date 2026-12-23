@@ -22,8 +22,6 @@
         height 0.2s ease;
 }
 
-.sample {
-    padding: var(--theme-spacing-sm);
-    background: var(--theme-colors-surface);
-    border-radius: var(--theme-radius-md);
+.body {
+    white-space: pre-line;
 }

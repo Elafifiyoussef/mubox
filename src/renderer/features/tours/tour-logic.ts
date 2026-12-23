@@ -165,9 +165,6 @@ export const waitForTarget = async <T>(
     }
 };
 
-export const showSample = (step: TourStep, isFilled: (selector: string) => boolean) =>
-    Boolean(step.sample) && !(step.sample?.filledSelector && isFilled(step.sample.filledSelector));
-
 export const tourMenuEntries = (tours: Tour[], progress: TourSavedState['progress']) =>
     tours.map((tour) => ({
         finished: progress[tour.id]?.status === 'finished' && !isOutdated(progress[tour.id], tour),

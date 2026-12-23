@@ -106,28 +106,12 @@ test('every anchor a tour points at exists in the app', async () => {
     }
 });
 
-test('every sample has items and its "filled" mark exists in the app', async () => {
-    const filled = attributeValues('data-tour-filled');
-    for (const { tour } of await loadTours()) {
-        for (const step of tour.steps) {
-            if (!step.sample) continue;
-            assert.ok(step.sample.items.length > 0);
-            const mark = step.sample.filledSelector?.match(/data-tour-filled="([^"]+)"/)?.[1];
-            if (step.sample.filledSelector) assert.ok(mark && filled.has(mark), mark);
-        }
-    }
-});
-
 test('every tour text has English copy', async () => {
     for (const { tour } of await loadTours()) {
         assertText(tour.titleKey);
         for (const step of tour.steps) {
             assertText(step.titleKey);
             assertText(step.bodyKey);
-            for (const item of step.sample?.items ?? []) {
-                assertText(item.titleKey);
-                assertText(item.subtitleKey);
-            }
         }
     }
 });
@@ -155,7 +139,7 @@ test('the navigation tour covers getting around only, not how screens work', asy
     const anchors = nav.steps.flatMap((step) => step.target);
     for (const area of [
         'nav-sidebar',
-        'nav-downloader',
+        'nav-mubox',
         'nav-search',
         'nav-player-bar',
         'nav-app-menu',
@@ -184,4 +168,40 @@ test('the release notes close only themselves and gate the tour offer', () => {
     assert.match(notes, /\{ timeout \}/);
     const root = readFileSync(join(here, 'components', 'tour-root.tsx'), 'utf8');
     assert.match(root, /offerReady\(offerRequested, releaseNotesGate\)/);
+});
+
+const appEn = JSON.parse(
+    readFileSync(join(rendererRoot, '..', 'i18n', 'locales', 'en.json'), 'utf8'),
+);
+
+test('step 1 names the sidebar setting as the app does, on its own line', async () => {
+    const nav = (await loadTours()).find(({ tour }) => tour.id === 'navigation')!.tour;
+    const body = translate(nav.steps[0].bodyKey) as string;
+    const [first, second] = body.split('\n');
+    assert.match(first, /Pick one to open it\.$/);
+    assert.equal(
+        second,
+        `You can hide or reorder these in Settings > ${appEn.page.setting.generalTab} > ${appEn.setting.sidebarConfiguration}.`,
+    );
+    const player = readFileSync(join(here, 'components', 'tour-player.module.css'), 'utf8');
+    assert.match(player, /white-space: pre-line/);
+});
+
+test('step 2 outlines the whole Library tools group, or the collapsed sidebar', async () => {
+    const nav = (await loadTours()).find(({ tour }) => tour.id === 'navigation')!.tour;
+    const downloader = nav.steps.find((step) => step.id === 'downloader')!;
+    assert.deepEqual(downloader.target, ['nav-mubox', 'nav-sidebar']);
+    assert.ok(!attributeValues('data-tour').has('nav-downloader'));
+});
+
+test('no step shows an example box any more', async () => {
+    for (const { tour } of await loadTours()) {
+        for (const step of tour.steps) assert.equal('sample' in step, false, step.id);
+    }
+    assert.equal(attributeValues('data-tour-filled').size, 0);
+    assert.equal((muboxEn.tours as Record<string, unknown>).sample, undefined);
+    assert.equal(
+        translate('mubox.tours.navigation.steps.playlists.body'),
+        'Your playlists live here. You can add a new one with the + button.',
+    );
 });

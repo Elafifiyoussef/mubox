@@ -477,7 +477,7 @@ export const muboxEn = {
                     title: 'Moving around',
                 },
                 library: {
-                    body: 'Your music by albums, artists, songs, genres and folders. Pick one to open it.',
+                    body: 'Your music by albums, artists, songs, genres and folders. Pick one to open it.\nYou can hide or reorder these in Settings > General > Sidebar configuration.',
                     title: 'Your library',
                 },
                 menu: {
@@ -489,7 +489,7 @@ export const muboxEn = {
                     title: 'The player bar',
                 },
                 playlists: {
-                    body: 'Your playlists. The + button makes a new one.',
+                    body: 'Your playlists live here. You can add a new one with the + button.',
                     title: 'Playlists',
                 },
                 search: {
@@ -505,15 +505,6 @@ export const muboxEn = {
             notNow: 'Not now',
             start: 'Start',
             title: 'Welcome to mubox',
-        },
-        sample: {
-            label: 'Example',
-            playlistOne: 'Road trip',
-            playlistOneCount: '24 songs',
-            playlistTwo: 'Focus',
-            playlistTwoCount: '12 songs',
-            songArtist: 'Sample artist',
-            songTitle: 'Sample song',
         },
         settings: {
             autoOffer: 'Offer tours automatically',

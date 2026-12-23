@@ -9,7 +9,6 @@ import { useTourActions, useTourStore } from '/@/renderer/features/tours/store/t
 import {
     isFirstStep,
     isLastStep,
-    showSample,
     stepPosition,
     tourKeyAction,
     waitForTarget,
@@ -17,7 +16,6 @@ import {
 import { getTour } from '/@/renderer/features/tours/tour-registry';
 import { Button } from '/@/shared/components/button/button';
 import { Group } from '/@/shared/components/group/group';
-import { Icon } from '/@/shared/components/icon/icon';
 import { Popover } from '/@/shared/components/popover/popover';
 import { Portal } from '/@/shared/components/portal/portal';
 import { Stack } from '/@/shared/components/stack/stack';
@@ -103,7 +101,6 @@ export const TourPlayer = () => {
     const count = tour.steps.length;
     const { position, total } = stepPosition(run, count);
     const last = isLastStep(run, count);
-    const sample = step.sample && showSample(step, (selector) => Boolean(query(selector)));
 
     return (
         <Portal>
@@ -137,28 +134,10 @@ export const TourPlayer = () => {
                         <Stack gap="md">
                             <Stack gap="xs">
                                 <Text fw={600}>{t(step.titleKey)}</Text>
-                                <Text isMuted size="sm">
+                                <Text className={styles.body} isMuted size="sm">
                                     {t(step.bodyKey)}
                                 </Text>
                             </Stack>
-                            {sample && step.sample && (
-                                <Stack className={styles.sample} gap="xs">
-                                    <Text isMuted size="xs">
-                                        {t('mubox.tours.sample.label')}
-                                    </Text>
-                                    {step.sample.items.map((item) => (
-                                        <Group gap="sm" key={item.titleKey} wrap="nowrap">
-                                            <Icon icon={step.sample!.icon} />
-                                            <Stack gap={0}>
-                                                <Text size="sm">{t(item.titleKey)}</Text>
-                                                <Text isMuted size="xs">
-                                                    {t(item.subtitleKey)}
-                                                </Text>
-                                            </Stack>
-                                        </Group>
-                                    ))}
-                                </Stack>
-                            )}
                             <Group justify="space-between" wrap="nowrap">
                                 <Text isMuted size="xs">
                                     {t('mubox.tours.counter', { position, total })}
