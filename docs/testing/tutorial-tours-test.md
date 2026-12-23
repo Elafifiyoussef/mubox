@@ -1,0 +1,127 @@
+# Tutorial tours: full manual test
+
+Branch `feat/tutorial-tours`. Covers the tour engine, the first-launch navigation tour, its popup,
+Help > Tours, Restart all tours and the "Offer tours automatically" setting. Nothing here touches
+library files.
+
+Write down every step that does not match "Expect", with what you saw (a screenshot helps).
+
+## 0. Setup
+
+1. In `C:\Users\Phos10\Projects\feishin-mubox`: `git fetch`, `git checkout feat/tutorial-tours`,
+   `git pull`, `pnpm install`.
+2. Run `pnpm test:tours`. Expect: 34 tests, all pass.
+3. Run `pnpm dev` and sign in if asked.
+4. Start from a clean tour state: open DevTools (Ctrl+Shift+I), Console, run
+   `localStorage.removeItem('store_mubox_tours')`, close DevTools, press Ctrl+R.
+
+## 1. First-launch popup
+
+5. Wait a second after the window draws. Expect: a popup titled "Welcome to mubox" with the text
+   "Take a short tour of where everything is in mubox? It takes about a minute." and two buttons,
+   Not now (left, default look) and Start (right, filled). It looks like the app's other confirm
+   popups (for example Empty trash).
+6. Press Not now. Expect: the popup closes and no tour starts.
+7. Press Ctrl+R. Expect: no popup.
+8. Quit the app and run `pnpm dev` again. Expect: no popup.
+9. Reset (step 4). Expect: the popup again. Close it with its X. Expect: no tour; Ctrl+R shows no
+   popup (closing counts as Not now).
+10. Reset (step 4). In the popup press Start. Expect: the popup closes and the tour starts on step 1.
+11. Press Esc to leave the tour, then Ctrl+R. Expect: no popup.
+
+## 2. The navigation tour, step by step
+
+Reset (step 4) and press Start. Keep the sidebar expanded, playlists shown in the sidebar, and
+nothing playing. For each step check: the window is dimmed except a highlighted box with a coloured
+outline around the target; the bubble sits next to it and is fully on screen; title and text match;
+the counter reads "N of 7".
+
+12. Step 1 "Your library": the My library group in the sidebar. Back is greyed out.
+13. Step 2 "Add music": the Downloader entry in the sidebar. Text mentions the Downloader and Trash.
+14. Step 3 "Playlists": the Playlists group. With no playlists, an "Example" box shows "Road trip,
+    24 songs" and "Focus, 12 songs" with playlist icons.
+15. Step 4 "Moving around": the back and forward buttons at the top left.
+16. Step 5 "Home and search": the Home button and the search box in the middle of the top bar.
+17. Step 6 "The player bar": the whole player bar at the bottom. With nothing playing, an "Example"
+    box shows "Sample song, Sample artist".
+18. Step 7 "The app menu": the menu button at the top right. The Next button reads Done.
+19. Press Done. Expect: the dim and bubble go away and the app works normally.
+20. Check that no step talks about how to use the Downloader or Library Health beyond saying where
+    they are.
+
+## 3. Buttons
+
+21. Help > Tours > Getting around mubox (see section 6). Press Next three times, then Back once.
+    Expect: step 3 of 7, Playlists.
+22. Press Skip tour. Expect: the tour closes at once.
+23. Start it again and press Skip tour on step 1, then again on step 7. Expect: it closes each time.
+24. While a step shows, click on the dimmed area and on the highlighted element. Expect: nothing
+    happens behind the tour (no page opens, no menu).
+
+## 4. Keyboard
+
+25. Start the tour. Right arrow: next step. Enter: next step. Left arrow: back. On step 1, Left
+    arrow: stays on step 1.
+26. Esc: the tour closes.
+27. Start again, go to step 7, press Enter. Expect: the tour finishes (same as Done).
+28. Play a song, then start the tour. Press the arrows and Enter. Expect: only the tour reacts (the
+    player does not seek or skip, nothing else opens).
+
+## 5. Sample items
+
+29. Create a playlist (any name). Start the tour and go to step 3. Expect: no Example box.
+30. Play any song. Go to step 6. Expect: no Example box.
+31. Delete the test playlist if you like and stop playback.
+
+## 6. Help menu
+
+32. Open the app menu (top right). Expect: a Help entry with a help icon and an arrow, between the
+    update entry and View release notes, spaced like the other entries.
+33. Hover Help. Expect: a submenu built like the music-folder submenu, with a "Tours" label, the
+    entry "Getting around mubox", a divider and "Restart all tours".
+34. After finishing the tour (section 2), the entry shows a tick. After skipping it, it shows a play
+    icon and no tick.
+35. Click "Getting around mubox" after finishing it. Expect: the tour starts again from step 1.
+36. Click "Restart all tours". Expect: the menu closes and within a second the welcome popup shows.
+    Press Start: the tour runs from step 1. The Help entry has no tick until you finish again.
+
+## 7. The setting
+
+37. Settings > General. Expect: a "Tours" section with the switch "Offer tours automatically" (on)
+    and its description, laid out like the other settings rows.
+38. Turn it off. Reset with the DevTools line (step 4), not Restart all. Expect: no popup.
+39. With it off, Help > Tours > Getting around mubox still starts the tour.
+40. With it off, Restart all tours still shows the popup (asking for it counts).
+41. Turn it back on, close and reopen Settings. Expect: still on. Quit and run `pnpm dev`: still on.
+
+## 8. Targets that are missing or move
+
+42. Collapse the sidebar (drag its edge to the left). Start the tour. Expect: step 1 highlights the
+    whole collapsed sidebar, step 2 highlights the Downloader icon, step 3 (Playlists) is left out
+    after about a second and the counter drops to "of 6". No error, no stuck dim.
+43. Expand the sidebar. In Settings > General > Sidebar turn off "Sidebar playlist list". Start the
+    tour. Expect: the Playlists step is left out. Turn the setting back on.
+44. Collapse the sidebar again, start the tour and go to step 4 (Moving around). Press Back.
+    Expect: step 2 (the Downloader icon), jumping over the missing Playlists step. Expand the
+    sidebar again.
+45. During a step, resize the window and maximise it. Expect: the highlight and bubble follow the
+    element.
+46. Switch the theme to a light one and a dark one (Settings > General > Theme) and run a few steps.
+    Expect: text is readable and the outline uses the theme's main colour.
+
+## 9. Progress is saved
+
+47. Reset (step 4), Start, go to step 3, quit the app with the window close button. Run `pnpm dev`.
+    Expect: no popup (the tour was started), no tick in Help.
+48. In DevTools Console run `JSON.parse(localStorage.getItem('store_mubox_tours'))`. Expect:
+    `state.progress.navigation` with `status`, `lastStep` and `version: 1`, and `state.autoOffer`.
+
+## 10. Nothing else broke
+
+49. Sidebar links, the Downloader and Trash entries, back/forward, Home, search, the player bar and
+    every other app-menu entry work as before when no tour is running.
+50. Open the app menu's music-folder submenu (if shown) and Settings: unchanged.
+
+## Report
+
+List the step numbers that failed with what you saw, then "All other steps passed".
