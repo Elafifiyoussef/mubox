@@ -4,6 +4,7 @@ import isElectron from 'is-electron';
 import styles from './default-layout.module.css';
 
 import { ContextMenuController } from '/@/renderer/features/context-menu/context-menu-controller';
+import { TourRoot } from '/@/renderer/features/tours/components/tour-root';
 import { MainContent } from '/@/renderer/layouts/default-layout/main-content';
 import { PlayerBar } from '/@/renderer/layouts/default-layout/player-bar';
 import { TopBar } from '/@/renderer/layouts/default-layout/top-bar';
@@ -48,6 +49,7 @@ export const DefaultLayout = ({ shell }: DefaultLayoutProps) => {
                 <PlayerBar />
             </div>
             <ContextMenuController.Root />
+            {hasServer && !shell && <TourRoot />}
         </>
     );
 };

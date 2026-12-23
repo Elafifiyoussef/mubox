@@ -5,8 +5,7 @@
     overflow: hidden;
 }
 
-/* the panel keeps its own width while the column grows: it is uncovered from its left edge as the
-   page makes room, which reads as sliding in from the right */
+/* the panel keeps its own width; the column takes its width at once and the panel slides in from the right */
 .right-sidebar-container {
     position: absolute;
     inset: 0 auto 0 0;

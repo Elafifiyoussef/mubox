@@ -35,8 +35,23 @@ export const runtimeDir = () =>
 export const devBackendDir = () =>
     app.isPackaged ? null : firstExisting([join(app.getAppPath(), '..', 'mubox', 'app')]);
 
+/** False when the library or the tools are missing, for example while an update is still copying them. */
+export const hasLocalAppFiles = () => {
+    const runtime = runtimeDir();
+    return (
+        existsSync(navidromeExe()) &&
+        runtime !== null &&
+        existsSync(join(runtime, 'python', 'python.exe'))
+    );
+};
+
+/**
+ * The installed Windows app always runs its own library: with files missing it says so (state
+ * `incomplete`) and never falls back to the screens for other servers. `pnpm dev` without the files
+ * still connects to a server.
+ */
 export const isLocalAppSupported = () =>
-    process.platform === 'win32' && existsSync(navidromeExe()) && runtimeDir() !== null;
+    process.platform === 'win32' && (app.isPackaged || hasLocalAppFiles());
 
 const data = (...parts: string[]) => join(app.getPath('userData'), ...parts);
 

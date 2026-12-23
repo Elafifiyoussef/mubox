@@ -1,3 +1,4 @@
+import { isLocalApp } from '/@/renderer/features/local-library/is-local-app';
 import { getMuboxApiBase } from '/@/renderer/features/mubox/constants';
 import {
     sampleAnswer,
@@ -70,6 +71,9 @@ const answerSample = async <T>(answer: SampleResult): Promise<T> => {
     throw new MuboxError('http', 409, answer.message);
 };
 
+/** The local app shows the library while its backend still starts: requests wait, they don't fail. */
+const backendStarted = () => (isLocalApp ? window.api.localLibrary.toolsReady() : undefined);
+
 export async function muboxFetch<T>(path: string, options: MuboxRequestOptions = {}): Promise<T> {
     const { body, method = 'GET', query, signal, upload } = options;
 
@@ -79,6 +83,8 @@ export async function muboxFetch<T>(path: string, options: MuboxRequestOptions =
     let contentType: Record<string, string> = {};
     if (upload) contentType = { 'Content-Type': upload.type || 'application/octet-stream' };
     else if (body !== undefined) contentType = { 'Content-Type': 'application/json' };
+
+    await backendStarted();
 
     let response: Response;
     try {
@@ -133,6 +139,8 @@ export async function muboxFetchBlob(
 ): Promise<Blob> {
     const sample = sampleBlob(path);
     if (sample) return sample;
+
+    await backendStarted();
 
     let response: Response;
     try {

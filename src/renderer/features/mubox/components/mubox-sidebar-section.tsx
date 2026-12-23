@@ -106,7 +106,7 @@ export const MuboxSidebarSection = ({ variant = 'expanded' }: MuboxSidebarSectio
     }
 
     return (
-        <Accordion.Item value="mubox">
+        <Accordion.Item data-tour="nav-mubox" value="mubox">
             <Accordion.Control>
                 <Text fw={500} variant="secondary">
                     {t('mubox.nav.title')}

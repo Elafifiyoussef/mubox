@@ -1,6 +1,7 @@
 import isElectron from 'is-electron';
 
 import i18n from '/@/i18n/i18n';
+import { isLocalApp } from '/@/renderer/features/local-library/is-local-app';
 import { useAuthStore } from '/@/renderer/store';
 import { toast } from '/@/shared/components/toast/toast';
 import { ServerListItem } from '/@/shared/types/types';
@@ -13,10 +14,16 @@ export const authenticationFailure = (currentServer: null | ServerListItem, mess
     const store = useAuthStore.getState();
     const serverId = currentServer?.id ?? store.currentServer?.id;
 
-    toast.error({
-        id: AUTH_FAILURE_TOAST_ID,
-        message: message ?? (i18n.t('error.sessionExpiredError') as string),
-    });
+    // The local app signs in again by itself (LocalAppGate), and refusals are reported with a delay:
+    // one that belongs to an earlier sign-in, or to none, must not sign it out again.
+    if (isLocalApp && currentServer?.ndCredential !== store.currentServer?.ndCredential) return;
+
+    if (!isLocalApp) {
+        toast.error({
+            id: AUTH_FAILURE_TOAST_ID,
+            message: message ?? (i18n.t('error.sessionExpiredError') as string),
+        });
+    }
 
     if (!serverId) {
         return;

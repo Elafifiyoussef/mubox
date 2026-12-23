@@ -660,11 +660,16 @@ export const muboxEn = {
             actions: {
                 cancel: 'Cancel',
                 cancelAll: 'Cancel all',
+                clearList: 'Clear list',
+                clearListHint:
+                    'Empties this list only. The songs stay in your library and nothing is deleted.',
                 hideDetails: 'Hide details',
                 retry: 'Retry',
                 retryAll: 'Retry all',
                 showDetails: 'Show details',
+                undo: 'Undo',
             },
+            cleared: 'List cleared.',
             detail: {
                 playlist: 'Playlist',
                 uploader: 'Uploader',
@@ -680,6 +685,7 @@ export const muboxEn = {
                 waiting: 'Waiting',
             },
             recent: 'Recently downloaded',
+            recentCleared: 'Your songs are still in your library. New downloads show up here.',
             recentEmpty: 'Nothing downloaded yet. Checked links you download show up here.',
             seeAll: 'See all in Tracks',
             states: {
@@ -709,12 +715,20 @@ export const muboxEn = {
             button: 'Check',
             checking: 'Checking, a few seconds per link',
             failedMany: '{{count}} links could not be checked',
-            hint: 'Ctrl + Enter to check',
+            hint: 'Enter adds a link, Ctrl + Enter checks',
+            kind: {
+                album: 'Album',
+                mix: 'Mix',
+                playlist: 'Playlist',
+                video: 'Video',
+            },
             label: 'YouTube links',
             okAll_one: '{{count}} link ok',
             okAll_other: '{{count}} links ok',
             okSome: '{{ok}} of {{total}} ok',
-            placeholder: 'Paste YouTube or YouTube Music links: videos or playlists, one per line',
+            personalMix: 'My Mix links cannot be downloaded.',
+            placeholder:
+                'Paste or type YouTube or YouTube Music links: videos, playlists, albums or mixes',
             removeLink: 'Remove this link',
         },
         eta: {
@@ -732,10 +746,27 @@ export const muboxEn = {
             download: 'Download',
             downloadHint:
                 '{{eta}} for these. {{waiting}} already in the queue: {{allEta}} until all are done.',
+            from: 'From video',
+            getMix: 'Get its mix instead',
             hideVideos: 'Hide videos',
             inLibrary: 'In library',
+            loadMore: 'Load {{count}} more',
+            max: 'Max videos',
+            mix: 'Mix',
             nothingSelected: 'Nothing selected',
+            pickAll: 'Pick all',
+            picked_one: '{{count}} song picked, only it downloads',
+            picked_other: '{{count}} songs picked, only these download',
+            pickHint: 'Click songs to download only those, shift-click picks a range',
+            pickNone: 'Pick none',
             playlist: 'Playlist',
+            range: 'videos {{from}}-{{to}}',
+            rangeOf: 'videos {{from}}-{{to}} of {{total}}',
+            reload: 'Reload',
+            reloadHelp: 'Read the list again: {{max}} videos from video {{from}}',
+            remove: 'Remove from the list',
+            reverse: 'Last video first',
+            reversed: 'First video first',
             selected_one: '{{count}} video selected',
             selected_other: '{{count}} videos selected',
             videos_one: '{{count}} video',
@@ -823,6 +854,8 @@ export const muboxEn = {
             'The app keeps the new password and signs in with it. Leave the field as it is to use a new random one.',
         errorTitle: 'mubox could not start',
         hidePassword: 'Hide password',
+        incompleteBody:
+            'Some of its files are missing. If mubox was just updated, wait a moment and try again. If this keeps happening, install mubox again: your music, playlists and settings stay.',
         lockedBody:
             'The saved password of your library cannot be read on this PC (this happens after copying the data to another PC or Windows user). Resetting gives the account a new password. Your music, play counts and playlists stay.',
         lockedTitle: 'Your library needs a new password',
@@ -906,6 +939,18 @@ export const muboxEn = {
         health: { title: 'Library Health' },
         trash: { title: 'Trash' },
     },
+    playerBar: {
+        buttons: 'Player bar buttons',
+        buttons_description:
+            'Select the buttons and order in which they appear on the right of the player bar',
+        cast: 'Cast to device',
+        lyrics: 'Lyrics',
+        nowPlaying: 'Now playing view',
+        playerSettings: 'Player settings',
+        queue: 'Queue',
+        sleepTimer: 'Sleep timer',
+        volume: 'Volume',
+    },
     playlistAlbum: {
         apply: 'Apply',
         body: 'Paste a YouTube playlist or album link: the songs here get its title as album and their position in it as track number. This is saved right away.',
@@ -939,6 +984,63 @@ export const muboxEn = {
         retry: 'Retry',
         unauthorized: 'Sign in again to use the library tools.',
         unreachable: 'The library tools are not reachable right now.',
+    },
+    tours: {
+        back: 'Back',
+        counter: '{{position}} of {{total}}',
+        done: 'Done',
+        menu: {
+            help: 'Help',
+            restartAll: 'Restart all tours',
+            tours: 'Tours',
+        },
+        navigation: {
+            steps: {
+                downloader: {
+                    body: 'The Downloader is where new music comes in: paste a YouTube link there. Trash, with the songs you removed, sits next to it.',
+                    title: 'Add music',
+                },
+                history: {
+                    body: 'Go back and forward between the screens you opened.',
+                    title: 'Moving around',
+                },
+                library: {
+                    body: 'Your music by albums, artists, songs, genres and folders. Pick one to open it.\nYou can hide or reorder these in Settings > General > Sidebar configuration.',
+                    title: 'Your library',
+                },
+                menu: {
+                    body: 'Settings, updates and Help live in this menu. Help > Tours plays this tour again.',
+                    title: 'The app menu',
+                },
+                player: {
+                    body: 'What is playing now, with play, pause, skip, volume and the queue.',
+                    title: 'The player bar',
+                },
+                playlists: {
+                    body: 'Your playlists live here. You can add a new one with the + button.',
+                    title: 'Playlists',
+                },
+                search: {
+                    body: 'The house button takes you Home. The search box finds any song, album, artist or playlist in your library.',
+                    title: 'Home and search',
+                },
+            },
+            title: 'Getting around mubox',
+        },
+        next: 'Next',
+        offer: {
+            body: 'Take a short tour of where everything is in mubox? It takes about a minute.',
+            notNow: 'Not now',
+            start: 'Start',
+            title: 'Welcome to mubox',
+        },
+        settings: {
+            autoOffer: 'Offer tours automatically',
+            autoOfferDescription:
+                'Offer the welcome tour on first launch and start a screen tour the first time you open that screen. You can always replay tours from Help in the app menu.',
+            title: 'Tours',
+        },
+        skip: 'Skip tour',
     },
     trash: {
         badge: { again: 'Downloaded again', gone: 'File gone' },

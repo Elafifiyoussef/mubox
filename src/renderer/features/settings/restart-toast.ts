@@ -7,12 +7,16 @@ const ipc = isElectron() ? window.api.ipc : null;
 
 export const openRestartRequiredToast = (message?: string) => {
     return toast.warn({
+        action: {
+            below: true,
+            label: t('common.restartNow'),
+            onClick: () => {
+                ipc?.send('app-restart');
+            },
+        },
         autoClose: false,
         id: 'restart-toast',
         message: message || t('common.forceRestartRequired'),
-        onClose: () => {
-            ipc?.send('app-restart');
-        },
         title: t('common.restartRequired'),
     });
 };

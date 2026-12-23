@@ -11,7 +11,14 @@ import clsx from 'clsx';
 
 import styles from './toast.module.css';
 
+import { Button } from '/@/shared/components/button/button';
+
 interface NotificationProps extends Omit<NotificationData, 'message'> {
+    /**
+     * a small button on the right, lined up with the close button (e.g. Undo); it closes the toast.
+     * `below` puts it under the message instead, for long messages that would be squeezed.
+     */
+    action?: { below?: boolean; label: string; onClick: () => void };
     message?: string;
     onClose?: () => void;
     type?: 'error' | 'info' | 'success' | 'warning';
@@ -24,13 +31,20 @@ const getTitle = (type: NotificationProps['type']) => {
     return 'Info';
 };
 
-const showToast = ({ message, onClose, type, ...props }: NotificationProps) => {
+let actionToasts = 0;
+
+const showToast = ({ action, message, onClose, type, ...props }: NotificationProps) => {
+    const id = props.id ?? (action ? `toast-action-${++actionToasts}` : undefined);
+
     return notifications.show({
         ...props,
         classNames: {
-            body: styles.body,
+            body: clsx(styles.body, {
+                [styles.bodyActionBelow]: action?.below,
+                [styles.bodyWithAction]: action,
+            }),
             closeButton: styles.closeButton,
-            description: styles.description,
+            description: clsx(styles.description, { [styles.descriptionWithAction]: action }),
             loader: styles.loader,
             root: clsx(styles.root, {
                 [styles.error]: type === 'error',
@@ -40,7 +54,25 @@ const showToast = ({ message, onClose, type, ...props }: NotificationProps) => {
             }),
             title: styles.title,
         },
-        message: message ?? '',
+        id,
+        message: action ? (
+            <>
+                <span className={styles.message}>{message}</span>
+                <Button
+                    className={clsx(styles.action, { [styles.actionBelow]: action.below })}
+                    onClick={() => {
+                        action.onClick();
+                        if (id) hideNotification(id);
+                    }}
+                    size="compact-sm"
+                    variant="default"
+                >
+                    {action.label}
+                </Button>
+            </>
+        ) : (
+            (message ?? '')
+        ),
         onClose,
         title: getTitle(type),
         withBorder: true,

@@ -89,7 +89,11 @@ button {
     -webkit-app-region: no-drag;
 }
 
-/* A click on a drag area never reaches the page, so an open menu would not close on it. */
+/*
+ * While a menu, popup or list is open, no part of the window is a drag area. A click on a drag area (the top bar)
+ * goes to the system to move the window and never reaches the page, so an open menu would not close on it. Once it
+ * closes, the drag areas work again.
+ */
 body:has([role='menu'], [role='dialog'], [role='listbox']) * {
     -webkit-app-region: no-drag !important;
 }

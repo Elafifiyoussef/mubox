@@ -23,6 +23,7 @@ import {
 import {
     dataPaths,
     devBackendDir,
+    hasLocalAppFiles,
     isLocalAppSupported,
     navidromeExe,
     runtimeDir,
@@ -166,6 +167,8 @@ const navidrome = new Service(
             ND_AUTHREQUESTLIMIT: '0',
             ND_DATAFOLDER: dataPaths.navidrome(),
             ND_ENABLEINSIGHTSCOLLECTOR: 'false',
+            // the one the app ships: without it, songs Navidrome has to convert fail on a PC with no ffmpeg
+            ND_FFMPEGPATH: runtime('bin', 'ffmpeg.exe'),
             ND_LOGLEVEL: 'info',
             ND_MUSICFOLDER: getMusicFolder() ?? '',
             ND_PORT: String(port),
@@ -305,18 +308,23 @@ const makeFolders = () => {
     if (music) mkdirSync(music, { recursive: true });
 };
 
-/** Navidrome and the token helper. The helper is only needed for some downloads: it may fail. */
+let helper: Promise<unknown> = Promise.resolve();
+// after a normal start the library shows before the backend is up: its requests wait for this
+let toolsReady: Promise<unknown> = Promise.resolve();
+
+/** Navidrome, which is all the library needs. The token helper starts alongside (see startTools). */
 const startLibrary = async () => {
     makeFolders();
-    const helper = tokenHelper
+    // only needed for some downloads: it may fail
+    helper = tokenHelper
         .start()
         .catch((err) => log.error('Local app: the token helper did not start', err));
     await navidrome.start();
-    await helper;
 };
 
+/** The backend, which needs the token helper's address. */
 const startTools = async (username: string, password: string, session: Session) => {
-    setState('starting', undefined, 'tools');
+    await helper;
     await backend.start();
     await connectTools(username, password, session);
 };
@@ -328,6 +336,13 @@ const fail = (err: unknown) => {
 };
 
 const startNow = async () => {
+    if (!hasLocalAppFiles()) {
+        log.error('Local app: files of this install are missing', {
+            navidrome: navidromeExe(),
+            runtime: runtimeDir(),
+        });
+        return setState('incomplete');
+    }
     const account = getStoredAccount();
     if (!account || !getMusicFolder()) return setState('setup');
     const password = readPassword(account);
@@ -343,8 +358,12 @@ const startNow = async () => {
             if (err instanceof NavidromeError && err.status === 401) return setState('locked');
             throw err;
         }
-        await startTools(account.username, password, session);
+        // the library shows now; this job stays in the queue until the tools are up, so a move or a
+        // password change still waits for them
+        const tools = startTools(account.username, password, session);
+        toolsReady = tools.catch(() => {});
         setState('running');
+        await tools;
     } catch (err) {
         fail(err);
     }
@@ -375,6 +394,7 @@ const setupNow = async ({ musicFolder, username }: LocalAppSetup) => {
         saveAccount(name, password);
         const session = await login(name, password);
 
+        setState('starting', undefined, 'tools');
         await startTools(name, password, session);
 
         setState('starting', undefined, 'scan');
@@ -576,6 +596,7 @@ const moveNow = async (wanted: string): Promise<LocalAppMoveResult> => {
         await startLibrary();
         setState('starting', undefined, 'account');
         const session = await login(account.username, password);
+        setState('starting', undefined, 'tools');
         await startTools(account.username, password, session);
         setState('starting', undefined, 'scan');
         await startScan(account.username, session, true).catch((err) =>
@@ -634,6 +655,10 @@ ipcMain.on('local-app-supported', (event) => {
 });
 
 ipcMain.handle('local-app-status', () => status());
+
+ipcMain.handle('local-app-tools-ready', async () => {
+    await toolsReady;
+});
 
 ipcMain.handle('local-app-defaults', (): LocalAppDefaults => ({
     musicFolder: join(app.getPath('music'), 'mubox'),
