@@ -6,105 +6,97 @@ import styles from './health.module.css';
 
 import { CleanupCover } from '/@/renderer/features/mubox/api/cleanup-api';
 import { fieldLabel } from '/@/renderer/features/mubox/health/format';
-import { LongArrow } from '/@/renderer/features/mubox/health/long-arrow';
 import { useMuboxCoverSrc } from '/@/renderer/features/mubox/hooks/use-mubox-cover';
-import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
+import { diffText } from '/@/renderer/features/mubox/lib/text-diff';
 import { Icon } from '/@/shared/components/icon/icon';
 import { Table } from '/@/shared/components/table/table';
 
-/** The arrow at the end of a card's head that hides the card's details or shows them again. */
-export const CollapseButton = ({ onToggle, open }: { onToggle: () => void; open: boolean }) => {
-    const { t } = useTranslation();
-    const label = open ? t('mubox.cleanup.card.collapse') : t('mubox.cleanup.card.expand');
-    return (
-        <ActionIcon
-            aria-expanded={open}
-            aria-label={label}
-            icon={open ? 'arrowUpS' : 'arrowDownS'}
-            onClick={onToggle}
-            tooltip={{ label }}
-            variant="subtle"
-        />
-    );
-};
-
 /**
- * A value as text, in a box like a list beside it. Shows in full on hover. A note (such as where it
- * came from) goes after it in the box, smaller and muted.
+ * A change in one line: what goes is crossed out in red, what comes is green, and what stays
+ * is plain. An undone change keeps its marks without the colors.
  */
-export const ValueBox = ({
-    note,
+export const ChangeText = ({
+    after,
+    before,
     undone,
-    value,
 }: {
-    note?: string;
+    after: string;
+    before: string;
     undone?: boolean;
-    value: string;
 }) => (
-    <span className={styles.currentText}>
-        <span className={clsx(styles.valueText, undone && styles.undone)} title={value}>
-            {value}
-        </span>
-        {note && (
-            <span className={styles.optionMeta} title={note}>
-                {note}
-            </span>
-        )}
+    <span className={clsx(styles.changeText, undone && styles.changeUndone)}>
+        {diffText(before, after).map(({ kind, text }, index) => {
+            if (kind === 'kept') return <span key={index}>{text}</span>;
+            if (kind === 'removed') {
+                return (
+                    <del className={styles.removed} key={index}>
+                        {text}
+                    </del>
+                );
+            }
+            return (
+                <ins className={styles.added} key={index}>
+                    {text}
+                </ins>
+            );
+        })}
     </span>
 );
 
 interface ChangeRowProps {
-    /** What the song had (or has now): text goes in a box, anything else as it is. */
-    current: ReactNode;
+    /** The change: marked text, pictures, or a box to type in. */
+    children: ReactNode;
+    /** The end of the line: the menu of choices, or Undo. None when there is nothing to choose. */
+    end?: ReactNode;
     field: string;
-    label?: string;
-    suggestion: ReactNode;
 }
 
-/** One change on one line: the field, then the value before, an arrow and the value after. */
-export const ChangeRow = ({ current, field, label, suggestion }: ChangeRowProps) => (
+/** One change on one line: the field, what changes, and what can be done about it. */
+export const ChangeRow = ({ children, end, field }: ChangeRowProps) => (
     <Table.Tr>
-        <Table.Td className={styles.fieldCell}>{label ?? fieldLabel(field)}</Table.Td>
+        <Table.Td className={styles.fieldCell}>{fieldLabel(field)}</Table.Td>
         <Table.Td>
-            <div className={styles.changeLine}>
-                <span className={styles.current}>
-                    {typeof current === 'string' ? <ValueBox value={current} /> : current}
-                </span>
-                <LongArrow />
-                {suggestion}
-            </div>
+            <div className={styles.changeLine}>{children}</div>
         </Table.Td>
+        <Table.Td className={styles.endCell}>{end}</Table.Td>
     </Table.Tr>
 );
 
 /** The rows of a card, in the same plain table as the hotkeys in Settings. */
 export const ChangeTable = ({ children }: { children: ReactNode }) => (
-    <Table className={styles.changes} highlightOnHover={false} withColumnBorders withRowBorders>
+    <Table
+        borderColor="var(--theme-colors-border)"
+        className={styles.changes}
+        highlightOnHover={false}
+        withRowBorders
+    >
         <Table.Tbody>{children}</Table.Tbody>
     </Table>
 );
 
 /**
- * A cover as a thumbnail and its size. The song's cover file is only the one it has now, so a cover
- * that isn't on the song any more (live false) shows as an empty box with its size.
+ * A cover as a thumbnail and its size, marked like text when it goes or comes. The song's cover file is
+ * only the one it has now, so a cover that isn't on the song any more (live false) shows as an empty box
+ * with its size.
  */
 export const CoverThumb = ({
+    change,
     cover,
     live = true,
-    note,
     undone,
     videoId,
 }: {
+    change?: 'added' | 'removed';
     cover: CleanupCover | null;
     live?: boolean;
-    note?: string;
     undone?: boolean;
     videoId: string;
 }) => {
     const { t } = useTranslation();
     const { failed, src } = useMuboxCoverSrc(videoId);
+    const Size = change ? (change === 'added' ? 'ins' : 'del') : 'span';
     return (
-        <span className={styles.thumb}>
+        <span className={clsx(styles.thumb, undone && styles.changeUndone)}>
             {live && cover && !failed && src ? (
                 <img alt="" decoding="async" loading="lazy" src={src} />
             ) : (
@@ -112,16 +104,11 @@ export const CoverThumb = ({
                     <Icon color="muted" icon="emptySongImage" size="lg" />
                 </span>
             )}
-            <span className={clsx(styles.thumbText, undone && styles.undone)}>
+            <Size className={change && styles[change]}>
                 {cover?.width
                     ? t('mubox.cleanup.cover.size', { height: cover.height, width: cover.width })
                     : t('mubox.cleanup.cover.none')}
-            </span>
-            {note && (
-                <span className={styles.optionMeta} title={note}>
-                    {note}
-                </span>
-            )}
+            </Size>
         </span>
     );
 };

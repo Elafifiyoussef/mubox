@@ -6,9 +6,12 @@ import {
     SetStateAction,
     useCallback,
     useContext,
+    useRef,
     useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { IconType } from 'react-icons';
+import { RiAlbumLine, RiMusic2Line, RiPencilLine } from 'react-icons/ri';
 
 import listStyles from '../library/library.module.css';
 import styles from './health.module.css';
@@ -27,27 +30,34 @@ import {
     SongReviewItem,
 } from '/@/renderer/features/mubox/api/cleanup-api';
 import { getMuboxErrorMessage } from '/@/renderer/features/mubox/api/client';
+import { uploadTrackCover } from '/@/renderer/features/mubox/api/mubox-api';
 import { MuboxCover } from '/@/renderer/features/mubox/components/mubox-cover';
-import { ChangeRow, ChangeTable, CoverThumb } from '/@/renderer/features/mubox/health/change-table';
-import { fieldLabel, formatValue, sourceLabel } from '/@/renderer/features/mubox/health/format';
+import {
+    ChangeRow,
+    ChangeTable,
+    ChangeText,
+    CoverThumb,
+} from '/@/renderer/features/mubox/health/change-table';
+import {
+    fieldLabel,
+    formatValue,
+    plainValue,
+    sourceLabel,
+} from '/@/renderer/features/mubox/health/format';
 import { formatLength, SongLine } from '/@/renderer/features/mubox/health/lists';
 import { RELEASE_FIELDS, ReleaseChoice } from '/@/renderer/features/mubox/health/release-choice';
-import {
-    AlbumGroup,
-    ChangeKind,
-    fieldKind,
-    ReviewEntry,
-    visibleFields,
-} from '/@/renderer/features/mubox/health/review-kinds';
+import { AlbumGroup, isIdField, ReviewEntry } from '/@/renderer/features/mubox/health/review-kinds';
 import { SongLink } from '/@/renderer/features/mubox/health/song-link';
+import { useFileUrl, usePictureFile } from '/@/renderer/features/mubox/health/use-picture-file';
 import { useMuboxCoverSrc } from '/@/renderer/features/mubox/hooks/use-mubox-cover';
+import { bumpCoverVersion } from '/@/renderer/features/mubox/lib/cover-version';
 import { Accordion } from '/@/shared/components/accordion/accordion';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Badge } from '/@/shared/components/badge/badge';
 import { Button } from '/@/shared/components/button/button';
 import { Drawer } from '/@/shared/components/drawer/drawer';
+import { DropdownMenu } from '/@/shared/components/dropdown-menu/dropdown-menu';
 import { Icon } from '/@/shared/components/icon/icon';
-import { Select } from '/@/shared/components/select/select';
 import { TextInput } from '/@/shared/components/text-input/text-input';
 import { Text } from '/@/shared/components/text/text';
 import { toast } from '/@/shared/components/toast/toast';
@@ -120,7 +130,11 @@ const useKeptState = <T,>(key: string, initial: T) => {
     return [value, set] as const;
 };
 
-type Pick = { index: number; kind: 'option' } | { kind: 'keep' } | { kind: 'own'; value: string };
+type Pick =
+    | { file: File; kind: 'file' }
+    | { index: number; kind: 'option' }
+    | { kind: 'keep' }
+    | { kind: 'own'; value: string };
 
 type SongField = SongReviewItem['data']['fields'][string];
 
@@ -128,72 +142,100 @@ const FIRST: Pick = { index: 0, kind: 'option' };
 
 const pickKey = (pick: Pick) => (pick.kind === 'option' ? `option:${pick.index}` : pick.kind);
 
-const pickOf = (value: string, entry: SongField, field: string): Pick => {
-    if (value === 'keep') return { kind: 'keep' };
-    if (value === 'own') {
-        const now = field === 'cover' || entry.current === null ? '' : formatValue(entry.current);
-        return { kind: 'own', value: now };
-    }
-    return { index: Number(value.split(':')[1]), kind: 'option' };
+/** What the box to type in starts with: the picked suggestion, or what the song has when it is kept. */
+const ownStart = (entry: SongField, pick: Pick) => {
+    if (pick.kind === 'own') return pick.value;
+    return plainValue(pick.kind === 'option' ? entry.options[pick.index]?.value : entry.current);
 };
 
 const choiceOf = (picks: Record<string, Pick>, fields: string[]): ReviewChoice => {
     const choice: ReviewChoice = {};
     for (const field of fields) {
         const pick = picks[field] ?? FIRST;
-        if (pick.kind === 'keep') choice[field] = { skip: true };
+        // a picture from the PC is sent on its own, before the card
+        if (pick.kind === 'keep' || pick.kind === 'file') choice[field] = { skip: true };
         else if (pick.kind === 'own') choice[field] = { value: pick.value };
         else choice[field] = { option: pick.index };
     }
     return choice;
 };
 
-/** How sure a suggestion is, as "88%" ("60%, a guess"). Where it comes from shows on hover. */
-const OptionMeta = ({ option }: { option: CleanupOption }) => {
-    const { t } = useTranslation();
-    const score = t('mubox.cleanup.card.score', { score: option.score });
-    return (
-        <span className={styles.optionMeta} title={sourceLabel(option.source)}>
-            {option.guess ? `${score}, ${t('mubox.cleanup.card.guess')}` : score}
-        </span>
-    );
-};
-
-interface PickListProps {
-    data: { label: string; value: string }[];
+interface PickMenuProps {
     entry: SongField;
     field: string;
+    /** A suggestion's name in the list. */
+    labelOf: (option: CleanupOption) => string;
     onPick: (pick: Pick) => void;
+    /** The ways to give your own value, last in the list. */
+    own: { kind: 'file' | 'own'; label: string; onClick: () => void }[];
     pick: Pick;
 }
 
-/** The list of choices of a row: every suggestion with how sure it is, then Keep and your own. */
-const PickList = ({ data, entry, field, onPick, pick }: PickListProps) => {
-    const byKey = new Map<string, CleanupOption>(
-        entry.options.map((option, index) => [`option:${index}`, option]),
-    );
+/**
+ * The end of a row: a small button that says what is picked (how sure the suggestion is, Keep, or My own)
+ * and opens every suggestion with how sure it is, then Keep and your own. Where a suggestion comes from
+ * shows on hover.
+ */
+const PickMenu = ({ entry, field, labelOf, onPick, own, pick }: PickMenuProps) => {
+    const { t } = useTranslation();
+    const score = (option: CleanupOption) => t('mubox.cleanup.card.score', { score: option.score });
+    const option = pick.kind === 'option' ? entry.options[pick.index] : undefined;
+    const label = option
+        ? score(option)
+        : t(pick.kind === 'keep' ? 'mubox.cleanup.keep' : 'mubox.cleanup.ownPicked');
+    const picked = pickKey(pick);
+
     return (
-        <Select
-            aria-label={fieldLabel(field)}
-            data={data}
-            onChange={(value) => value && onPick(pickOf(value, entry, field))}
-            renderOption={({ option }) => {
-                const source = byKey.get(option.value);
-                return (
-                    <div className={styles.optionLine}>
-                        <span>{option.label}</span>
-                        {source && <OptionMeta option={source} />}
-                    </div>
-                );
-            }}
-            value={pickKey(pick)}
-        />
+        <DropdownMenu position="bottom-end" returnFocus={false}>
+            <DropdownMenu.Target>
+                <Button
+                    aria-label={`${fieldLabel(field)}: ${label}`}
+                    px="sm"
+                    rightSection={<Icon icon="arrowDownS" />}
+                    size="sm"
+                    // the shared button leaves room after an icon, for one before the text
+                    styles={{ section: { marginInlineEnd: 0 } }}
+                    title={option && sourceLabel(option.source)}
+                    variant="subtle"
+                >
+                    {label}
+                </Button>
+            </DropdownMenu.Target>
+            <DropdownMenu.Dropdown>
+                {entry.options.map((option, index) => (
+                    <DropdownMenu.Item
+                        isSelected={picked === `option:${index}`}
+                        key={index}
+                        onClick={() => onPick({ index, kind: 'option' })}
+                        rightSection={
+                            <span className={styles.optionMeta}>
+                                {option.guess
+                                    ? `${score(option)}, ${t('mubox.cleanup.card.guess')}`
+                                    : score(option)}
+                            </span>
+                        }
+                        title={sourceLabel(option.source)}
+                    >
+                        {labelOf(option)}
+                    </DropdownMenu.Item>
+                ))}
+                <DropdownMenu.Item
+                    isSelected={picked === 'keep'}
+                    onClick={() => onPick({ kind: 'keep' })}
+                >
+                    {t('mubox.cleanup.keep')}
+                </DropdownMenu.Item>
+                {own.map(({ kind, label, onClick }) => (
+                    <DropdownMenu.Item isSelected={picked === kind} key={kind} onClick={onClick}>
+                        {label}
+                    </DropdownMenu.Item>
+                ))}
+            </DropdownMenu.Dropdown>
+        </DropdownMenu>
     );
 };
 
 interface FieldRowProps {
-    /** What the song has now, when it is not the entry's (an album group's "differs per song"). */
-    current?: string;
     entry: SongField;
     field: string;
     onPick: (pick: Pick) => void;
@@ -201,40 +243,87 @@ interface FieldRowProps {
 }
 
 /**
- * A song field. Its suggestion is a list that holds every suggestion with where it comes from and
- * how sure it is, then Keep and Type my own. Type my own adds a box beside the list.
+ * A song field: what the pick changes, marked in the text. Type my own turns the text into a box: Enter
+ * or a click elsewhere is done with it, Escape goes back to the pick before.
  */
-const FieldRow = ({ current, entry, field, onPick, pick }: FieldRowProps) => {
+const FieldRow = ({ entry, field, onPick, pick }: FieldRowProps) => {
     const { t } = useTranslation();
-    const data = [
-        ...entry.options.map((option, index) => ({
-            label: formatValue(option.value, field),
-            value: `option:${index}`,
-        })),
-        { label: t('mubox.cleanup.keep'), value: 'keep' },
-        { label: t('mubox.cleanup.own'), value: 'own' },
-    ];
+    const [before, setBefore] = useState<null | Pick>(null);
+    const typed = useRef<null | string>(null);
+    const current = plainValue(entry.current, field);
+
+    const change = () => {
+        if (before && pick.kind === 'own') {
+            return (
+                <TextInput
+                    aria-label={fieldLabel(field)}
+                    autoFocus
+                    className={styles.ownInput}
+                    onBlur={() => setBefore(null)}
+                    onChange={(event) => {
+                        typed.current = event.currentTarget.value;
+                        onPick({ kind: 'own', value: event.currentTarget.value });
+                    }}
+                    onFocus={(event) => event.currentTarget.select()}
+                    onKeyDown={(event) => {
+                        // an Enter or Escape that only ends Japanese typing is not for the box
+                        if (event.nativeEvent.isComposing) return;
+                        if (event.key === 'Enter') setBefore(null);
+                        if (event.key === 'Escape') {
+                            // the panel around it would close too
+                            event.stopPropagation();
+                            onPick(before);
+                            setBefore(null);
+                        }
+                    }}
+                    placeholder={t('mubox.cleanup.ownPlaceholder')}
+                    size="sm"
+                    value={pick.value}
+                />
+            );
+        }
+        if (pick.kind === 'keep') {
+            return (
+                <Text isMuted size="md">
+                    {current || t('mubox.cleanup.staysEmpty')}
+                </Text>
+            );
+        }
+        const after =
+            pick.kind === 'option'
+                ? plainValue(entry.options[pick.index]?.value, field)
+                : ownStart(entry, pick);
+        return <ChangeText after={after} before={current} />;
+    };
 
     return (
         <ChangeRow
-            current={current ?? formatValue(entry.current, field)}
-            field={field}
-            suggestion={
-                <div className={styles.pick}>
-                    <PickList data={data} entry={entry} field={field} onPick={onPick} pick={pick} />
-                    {pick.kind === 'own' && (
-                        <TextInput
-                            aria-label={t('mubox.cleanup.ownPlaceholder')}
-                            onChange={(event) =>
-                                onPick({ kind: 'own', value: event.currentTarget.value })
-                            }
-                            placeholder={t('mubox.cleanup.ownPlaceholder')}
-                            value={pick.value}
-                        />
-                    )}
-                </div>
+            end={
+                <PickMenu
+                    entry={entry}
+                    field={field}
+                    labelOf={(option) => formatValue(option.value, field)}
+                    onPick={onPick}
+                    own={[
+                        {
+                            kind: 'own',
+                            label: t('mubox.cleanup.own'),
+                            onClick: () => {
+                                setBefore(pick);
+                                onPick({
+                                    kind: 'own',
+                                    value: typed.current ?? ownStart(entry, pick),
+                                });
+                            },
+                        },
+                    ]}
+                    pick={pick}
+                />
             }
-        />
+            field={field}
+        >
+            {change()}
+        </ChangeRow>
     );
 };
 
@@ -301,63 +390,97 @@ const CoverPreview = ({ url }: { url: null | string }) => {
 };
 
 interface CoverRowProps {
-    current?: string;
     entry: SongField;
     onPick: (pick: Pick) => void;
     pick: Pick;
     videoId: string;
 }
 
+/** What the backend takes as a cover (PUT /tracks/{id}/cover). */
 /**
- * The cover, as a row like the others: the cover now, an arrow, then the picked one and its list:
- * each suggested cover, Keep, or a link to a picture of your own.
+ * The cover, as a row like the others: the cover now, then the picked one: a suggestion, a picture from
+ * the PC, or a link to one.
  */
-const CoverRow = ({ current, entry, onPick, pick, videoId }: CoverRowProps) => {
+const CoverRow = ({ entry, onPick, pick, videoId }: CoverRowProps) => {
     const { t } = useTranslation();
-    const data = [
-        ...entry.options.flatMap((option, index) => {
-            const value = option.value as CoverValue;
-            if (!value?.url) return [];
-            const label = value.size
-                ? t('mubox.cleanup.cover.suggestedSize', { size: value.size })
-                : t('mubox.cleanup.cover.suggested');
-            return [{ label, value: `option:${index}` }];
-        }),
-        { label: t('mubox.cleanup.keep'), value: 'keep' },
-        { label: t('mubox.cleanup.cover.link'), value: 'own' },
-    ];
-    const url =
-        pick.kind === 'option'
-            ? ((entry.options[pick.index]?.value as CoverValue)?.url ?? null)
-            : pick.kind === 'own'
-              ? pick.value.trim() || null
-              : null;
+    const labelOf = (option: CleanupOption) => {
+        const size = (option.value as CoverValue)?.size;
+        return size
+            ? t('mubox.cleanup.cover.suggestedSize', { size })
+            : t('mubox.cleanup.cover.suggested');
+    };
+    const option = pick.kind === 'option' ? entry.options[pick.index] : undefined;
+    const fileUrl = useFileUrl(pick.kind === 'file' ? pick.file : null);
+    const url = {
+        file: fileUrl,
+        keep: null,
+        option: (option?.value as CoverValue)?.url ?? null,
+        own: pick.kind === 'own' ? pick.value.trim() || null : null,
+    }[pick.kind];
+
+    const chooseFile = usePictureFile((file) => onPick({ file, kind: 'file' }));
 
     return (
         <ChangeRow
-            current={
-                current ?? (
-                    <CoverThumb cover={entry.current as CleanupCover | null} videoId={videoId} />
-                )
+            end={
+                <PickMenu
+                    entry={entry}
+                    field="cover"
+                    labelOf={labelOf}
+                    onPick={onPick}
+                    own={[
+                        {
+                            kind: 'file',
+                            label: t('mubox.cleanup.cover.file'),
+                            onClick: chooseFile.open,
+                        },
+                        {
+                            kind: 'own',
+                            label: t('mubox.cleanup.cover.link'),
+                            onClick: () =>
+                                onPick({
+                                    kind: 'own',
+                                    value: pick.kind === 'own' ? pick.value : '',
+                                }),
+                        },
+                    ]}
+                    pick={pick}
+                />
             }
             field="cover"
-            suggestion={
-                <div className={styles.pick}>
-                    {pick.kind !== 'keep' && <CoverPreview key={url ?? ''} url={url} />}
-                    <PickList data={data} entry={entry} field="cover" onPick={onPick} pick={pick} />
-                    {pick.kind === 'own' && (
-                        <TextInput
-                            aria-label={t('mubox.cleanup.cover.link')}
-                            onChange={(event) =>
-                                onPick({ kind: 'own', value: event.currentTarget.value })
-                            }
-                            placeholder={t('mubox.cleanup.cover.linkPlaceholder')}
-                            value={pick.value}
-                        />
+        >
+            {(pick.kind === 'keep' || entry.current) && (
+                <CoverThumb
+                    change={pick.kind === 'keep' ? undefined : 'removed'}
+                    cover={entry.current as CleanupCover | null}
+                    videoId={videoId}
+                />
+            )}
+            {pick.kind !== 'keep' && (
+                <span className={styles.thumb}>
+                    <CoverPreview key={url ?? ''} url={url} />
+                    {option && <ins className={styles.added}>{labelOf(option)}</ins>}
+                    {pick.kind === 'file' && (
+                        <ins
+                            className={`${styles.added} ${styles.fileName}`}
+                            title={pick.file.name}
+                        >
+                            {pick.file.name}
+                        </ins>
                     )}
-                </div>
-            }
-        />
+                </span>
+            )}
+            {pick.kind === 'own' && (
+                <TextInput
+                    aria-label={t('mubox.cleanup.cover.link')}
+                    className={styles.ownInput}
+                    onChange={(event) => onPick({ kind: 'own', value: event.currentTarget.value })}
+                    placeholder={t('mubox.cleanup.cover.linkPlaceholder')}
+                    size="sm"
+                    value={pick.value}
+                />
+            )}
+        </ChangeRow>
     );
 };
 
@@ -381,7 +504,6 @@ const AcoustidNote = ({ answer }: { answer?: AcoustidAnswer | null }) => {
     return (
         <Text isMuted size="sm">
             {t(`mubox.cleanup.acoustid.${state}`, {
-                detail: answer?.detail ?? '',
                 score: answer?.score ?? 0,
             })}
         </Text>
@@ -434,25 +556,20 @@ const picksOf = (kept: Map<string, unknown>, item: SongReviewItem) =>
     (kept.get(`song-${item.id}-picks`) ?? {}) as Record<string, Pick>;
 
 /** Apply or turn down what a song's card shows, with the picks made in its panel. */
-const settleSong = (
-    actions: ReviewActions,
-    item: SongReviewItem,
-    kind: ChangeKind | null,
-    how: 'apply' | 'reject',
-) => {
-    const shown = visibleFields(item, kind);
-    const only = shown.length === Object.keys(item.data.fields).length ? undefined : shown;
-    actions.settle(item.id, shown, () =>
-        how === 'apply'
-            ? acceptReview(item.id, choiceOf(picksOf(actions.kept, item), shown), only)
-            : rejectReview(item.id, false, only),
-    );
+const settleSong = (actions: ReviewActions, item: SongReviewItem, how: 'apply' | 'reject') => {
+    const shown = Object.keys(item.data.fields);
+    actions.settle(item.id, shown, async () => {
+        if (how === 'reject') return rejectReview(item.id);
+        const picks = picksOf(actions.kept, item);
+        const cover = shown.includes('cover') ? picks.cover : undefined;
+        // first the picture: when it fails, the card comes back with every choice still on it
+        if (cover?.kind === 'file') {
+            await uploadTrackCover(item.video_id, cover.file);
+            bumpCoverVersion(item.video_id);
+        }
+        return acceptReview(item.id, choiceOf(picks, shown));
+    });
 };
-
-/** How sure a song card is: its match's score, or its best suggestion's. */
-const songScore = (item: SongReviewItem) =>
-    item.data.match?.score ??
-    Math.max(0, ...Object.values(item.data.fields).flatMap((f) => f.options.map((o) => o.score)));
 
 const trackOf = (item: SongReviewItem) => {
     const value = item.data.fields.track?.options[0]?.value;
@@ -523,15 +640,48 @@ const SongCardImage = ({ videoId }: { videoId: string }) => {
 interface GridCardProps {
     /** Shown on hover at the cover's bottom right. */
     actions?: ReactNode;
+    /** What `count` counts, in words: the badge's tooltip. */
     badge: string;
+    /** The badge's icon: a pencil for changes, a note for songs. */
+    badgeIcon: IconType;
+    count: number;
     cover: ReactNode;
     onOpen: () => void;
     sub: string;
     title: string;
+    /** What the card is about, as the sidebar's icon at the cover's bottom left. */
+    type: 'album' | 'track';
 }
 
+/** The sidebar's Albums or Tracks icon, always shown on a card's cover. */
+const TypeChip = ({ type }: { type: 'album' | 'track' }) => {
+    const { t } = useTranslation();
+    const label = t(`entity.${type}`, { count: 1 });
+    const TypeIcon = type === 'album' ? RiAlbumLine : RiMusic2Line;
+    return (
+        <span
+            aria-label={label}
+            className={`${styles.cardTile} ${styles.cardType}`}
+            role="img"
+            title={label}
+        >
+            <TypeIcon />
+        </span>
+    );
+};
+
 /** The library grid's card: the cover, a badge on it, the title and a line under it. A click opens the panel. */
-const GridCard = ({ actions, badge, cover, onOpen, sub, title }: GridCardProps) => (
+const GridCard = ({
+    actions,
+    badge,
+    badgeIcon: BadgeIcon,
+    count,
+    cover,
+    onOpen,
+    sub,
+    title,
+    type,
+}: GridCardProps) => (
     <div
         className={`${cardStyles.container} ${cardStyles.poster} ${styles.gridCard}`}
         onClick={(event) => {
@@ -545,11 +695,16 @@ const GridCard = ({ actions, badge, cover, onOpen, sub, title }: GridCardProps) 
     >
         <div className={cardStyles.imageContainer}>
             {cover}
-            <div className={styles.cardCorners}>
-                <Badge className={styles.cardBadge} title={badge} tt="none">
-                    {badge}
-                </Badge>
-            </div>
+            <span
+                aria-label={badge}
+                className={`${styles.cardTile} ${styles.cardCount}`}
+                role="img"
+                title={badge}
+            >
+                <BadgeIcon />
+                {count}
+            </span>
+            <TypeChip type={type} />
             {actions && <div className={`${styles.cardChip} ${styles.cardHover}`}>{actions}</div>}
         </div>
         <div className={cardStyles.detailContainer}>
@@ -583,14 +738,13 @@ const CardAction = ({
 );
 
 interface OpenProps {
-    kind: ChangeKind | null;
     onOpen: () => void;
 }
 
-export const SongGridCard = memo(({ item, kind, onOpen }: OpenProps & { item: SongReviewItem }) => {
+export const SongGridCard = memo(({ item, onOpen }: OpenProps & { item: SongReviewItem }) => {
     const { t } = useTranslation();
     const actions = useReview();
-    const shown = visibleFields(item, kind);
+    const shown = Object.keys(item.data.fields);
     if (shown.length === 0) return null;
     return (
         <GridCard
@@ -599,28 +753,28 @@ export const SongGridCard = memo(({ item, kind, onOpen }: OpenProps & { item: So
                     <CardAction
                         icon="x"
                         label={t('mubox.cleanup.reject')}
-                        onClick={() => settleSong(actions, item, kind, 'reject')}
+                        onClick={() => settleSong(actions, item, 'reject')}
                     />
                     <CardAction
                         icon="check"
                         label={t('mubox.cleanup.apply')}
-                        onClick={() => settleSong(actions, item, kind, 'apply')}
+                        onClick={() => settleSong(actions, item, 'apply')}
                     />
                 </>
             }
-            badge={`${t('mubox.cleanup.card.score', { score: songScore(item) })} · ${t(
-                'mubox.cleanup.card.changes',
-                { count: shown.length },
-            )}`}
+            badge={t('mubox.cleanup.card.changes', { count: shown.length })}
+            badgeIcon={RiPencilLine}
+            count={shown.length}
             cover={<SongCardImage videoId={item.video_id} />}
             onOpen={onOpen}
             sub={item.song.artist ?? ''}
             title={item.song.title || item.video_id}
+            type="track"
         />
     );
 });
 
-export const GroupGridCard = memo(({ group, kind, onOpen }: OpenProps & { group: AlbumGroup }) => {
+export const GroupGridCard = memo(({ group, onOpen }: OpenProps & { group: AlbumGroup }) => {
     const { t } = useTranslation();
     const actions = useReview();
     const { artist, cover, year } = groupInfo(group);
@@ -632,11 +786,13 @@ export const GroupGridCard = memo(({ group, kind, onOpen }: OpenProps & { group:
                     icon="check"
                     label={t('mubox.cleanup.group.apply', { count })}
                     onClick={() =>
-                        group.items.forEach((item) => settleSong(actions, item, kind, 'apply'))
+                        group.items.forEach((item) => settleSong(actions, item, 'apply'))
                     }
                 />
             }
             badge={t('mubox.cleanup.card.songs', { count })}
+            badgeIcon={RiMusic2Line}
+            count={count}
             cover={
                 cover ? (
                     <CardImage src={previewUrl(cover)} />
@@ -647,6 +803,7 @@ export const GroupGridCard = memo(({ group, kind, onOpen }: OpenProps & { group:
             onOpen={onOpen}
             sub={albumLine(artist, year)}
             title={group.album}
+            type="album"
         />
     );
 });
@@ -672,16 +829,16 @@ export const AlbumGridCard = memo(({ item, onOpen }: OpenProps & { item: AlbumRe
                     />
                 </>
             }
-            badge={`${t('mubox.cleanup.card.score', { score: item.data.score })} · ${t(
-                'mubox.cleanup.card.songs',
-                { count: item.data.songs.length },
-            )}`}
+            badge={t('mubox.cleanup.card.songs', { count: item.data.songs.length })}
+            badgeIcon={RiMusic2Line}
+            count={item.data.songs.length}
             cover={<SongCardImage videoId={item.video_id} />}
             onOpen={onOpen}
             sub={t('mubox.cleanup.album.was', {
                 current: item.data.current ?? t('mubox.cleanup.noValue'),
             })}
             title={item.data.proposed}
+            type="album"
         />
     );
 });
@@ -713,7 +870,6 @@ const PanelHead = ({
 
 interface SongPanelProps {
     item: SongReviewItem;
-    kind: ChangeKind | null;
     /** Inside an album's panel, under the song's own line: no head of its own. */
     nested?: boolean;
 }
@@ -722,7 +878,7 @@ interface SongPanelProps {
  * Everything about one song's changes: why it waits, each field before and after with its choices, the
  * ids folded away, the releases that have the song, and its buttons.
  */
-const SongPanel = ({ item, kind, nested }: SongPanelProps) => {
+const SongPanel = ({ item, nested }: SongPanelProps) => {
     const { t } = useTranslation();
     const actions = useReview();
     const { settle } = actions;
@@ -730,9 +886,8 @@ const SongPanel = ({ item, kind, nested }: SongPanelProps) => {
     const [picks, setPicks] = useKeptState<Record<string, Pick>>(`song-${item.id}-picks`, {});
     const all = item.data.fields;
     const every = Object.keys(all);
-    const shown = visibleFields(item, kind);
-    const ids = shown.filter((f) => fieldKind(f) === 'ids').sort(byOrder);
-    const fields = shown.filter((f) => f !== 'cover' && fieldKind(f) !== 'ids').sort(byOrder);
+    const ids = every.filter(isIdField).sort(byOrder);
+    const fields = every.filter((f) => f !== 'cover' && !isIdField(f)).sort(byOrder);
     const setPick = (field: string) => (pick: Pick) => setPicks((p) => ({ ...p, [field]: pick }));
     const via = item.data.match?.via;
     const notes = NOTES.filter((why) => Object.values(all).some((f) => f.why === why));
@@ -754,7 +909,8 @@ const SongPanel = ({ item, kind, nested }: SongPanelProps) => {
                     badge={
                         via && (
                             <Badge variant="outline">
-                                {t(`mubox.cleanup.why.${via}`)} {item.data.match?.score}
+                                {t(`mubox.cleanup.why.${via}`)}{' '}
+                                {t('mubox.cleanup.card.score', { score: item.data.match?.score })}
                             </Badge>
                         )
                     }
@@ -785,9 +941,9 @@ const SongPanel = ({ item, kind, nested }: SongPanelProps) => {
                 ))}
             </section>
 
-            {(shown.includes('cover') || fields.length > 0) && (
+            {(every.includes('cover') || fields.length > 0) && (
                 <ChangeTable>
-                    {shown.includes('cover') && (
+                    {every.includes('cover') && (
                         <CoverRow
                             entry={all.cover}
                             onPick={setPick('cover')}
@@ -799,30 +955,40 @@ const SongPanel = ({ item, kind, nested }: SongPanelProps) => {
                 </ChangeTable>
             )}
 
-            {ids.length > 0 && (
-                <Accordion>
+            <Accordion className={styles.fold} multiple>
+                <ReleaseChoice
+                    id={item.id}
+                    onChoose={(task) =>
+                        settle(
+                            item.id,
+                            RELEASE_FIELDS.filter((f) => every.includes(f)),
+                            task,
+                        )
+                    }
+                    releases={item.data.releases ?? []}
+                    suggested={item.data.match?.release}
+                />
+                {ids.length > 0 && (
                     <Accordion.Item value="ids">
-                        <Accordion.Control>
-                            {t('mubox.cleanup.card.ids', { count: ids.length })}
-                        </Accordion.Control>
+                        <Accordion.Control>{t('mubox.cleanup.card.ids')}</Accordion.Control>
                         <Accordion.Panel>
-                            <ChangeTable>{rows(ids)}</ChangeTable>
+                            <Text isMuted size="sm">
+                                {t('mubox.cleanup.card.idsHelp')}
+                            </Text>
+                            <ChangeTable>
+                                {ids.map((field) => (
+                                    <ChangeRow field={field} key={field}>
+                                        <ChangeText
+                                            after={plainValue(all[field].options[0]?.value, field)}
+                                            before={plainValue(all[field].current, field)}
+                                        />
+                                    </ChangeRow>
+                                ))}
+                            </ChangeTable>
                         </Accordion.Panel>
                     </Accordion.Item>
-                </Accordion>
-            )}
-
-            <ReleaseChoice
-                id={item.id}
-                onChoose={(task) =>
-                    settle(
-                        item.id,
-                        RELEASE_FIELDS.filter((f) => every.includes(f)),
-                        task,
-                    )
-                }
-                releases={item.data.releases ?? []}
-            />
+                )}
+            </Accordion>
 
             <div className={styles.actions}>
                 <RecheckButton checking={checking} onClick={recheck} />
@@ -833,10 +999,10 @@ const SongPanel = ({ item, kind, nested }: SongPanelProps) => {
                 >
                     {t('mubox.cleanup.neverTouch')}
                 </Button>
-                <Button onClick={() => settleSong(actions, item, kind, 'reject')} variant="default">
+                <Button onClick={() => settleSong(actions, item, 'reject')} variant="default">
                     {t('mubox.cleanup.reject')}
                 </Button>
-                <Button onClick={() => settleSong(actions, item, kind, 'apply')} variant="filled">
+                <Button onClick={() => settleSong(actions, item, 'apply')} variant="filled">
                     {t('mubox.cleanup.apply')}
                 </Button>
             </div>
@@ -845,7 +1011,7 @@ const SongPanel = ({ item, kind, nested }: SongPanelProps) => {
 };
 
 /** An album's songs in track order, each opening to its own changes, and one button for all of them. */
-const GroupPanel = ({ group, kind }: { group: AlbumGroup; kind: ChangeKind | null }) => {
+const GroupPanel = ({ group }: { group: AlbumGroup }) => {
     const { t } = useTranslation();
     const actions = useReview();
     const { artist, cover, items, year } = groupInfo(group);
@@ -869,14 +1035,14 @@ const GroupPanel = ({ group, kind }: { group: AlbumGroup; kind: ChangeKind | nul
             <div className={styles.actions}>
                 <Button
                     onClick={() =>
-                        group.items.forEach((item) => settleSong(actions, item, kind, 'apply'))
+                        group.items.forEach((item) => settleSong(actions, item, 'apply'))
                     }
                     variant="filled"
                 >
                     {t('mubox.cleanup.group.apply', { count })}
                 </Button>
             </div>
-            <Accordion multiple>
+            <Accordion className={styles.fold} multiple>
                 {items.map((item) => (
                     <Accordion.Item key={item.id} value={String(item.id)}>
                         <Accordion.Control>
@@ -891,14 +1057,14 @@ const GroupPanel = ({ group, kind }: { group: AlbumGroup; kind: ChangeKind | nul
                                     </Text>
                                     <Text isMuted size="sm" truncate>
                                         {t('mubox.cleanup.card.changes', {
-                                            count: visibleFields(item, kind).length,
+                                            count: Object.keys(item.data.fields).length,
                                         })}
                                     </Text>
                                 </div>
                             </div>
                         </Accordion.Control>
                         <Accordion.Panel>
-                            <SongPanel item={item} kind={kind} nested />
+                            <SongPanel item={item} nested />
                         </Accordion.Panel>
                     </Accordion.Item>
                 ))}
@@ -924,7 +1090,11 @@ const AlbumPanel = ({ item }: { item: AlbumReviewItem }) => {
     return (
         <div className={styles.panel}>
             <PanelHead
-                badge={<Badge variant="outline">{item.data.score}</Badge>}
+                badge={
+                    <Badge variant="outline">
+                        {t('mubox.cleanup.card.score', { score: item.data.score })}
+                    </Badge>
+                }
                 cover={<SongCardImage videoId={item.video_id} />}
                 sub={albumLine(artist, year, songs.length)}
                 title={
@@ -1011,24 +1181,21 @@ const AlbumPanel = ({ item }: { item: AlbumReviewItem }) => {
 /** The panel at the right for the card that was clicked; it closes once that card is settled. */
 export const ReviewPanel = ({
     entry,
-    kind,
     onClose,
 }: {
     entry: null | ReviewEntry;
-    kind: ChangeKind | null;
     onClose: () => void;
 }) => (
     <Drawer
-        classNames={{ content: styles.drawer, header: styles.drawer }}
+        classNames={{ content: styles.drawer, header: styles.drawerHeader }}
         onClose={onClose}
         opened={!!entry}
+        padding="2xl"
         position="right"
         size="xl"
     >
-        {entry?.type === 'group' && <GroupPanel group={entry.group} kind={kind} />}
-        {entry?.type === 'item' && entry.item.kind === 'song' && (
-            <SongPanel item={entry.item} kind={kind} />
-        )}
+        {entry?.type === 'group' && <GroupPanel group={entry.group} />}
+        {entry?.type === 'item' && entry.item.kind === 'song' && <SongPanel item={entry.item} />}
         {entry?.type === 'item' && entry.item.kind === 'album' && <AlbumPanel item={entry.item} />}
     </Drawer>
 );

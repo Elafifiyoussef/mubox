@@ -127,7 +127,10 @@ export const UploadersSection = () => {
 
     return (
         <div className={styles.page}>
-            <div className={styles.actions}>
+            <div className={`${styles.actions} ${styles.aboveList}`}>
+                <Text isMuted size="sm" style={{ flex: 1 }}>
+                    {t('mubox.cleanup.uploaders.help')}
+                </Text>
                 <Button
                     disabled={busy}
                     leftSection={<Icon icon="add" />}
@@ -137,54 +140,63 @@ export const UploadersSection = () => {
                     {t('mubox.cleanup.uploaders.add')}
                 </Button>
             </div>
-            {suggestions.map((s) => (
-                <div className={styles.card} key={s.uploader}>
-                    <Text>
-                        {t('mubox.cleanup.uploaders.suggestion', {
-                            artist: s.artist,
-                            count: s.songs,
-                            uploader: s.uploader,
-                        })}
-                    </Text>
-                    <div className={styles.actions}>
-                        <Button
-                            disabled={busy}
-                            onClick={() => dismiss(s.uploader)}
-                            variant="default"
-                        >
-                            {t('mubox.cleanup.uploaders.dismiss')}
-                        </Button>
-                        <Button
-                            disabled={busy}
-                            onClick={() =>
-                                save({ artist: s.artist, kind: 'artist', uploader: s.uploader })
-                            }
-                            variant="filled"
-                        >
-                            {t('mubox.cleanup.uploaders.addSuggested')}
-                        </Button>
-                    </div>
-                </div>
-            ))}
             <ListState
-                empty={rules.length === 0}
+                empty={rules.length === 0 && suggestions.length === 0}
                 emptyIcon="lockOpen"
                 emptyTitle="mubox.cleanup.uploaders.empty"
                 query={query}
             >
-                <ul className={listStyles.list}>
+                <ul className={styles.list}>
+                    {suggestions.map((s) => (
+                        <li className={styles.row} key={s.uploader}>
+                            <span className={styles.headIcon}>
+                                <Icon color="muted" icon="user" size="lg" />
+                            </span>
+                            <Text>
+                                {t('mubox.cleanup.uploaders.suggestion', {
+                                    artist: s.artist,
+                                    count: s.songs,
+                                    uploader: s.uploader,
+                                })}
+                            </Text>
+                            <div className={styles.actions}>
+                                <Button
+                                    disabled={busy}
+                                    onClick={() => dismiss(s.uploader)}
+                                    variant="default"
+                                >
+                                    {t('mubox.cleanup.uploaders.dismiss')}
+                                </Button>
+                                <Button
+                                    disabled={busy}
+                                    onClick={() =>
+                                        save({
+                                            artist: s.artist,
+                                            kind: 'artist',
+                                            uploader: s.uploader,
+                                        })
+                                    }
+                                    variant="filled"
+                                >
+                                    {t('mubox.cleanup.uploaders.addSuggested')}
+                                </Button>
+                            </div>
+                        </li>
+                    ))}
                     {rules.map((rule) => (
                         <li className={styles.row} key={rule.uploader}>
                             <span className={styles.headIcon}>
                                 <Icon color="muted" icon="user" size="lg" />
                             </span>
                             <div style={{ minWidth: 0 }}>
-                                <span className={listStyles.titleText}>{rule.uploader}</span>
+                                <div className={`${listStyles.titleText} ${styles.rowTitle}`}>
+                                    {rule.uploader}
+                                </div>
                                 <div className={listStyles.sub}>
                                     {t(`mubox.cleanup.uploaders.kind.${rule.kind}`, {
                                         artist: rule.artist ?? '',
                                     })}
-                                    {' - '}
+                                    {' · '}
                                     {t('mubox.cleanup.uploaders.songs', { count: rule.songs })}
                                 </div>
                             </div>

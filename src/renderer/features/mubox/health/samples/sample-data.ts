@@ -234,6 +234,7 @@ const himitsuCard = (
         },
         match: {
             album: '中村さんそを秘密にしてて',
+            release: HIMITSU,
             score: 88,
             title: song(videoId).title,
             via: 'album',
@@ -745,14 +746,20 @@ const missingTrack = (
     title: string,
     length: number,
     owned: AlbumMissing['missing'][number]['owned'] = null,
-) => ({ disc: 1, length, owned, recording: `rec-${track}-${title}`, title, track });
+    waiting: AlbumMissing['missing'][number]['waiting'] = null,
+) => ({ disc: 1, length, owned, recording: `rec-${track}-${title}`, title, track, waiting });
 
 const albumsMissing = (): AlbumMissing[] => [
     {
+        cover: picture('himitsu', '♪'),
         have: 4,
         missing: [
             missingTrack(2, 'あさ', 211),
-            missingTrack(5, 'かぜ', 236),
+            missingTrack(5, 'かぜ', 236, null, {
+                album: null,
+                title: 'かぜ',
+                video_id: 'smp-flower',
+            }),
             missingTrack(6, 'あめ', 244, {
                 album: 'ひみつのシングル集',
                 title: 'あめ (single ver.)',
@@ -766,6 +773,7 @@ const albumsMissing = (): AlbumMissing[] => [
         yt_album: '中村さんそを秘密にしてて',
     },
     {
+        cover: picture('greatest', 'G'),
         have: 4,
         missing: Array.from({ length: 17 }, (_, i) =>
             missingTrack(i + 4 + (i >= 7 ? 1 : 0), `Shit ${i + 4 + (i >= 7 ? 1 : 0)}`, 170 + 5 * i),
@@ -906,6 +914,9 @@ const locks = (): CleanupLock[] => [
     lock(5, 'album', 'manual', { name: '中村さんそはまだ足りない' }),
     lock(6, 'artist', 'manual', { name: 'ナユタン星人' }),
     lock(7, 'field', 'undo', { field: 'album', videoId: 'smp-sky' }),
+    // the locked songs of Duplicates
+    lock(8, 'song', 'manual', { videoId: 'smp-anti-3' }),
+    lock(9, 'song', 'manual', { videoId: 'smp-sky' }),
 ];
 
 let changeId = 1000;
@@ -1102,7 +1113,7 @@ const latestRun = (scenario: SampleScenario): CleanupRun | null => {
             return null;
         case 'failed':
             return run(
-                'sample-run-failed',
+                'sample-run-today',
                 'manual',
                 'failed',
                 started,
@@ -1121,7 +1132,7 @@ const latestRun = (scenario: SampleScenario): CleanupRun | null => {
             });
         case 'running':
             return run(
-                'sample-run-live',
+                'sample-run-today',
                 'manual',
                 'running',
                 minutesAgo(4),
@@ -1140,7 +1151,7 @@ const latestRun = (scenario: SampleScenario): CleanupRun | null => {
             });
         case 'starting':
             return run(
-                'sample-run-live',
+                'sample-run-today',
                 'manual',
                 'running',
                 minutesAgo(0),
@@ -1153,7 +1164,7 @@ const latestRun = (scenario: SampleScenario): CleanupRun | null => {
                 { finished: null },
             );
         case 'stopped':
-            return run('sample-run-stopped', 'manual', 'stopped', started, {
+            return run('sample-run-today', 'manual', 'stopped', started, {
                 ...finished,
                 done: 120,
             });
@@ -1202,18 +1213,59 @@ export const sampleReview = (scenario: SampleScenario) => ({
     items: isEmpty(scenario) ? [] : [...songCards(), ...albumCards()],
 });
 
-export const sampleDuplicates = (scenario: SampleScenario) =>
+/** `apart`: songs said to be no duplicate of their group. */
+export const sampleDuplicates = (scenario: SampleScenario, apart: Set<string>) =>
     isEmpty(scenario)
-        ? { albums: [], groups: [] }
-        : { albums: albumSplits(), groups: duplicateGroups() };
+        ? { albums: [], apart: true, groups: [] }
+        : {
+              albums: albumSplits(),
+              apart: true,
+              groups: duplicateGroups()
+                  .map((group) => {
+                      const songs = group.songs.filter((s) => !apart.has(s.video_id));
+                      const keep = songs.some((s) => s.video_id === group.keep)
+                          ? group.keep
+                          : (songs[0]?.video_id ?? null);
+                      return { ...group, keep, songs };
+                  })
+                  .filter((group) => group.songs.length > 1),
+          };
 
 export const sampleMissing = (scenario: SampleScenario) => ({
     items: isEmpty(scenario) ? [] : missingItems(),
 });
 
-export const sampleAlbumsMissing = (scenario: SampleScenario) => ({
-    albums: isEmpty(scenario) ? [] : albumsMissing(),
+/** The missing tracks without the ones answered (recording: answer); an answered "have" counts as yours. */
+export const sampleAlbumsMissing = (
+    scenario: SampleScenario,
+    answers: Map<string, 'have' | 'hide'>,
+) => ({
+    albums: isEmpty(scenario)
+        ? []
+        : albumsMissing()
+              .map((album) => ({
+                  ...album,
+                  have:
+                      album.have +
+                      album.missing.filter((t) => answers.get(t.recording) === 'have').length,
+                  missing: album.missing.filter((t) => !answers.has(t.recording)),
+              }))
+              .filter((album) => album.missing.length > 0),
+    answered: isEmpty(scenario) ? 0 : answers.size,
 });
+
+export const sampleSongSearch = (q: string) => {
+    const items = SONG_LIST.filter(([, title, artist]) =>
+        `${title} ${artist}`.toLowerCase().includes(q.toLowerCase()),
+    ).map(([video_id, title, artist, album, duration]) => ({
+        album,
+        artist,
+        duration,
+        title,
+        video_id,
+    }));
+    return { items, total: items.length };
+};
 
 export const sampleArtists = (scenario: SampleScenario): ArtistCheckList => {
     const status: ArtistCheckList['status'] =

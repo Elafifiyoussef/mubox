@@ -1,14 +1,14 @@
 import { closeModal, openModal } from '@mantine/modals';
 import { useQuery } from '@tanstack/react-query';
+import clsx from 'clsx';
 import i18n from 'i18next';
-import { ReactNode, useMemo, useState } from 'react';
+import { Fragment, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import listStyles from '../library/library.module.css';
 import styles from './health.module.css';
 
 import {
-    AlbumMissing,
     AlbumSplit,
     CleanupCover,
     CleanupLock,
@@ -17,10 +17,10 @@ import {
     HistoryChange,
     HistoryRun,
     joinAlbum,
-    MissingItem,
     removeCleanupLock,
     setNotDuplicate,
     setNotSameAlbum,
+    setSongApart,
     undoCleanup,
     UndoResult,
     useInvalidateCleanup,
@@ -32,22 +32,25 @@ import { MuboxStateMessage } from '/@/renderer/features/mubox/components/mubox-s
 import {
     ChangeRow,
     ChangeTable,
-    CollapseButton,
+    ChangeText,
     CoverThumb,
-    ValueBox,
 } from '/@/renderer/features/mubox/health/change-table';
 import {
     fieldLabel,
     formatDate,
     formatValue,
     invisibleChange,
+    plainValue,
     sourceLabel,
 } from '/@/renderer/features/mubox/health/format';
+import { LockButton } from '/@/renderer/features/mubox/health/lock-button';
 import { SongLink } from '/@/renderer/features/mubox/health/song-link';
 import { TabRow } from '/@/renderer/features/mubox/health/tab-row';
+import { useOpenSong } from '/@/renderer/features/mubox/hooks/use-open-song';
 import { searchHistory } from '/@/renderer/features/mubox/lib/history-search';
 import { SearchInput } from '/@/renderer/features/shared/components/search-input';
 import { Accordion } from '/@/shared/components/accordion/accordion';
+import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Badge } from '/@/shared/components/badge/badge';
 import { Button } from '/@/shared/components/button/button';
 import { Icon } from '/@/shared/components/icon/icon';
@@ -105,12 +108,42 @@ export const SongLine = ({
         <MuboxCover videoId={videoId} />
         <div style={{ minWidth: 0 }}>
             <SongLink names={names} title={title || videoId} videoId={videoId}>
-                <span className={listStyles.titleText}>{title || videoId}</span>
+                <span className={`${listStyles.titleText} ${styles.rowTitle}`}>
+                    {title || videoId}
+                </span>
             </SongLink>
             {sub && <div className={listStyles.sub}>{sub}</div>}
         </div>
         <div className={`${listStyles.badges} ${styles.rowEnd}`}>{after}</div>
     </li>
+);
+
+/** A bare list like the Downloader's, under one line that says what it is, with its buttons at the end. */
+export const ListGroup = ({
+    actions,
+    children,
+    note,
+    title,
+}: {
+    actions?: ReactNode;
+    children: ReactNode;
+    note?: string;
+    title: string;
+}) => (
+    <section>
+        <div className={styles.listHead}>
+            <div className={styles.listHeadText}>
+                <Text fw={500}>{title}</Text>
+                {note && (
+                    <Text isMuted size="sm">
+                        {note}
+                    </Text>
+                )}
+            </div>
+            {actions && <div className={styles.actions}>{actions}</div>}
+        </div>
+        <ul className={styles.list}>{children}</ul>
+    </section>
 );
 
 // --- duplicates ------------------------------------------------------------------------------------------------------
@@ -121,20 +154,32 @@ export const formatLength = (seconds?: null | number) =>
         : '';
 
 /** One group of copies: its songs, best first, then Not a duplicate and Move the others to trash. */
-const DuplicateCard = ({ group }: { group: DuplicateGroup }) => {
+const DuplicateCard = ({ canSplit, group }: { canSplit: boolean; group: DuplicateGroup }) => {
     const { t } = useTranslation();
     const invalidate = useInvalidateCleanup();
     const [busy, setBusy] = useState(false);
     const ids = group.songs.map((s) => s.video_id);
+    // with two songs, one that is no duplicate means neither is
+    const bySong = canSplit && group.songs.length > 2;
     const others = group.songs
         .filter((s) => s.video_id !== group.keep && !s.locked)
         .map((s) => s.video_id);
 
-    const notDuplicate = async () => {
+    /** One song, or the whole group. */
+    const notDuplicate = async (song?: DuplicateGroup['songs'][number]) => {
         setBusy(true);
         try {
-            await setNotDuplicate(ids);
-            toast.success({ message: t('mubox.cleanup.duplicates.notDuplicateDone') });
+            if (song) {
+                await setSongApart(
+                    song.video_id,
+                    ids.filter((id) => id !== song.video_id),
+                );
+            } else await setNotDuplicate(ids);
+            toast.success({
+                message: song
+                    ? t('mubox.cleanup.duplicates.oneDone', { title: song.title || song.video_id })
+                    : t('mubox.cleanup.duplicates.notDuplicateDone'),
+            });
             invalidate();
         } catch (error) {
             toast.error({ message: getMuboxErrorMessage(error) });
@@ -144,78 +189,136 @@ const DuplicateCard = ({ group }: { group: DuplicateGroup }) => {
     };
 
     return (
-        <div className={styles.card}>
-            <Text isMuted size="sm">
-                {t(`mubox.cleanup.duplicates.${group.kind}`)}
-            </Text>
-            <ul className={listStyles.list}>
-                {group.songs.map((song) => (
-                    <SongLine
-                        after={
-                            <>
-                                {song.video_id === group.keep && (
-                                    <Badge>{t('mubox.cleanup.duplicates.best')}</Badge>
-                                )}
-                                {song.locked && <Icon color="muted" icon="lock" />}
-                            </>
-                        }
-                        key={song.video_id}
-                        sub={[
-                            song.artist,
-                            song.album,
-                            song.codec,
-                            song.bitrate ? `${song.bitrate} kbps` : null,
-                            formatLength(song.duration),
-                        ]
-                            .filter(Boolean)
-                            .join(' - ')}
-                        title={song.title}
-                        videoId={song.video_id}
-                    />
-                ))}
-            </ul>
-            <div className={styles.actions}>
-                <Button
-                    disabled={busy}
-                    onClick={notDuplicate}
-                    tooltip={{ label: t('mubox.cleanup.duplicates.notDuplicateHelp') }}
-                    variant="default"
-                >
-                    {t('mubox.cleanup.duplicates.notDuplicate')}
-                </Button>
-                {others.length > 0 && (
+        <ListGroup
+            actions={
+                <>
                     <Button
                         disabled={busy}
-                        leftSection={<Icon icon="delete" />}
-                        onClick={() =>
-                            openBatchDialog({
-                                actionKey: 'delete',
-                                onDone: invalidate,
-                                selectedIds: others,
-                            })
-                        }
+                        onClick={() => notDuplicate()}
+                        tooltip={{ label: t('mubox.cleanup.duplicates.notDuplicateHelp') }}
                         variant="default"
                     >
-                        {t('mubox.cleanup.duplicates.trashOthers')}
+                        {t(
+                            bySong
+                                ? 'mubox.cleanup.duplicates.noneDuplicate'
+                                : 'mubox.cleanup.duplicates.notDuplicate',
+                        )}
                     </Button>
-                )}
-            </div>
-        </div>
+                    {others.length > 0 && (
+                        <Button
+                            disabled={busy}
+                            leftSection={<Icon icon="delete" />}
+                            onClick={() =>
+                                openBatchDialog({
+                                    actionKey: 'delete',
+                                    onDone: invalidate,
+                                    selectedIds: others,
+                                })
+                            }
+                            variant="default"
+                        >
+                            {t('mubox.cleanup.duplicates.trashOthers')}
+                        </Button>
+                    )}
+                </>
+            }
+            title={t(`mubox.cleanup.duplicates.${group.kind}`)}
+        >
+            {group.songs.map((song) => (
+                <SongLine
+                    after={
+                        <>
+                            {song.video_id === group.keep && (
+                                <Badge>{t('mubox.cleanup.duplicates.best')}</Badge>
+                            )}
+                            {song.locked && <LockButton videoId={song.video_id} />}
+                            {bySong && (
+                                <Button
+                                    disabled={busy}
+                                    onClick={() => notDuplicate(song)}
+                                    size="compact-sm"
+                                    tooltip={{ label: t('mubox.cleanup.duplicates.oneHelp') }}
+                                    variant="subtle"
+                                >
+                                    {t('mubox.cleanup.duplicates.notDuplicate')}
+                                </Button>
+                            )}
+                        </>
+                    }
+                    key={song.video_id}
+                    sub={[
+                        song.artist,
+                        song.album,
+                        song.codec,
+                        song.bitrate ? `${song.bitrate} kbps` : null,
+                        formatLength(song.duration),
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    title={song.title}
+                    videoId={song.video_id}
+                />
+            ))}
+        </ListGroup>
     );
 };
 
-/** A MusicBrainz id is long: its start is enough to see that two differ. */
-const shortValue = (field: string, value: AlbumSplit['songs'][number]['values'][string]) =>
-    field.startsWith('mb_') && typeof value === 'string' && value.length > 8
-        ? `${value.slice(0, 8)}…`
-        : formatValue(value, field);
+/** One of the albums Navidrome makes out of a split album: what it shows for it, and the songs it puts there. */
+const AlbumPartLine = ({
+    part,
+    songs,
+    split,
+}: {
+    part: number;
+    songs: AlbumSplit['songs'];
+    split: AlbumSplit;
+}) => {
+    const { t } = useTranslation();
+    const { values } = songs[0];
+    const locked = songs.find((song) => song.locked);
+    // the fields a person can tell albums apart by; the MusicBrainz ids that differ mean nothing to them
+    const shown = (field: string, fallback: null | string) =>
+        (split.differ.includes(field) ? plainValue(values[field], field) : null) || fallback;
+    const dated = ['releasedate', 'date'].find((field) => split.differ.includes(field));
+    const facts = [
+        shown('albumartist', split.albumartist),
+        dated && shown(dated, t('mubox.cleanup.missing.year')),
+        t('mubox.cleanup.card.songs', { count: songs.length }),
+    ].filter(Boolean);
+    return (
+        <li className={styles.row}>
+            <MuboxCover videoId={songs[0].video_id} />
+            <div style={{ minWidth: 0 }}>
+                <div className={`${listStyles.titleText} ${styles.rowTitle}`}>
+                    {part}. {shown('album', split.album) ?? t('mubox.cleanup.noValue')}
+                </div>
+                <div className={`${listStyles.sub} ${styles.inlineLinks}`}>
+                    {facts.join(' · ')}
+                    {': '}
+                    {songs.map((song, index) => (
+                        <Fragment key={song.video_id}>
+                            {index > 0 && ', '}
+                            <SongLink title={song.title || song.video_id} videoId={song.video_id}>
+                                {song.title || song.video_id}
+                            </SongLink>
+                        </Fragment>
+                    ))}
+                </div>
+            </div>
+            <div className={`${listStyles.badges} ${styles.rowEnd}`}>
+                {locked && <LockButton videoId={locked.video_id} />}
+            </div>
+        </li>
+    );
+};
 
-/** An album Navidrome shows more than once: its songs by part, what differs, then Join and Not the same album. */
+/** An album Navidrome shows more than once: each of those albums with its songs, Join and Not the same album. */
 const AlbumSplitCard = ({ split }: { split: AlbumSplit }) => {
     const { t } = useTranslation();
     const invalidate = useInvalidateCleanup();
     const [busy, setBusy] = useState(false);
     const ids = split.songs.map((s) => s.video_id);
+    const parts = [...new Set(split.songs.map((s) => s.part))].sort((a, b) => a - b);
     const album = split.album || t('mubox.cleanup.noValue');
 
     const act = async (action: () => Promise<void>) => {
@@ -252,63 +355,50 @@ const AlbumSplitCard = ({ split }: { split: AlbumSplit }) => {
         });
 
     return (
-        <div className={styles.card}>
-            <Text isMuted size="sm">
-                {t('mubox.cleanup.albums.split', { album, count: split.parts })}
-                {!split.safe && ` ${t('mubox.cleanup.albums.unsure')}`}
-            </Text>
-            <ul className={listStyles.list}>
-                {split.songs.map((song) => (
-                    <SongLine
-                        after={
-                            <>
-                                <Badge>{t('mubox.cleanup.albums.part', { part: song.part })}</Badge>
-                                {song.locked && <Icon color="muted" icon="lock" />}
-                            </>
-                        }
-                        key={song.video_id}
-                        sub={[
-                            song.artist,
-                            ...split.differ.map(
-                                (field) =>
-                                    `${fieldLabel(field)}: ${shortValue(field, song.values[field])}`,
-                            ),
-                        ]
-                            .filter(Boolean)
-                            .join(' - ')}
-                        title={song.title}
-                        videoId={song.video_id}
-                    />
-                ))}
-            </ul>
-            <div className={styles.actions}>
-                <Button
-                    disabled={busy}
-                    onClick={join}
-                    tooltip={{ label: t('mubox.cleanup.albums.joinHelp') }}
-                    variant="default"
-                >
-                    {t('mubox.cleanup.albums.join')}
-                </Button>
-                <Button
-                    disabled={busy}
-                    onClick={notSame}
-                    tooltip={{ label: t('mubox.cleanup.albums.notSameHelp') }}
-                    variant="default"
-                >
-                    {t('mubox.cleanup.albums.notSame')}
-                </Button>
-            </div>
-        </div>
+        <ListGroup
+            actions={
+                <>
+                    <Button
+                        disabled={busy}
+                        onClick={notSame}
+                        tooltip={{ label: t('mubox.cleanup.albums.notSameHelp') }}
+                        variant="default"
+                    >
+                        {t('mubox.cleanup.albums.notSame')}
+                    </Button>
+                    <Button
+                        disabled={busy}
+                        onClick={join}
+                        tooltip={{ label: t('mubox.cleanup.albums.joinHelp') }}
+                        variant="default"
+                    >
+                        {t('mubox.cleanup.albums.join')}
+                    </Button>
+                </>
+            }
+            note={t(split.safe ? 'mubox.cleanup.albums.sure' : 'mubox.cleanup.albums.unsure')}
+            title={t('mubox.cleanup.albums.split', { album, count: split.parts })}
+        >
+            {parts.map((part) => (
+                <AlbumPartLine
+                    key={part}
+                    part={part}
+                    songs={split.songs.filter((song) => song.part === part)}
+                    split={split}
+                />
+            ))}
+        </ListGroup>
     );
 };
 
 const DuplicateList = ({
     albums,
+    canSplit,
     groups,
     query,
 }: {
     albums: AlbumSplit[];
+    canSplit: boolean;
     groups: DuplicateGroup[];
     query: QueryState;
 }) => (
@@ -317,9 +407,13 @@ const DuplicateList = ({
         emptyTitle="mubox.cleanup.duplicates.empty"
         query={query}
     >
-        <div className={styles.page}>
+        <div className={`${styles.page} ${styles.groups}`}>
             {groups.map((group) => (
-                <DuplicateCard group={group} key={group.songs.map((s) => s.video_id).join()} />
+                <DuplicateCard
+                    canSplit={canSplit}
+                    group={group}
+                    key={group.songs.map((s) => s.video_id).join()}
+                />
             ))}
             {albums.map((split) => (
                 <AlbumSplitCard key={split.songs.map((s) => s.video_id).join()} split={split} />
@@ -333,114 +427,8 @@ export const DuplicatesSection = () => {
     return (
         <DuplicateList
             albums={query.data?.albums ?? []}
+            canSplit={!!query.data?.apart}
             groups={query.data?.groups ?? []}
-            query={query}
-        />
-    );
-};
-
-// --- missing info ----------------------------------------------------------------------------------------------------
-
-/** Tracks missing from an album a YouTube album matched; a track you have elsewhere says where. */
-const AlbumMissingCard = ({ album }: { album: AlbumMissing }) => {
-    const { t } = useTranslation();
-    return (
-        <div className={styles.card}>
-            <Text fw={500}>
-                {t('mubox.cleanup.albumMissing.title', {
-                    have: album.have,
-                    title: album.title,
-                    tracks: album.tracks,
-                })}
-            </Text>
-            <ul className={listStyles.list}>
-                {album.missing.map((track) => (
-                    <li className={styles.row} key={track.recording}>
-                        <Text isMuted size="sm">
-                            {track.track ?? '-'}
-                        </Text>
-                        <div style={{ minWidth: 0 }}>
-                            <span className={listStyles.titleText}>{track.title}</span>
-                            {track.owned && (
-                                <div className={listStyles.sub}>
-                                    <SongLink
-                                        title={track.owned.title || track.owned.video_id}
-                                        videoId={track.owned.video_id}
-                                    >
-                                        {t('mubox.cleanup.albumMissing.owned', {
-                                            album: track.owned.album ?? '',
-                                            title: track.owned.title ?? '',
-                                        })}
-                                    </SongLink>
-                                </div>
-                            )}
-                        </div>
-                        <div className={`${listStyles.badges} ${styles.rowEnd}`}>
-                            <Text isMuted size="sm">
-                                {formatLength(track.length)}
-                            </Text>
-                        </div>
-                    </li>
-                ))}
-            </ul>
-        </div>
-    );
-};
-
-const MissingList = ({
-    albums,
-    items,
-    query,
-}: {
-    albums: AlbumMissing[];
-    items: MissingItem[];
-    query: QueryState;
-}) => {
-    const { t } = useTranslation();
-    return (
-        <ListState
-            empty={items.length === 0 && albums.length === 0}
-            emptyTitle="mubox.cleanup.missing.empty"
-            query={query}
-        >
-            <div className={styles.page}>
-                {albums.length > 0 && (
-                    <Text isMuted size="sm">
-                        {t('mubox.cleanup.albumMissing.help')}
-                    </Text>
-                )}
-                {albums.map((album) => (
-                    <AlbumMissingCard album={album} key={album.release} />
-                ))}
-                {items.length > 0 && (
-                    <ul className={listStyles.list}>
-                        {items.map((item) => (
-                            <SongLine
-                                after={item.missing.map((m) => (
-                                    <Badge key={m} variant="outline">
-                                        {t(`mubox.cleanup.missing.${m}`)}
-                                    </Badge>
-                                ))}
-                                key={item.video_id}
-                                sub={[item.artist, item.album].filter(Boolean).join(' - ')}
-                                title={item.title}
-                                videoId={item.video_id}
-                            />
-                        ))}
-                    </ul>
-                )}
-            </div>
-        </ListState>
-    );
-};
-
-export const MissingSection = () => {
-    const query = useQuery(cleanupQueries.missing());
-    const albums = useQuery(cleanupQueries.albumMissing());
-    return (
-        <MissingList
-            albums={albums.data?.albums ?? []}
-            items={query.data?.items ?? []}
             query={query}
         />
     );
@@ -490,41 +478,8 @@ export const showUndoResult = (result: UndoResult) => {
     }
 };
 
-/**
- * One side of a change, in a box like the To review cards. A cover shows its thumbnail and size;
- * only the cover the song has now has a picture.
- */
-const HistoryValue = ({
-    change,
-    note,
-    side,
-    videoId,
-}: {
-    change: HistoryChange;
-    note?: string;
-    side: 'new' | 'old';
-    videoId: string;
-}) => {
-    const undone = !!change.undone;
-    if (change.field === 'cover') {
-        return (
-            <CoverThumb
-                cover={change[side] as CleanupCover | null}
-                live={side === 'new' ? !undone : undone}
-                note={note}
-                undone={undone}
-                videoId={videoId}
-            />
-        );
-    }
-    return <ValueBox note={note} undone={undone} value={formatValue(change[side], change.field)} />;
-};
-
-/**
- * The value after a change, with where it came from (and what changed, when it can't be seen) as a
- * small note in its box, then its Undo button.
- */
-const HistoryResult = ({
+/** What changed on a song. Of the covers, only the one the song has now has a picture. */
+const HistoryChangeRow = ({
     busy,
     change,
     onUndo,
@@ -536,26 +491,54 @@ const HistoryResult = ({
     videoId: string;
 }) => {
     const { t } = useTranslation();
+    const undone = !!change.undone;
     const hidden = invisibleChange(change.old, change.new);
     const source = t('mubox.cleanup.history.source', { source: sourceLabel(change.source) });
     return (
-        <div className={styles.result}>
-            <HistoryValue
-                change={change}
-                note={hidden ? `${hidden}, ${source}` : source}
-                side="new"
-                videoId={videoId}
-            />
-            {change.undone ? (
-                <Text isMuted size="xs">
-                    {t('mubox.cleanup.history.undone')}
-                </Text>
+        <ChangeRow
+            end={
+                undone ? (
+                    <Text isMuted size="sm">
+                        {t('mubox.cleanup.history.undone')}
+                    </Text>
+                ) : (
+                    <Button disabled={busy} onClick={onUndo} size="compact-sm" variant="subtle">
+                        {t('mubox.cleanup.history.undo')}
+                    </Button>
+                )
+            }
+            field={change.field}
+        >
+            {change.field === 'cover' ? (
+                <>
+                    {change.old && (
+                        <CoverThumb
+                            change="removed"
+                            cover={change.old as CleanupCover}
+                            live={undone}
+                            undone={undone}
+                            videoId={videoId}
+                        />
+                    )}
+                    {change.new && (
+                        <CoverThumb
+                            change="added"
+                            cover={change.new as CleanupCover}
+                            live={!undone}
+                            undone={undone}
+                            videoId={videoId}
+                        />
+                    )}
+                </>
             ) : (
-                <Button disabled={busy} onClick={onUndo} size="compact-xs" variant="subtle">
-                    {t('mubox.cleanup.history.undo')}
-                </Button>
+                <ChangeText
+                    after={plainValue(change.new, change.field)}
+                    before={plainValue(change.old, change.field)}
+                    undone={undone}
+                />
             )}
-        </div>
+            <span className={styles.optionMeta}>{hidden ? `${hidden}, ${source}` : source}</span>
+        </ChangeRow>
     );
 };
 
@@ -620,39 +603,49 @@ const confirmUndo = (message: string, onConfirm: () => Promise<void>) => {
     });
 };
 
-interface HistorySongCardProps {
+interface HistorySongItemProps {
     busy: boolean;
     onUndo: (target: UndoTarget, message: string) => void;
     runId: string;
     song: HistoryRun['songs'][number];
 }
 
-/** A song of a run: what changed on it, each with Undo, and Undo this song in its head. */
-const HistorySongCard = ({ busy, onUndo, runId, song }: HistorySongCardProps) => {
+/** A song of a run, folded: what changed on it, each with Undo; Undo this song and Open are on its line. */
+const HistorySongItem = ({ busy, onUndo, runId, song }: HistorySongItemProps) => {
     const { t } = useTranslation();
-    const [open, setOpen] = useState(false);
+    const { open, opening } = useOpenSong();
+    const title = song.title || song.video_id;
+    const openSong = () => {
+        const names = song.changes
+            .filter((c) => c.field === 'title')
+            .flatMap((c) => [c.new, c.old])
+            .map((value) => (typeof value === 'string' ? value : null));
+        void open({ names: [title, ...names], videoId: song.video_id }, title);
+    };
     return (
-        <div className={styles.card}>
-            <div className={styles.cardHead}>
-                <MuboxCover videoId={song.video_id} />
-                <div style={{ minWidth: 0 }}>
-                    <SongLink
-                        names={song.changes
-                            .filter((c) => c.field === 'title')
-                            .flatMap((c) => [c.new, c.old])
-                            .map((value) => (typeof value === 'string' ? value : null))}
-                        title={song.title || song.video_id}
-                        videoId={song.video_id}
-                    >
-                        <Text component="span" fw={500} truncate>
-                            {song.title || song.video_id}
-                        </Text>
-                    </SongLink>
-                    <Text isMuted size="sm" truncate>
-                        {song.artist}
-                    </Text>
-                </div>
-                <div className={styles.headEnd}>
+        <Accordion.Item value={song.video_id}>
+            <div className={styles.foldLine}>
+                <Accordion.Control>
+                    <div className={styles.trackLine}>
+                        <span className={styles.coverTile}>
+                            <MuboxCover videoId={song.video_id} />
+                        </span>
+                        <div className={styles.headText}>
+                            <Text fw={500} truncate>
+                                {title}
+                            </Text>
+                            <Text isMuted size="sm" truncate>
+                                {[
+                                    song.artist,
+                                    t('mubox.cleanup.card.changes', { count: song.changes.length }),
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </Text>
+                        </div>
+                    </div>
+                </Accordion.Control>
+                <div className={styles.foldActions}>
                     {song.changes.some((c) => !c.undone) && (
                         <Button
                             disabled={busy}
@@ -663,54 +656,48 @@ const HistorySongCard = ({ busy, onUndo, runId, song }: HistorySongCardProps) =>
                                 )
                             }
                             size="compact-sm"
-                            variant="default"
+                            variant="subtle"
                         >
                             {t('mubox.cleanup.history.undoSong')}
                         </Button>
                     )}
-                    <CollapseButton onToggle={() => setOpen((o) => !o)} open={open} />
+                    <ActionIcon
+                        aria-label={t('mubox.cleanup.song.open', { title })}
+                        icon="goToItem"
+                        loading={opening === song.video_id}
+                        onClick={openSong}
+                        size="compact-sm"
+                        tooltip={{ label: t('mubox.cleanup.song.open', { title }) }}
+                        variant="subtle"
+                    />
                 </div>
             </div>
-            {open && (
-                <section className={styles.group}>
-                    <ChangeTable>
-                        {song.changes.map((change) => (
-                            <ChangeRow
-                                current={
-                                    <HistoryValue
-                                        change={change}
-                                        side="old"
-                                        videoId={song.video_id}
-                                    />
-                                }
-                                field={change.field}
-                                key={change.id}
-                                suggestion={
-                                    <HistoryResult
-                                        busy={busy}
-                                        change={change}
-                                        onUndo={() =>
-                                            onUndo(
-                                                {
-                                                    field: change.field,
-                                                    run_id: runId,
-                                                    video_id: song.video_id,
-                                                },
-                                                i18n.t('mubox.cleanup.history.confirm.field', {
-                                                    field: fieldLabel(change.field),
-                                                    title: song.title || song.video_id,
-                                                }),
-                                            )
-                                        }
-                                        videoId={song.video_id}
-                                    />
-                                }
-                            />
-                        ))}
-                    </ChangeTable>
-                </section>
-            )}
-        </div>
+            <Accordion.Panel className={styles.tight}>
+                <ChangeTable>
+                    {song.changes.map((change) => (
+                        <HistoryChangeRow
+                            busy={busy}
+                            change={change}
+                            key={change.id}
+                            onUndo={() =>
+                                onUndo(
+                                    {
+                                        field: change.field,
+                                        run_id: runId,
+                                        video_id: song.video_id,
+                                    },
+                                    i18n.t('mubox.cleanup.history.confirm.field', {
+                                        field: fieldLabel(change.field),
+                                        title,
+                                    }),
+                                )
+                            }
+                            videoId={song.video_id}
+                        />
+                    ))}
+                </ChangeTable>
+            </Accordion.Panel>
+        </Accordion.Item>
     );
 };
 
@@ -741,37 +728,42 @@ const RunItem = ({ run, songs }: { run: HistoryRun; songs: HistoryRun['songs'] }
 
     return (
         <Accordion.Item value={run.id}>
-            <Accordion.Control>
-                {t(
-                    run.trigger === 'download'
-                        ? 'mubox.cleanup.history.downloads'
-                        : run.trigger === 'join'
-                          ? 'mubox.cleanup.history.join'
-                          : 'mubox.cleanup.history.run',
-                    { count, date: formatDate(run.started) },
+            <div className={styles.foldLine}>
+                <Accordion.Control>
+                    <div className={styles.foldLabel}>
+                        {t(
+                            run.trigger === 'download'
+                                ? 'mubox.cleanup.history.downloads'
+                                : run.trigger === 'join'
+                                  ? 'mubox.cleanup.history.join'
+                                  : 'mubox.cleanup.history.run',
+                            { count, date: formatDate(run.started) },
+                        )}
+                    </div>
+                </Accordion.Control>
+                {open && (
+                    <div className={styles.foldActions}>
+                        <Button
+                            disabled={busy}
+                            leftSection={<Icon icon="undo" />}
+                            onClick={() =>
+                                undo(
+                                    { run_id: run.id },
+                                    t('mubox.cleanup.history.confirm.run', { count: pending }),
+                                )
+                            }
+                            size="compact-sm"
+                            variant="subtle"
+                        >
+                            {t('mubox.cleanup.history.undoRun')}
+                        </Button>
+                    </div>
                 )}
-            </Accordion.Control>
+            </div>
             <Accordion.Panel>
-                <Stack gap="md">
-                    {open && (
-                        <div className={styles.actions}>
-                            <Button
-                                disabled={busy}
-                                leftSection={<Icon icon="undo" />}
-                                onClick={() =>
-                                    undo(
-                                        { run_id: run.id },
-                                        t('mubox.cleanup.history.confirm.run', { count: pending }),
-                                    )
-                                }
-                                variant="default"
-                            >
-                                {t('mubox.cleanup.history.undoRun')}
-                            </Button>
-                        </div>
-                    )}
+                <Accordion className={styles.fold} multiple>
                     {songs.map((song) => (
-                        <HistorySongCard
+                        <HistorySongItem
                             busy={busy}
                             key={song.video_id}
                             onUndo={undo}
@@ -779,7 +771,7 @@ const RunItem = ({ run, songs }: { run: HistoryRun; songs: HistoryRun['songs'] }
                             song={song}
                         />
                     ))}
-                </Stack>
+                </Accordion>
             </Accordion.Panel>
         </Accordion.Item>
     );
@@ -814,7 +806,11 @@ export const HistorySection = () => {
                     />
                 ) : (
                     // a new search opens its first run
-                    <Accordion defaultValue={shown[0]?.run.id} key={search.trim()}>
+                    <Accordion
+                        className={styles.fold}
+                        defaultValue={shown[0]?.run.id}
+                        key={search.trim()}
+                    >
                         {shown.map(({ run, songs }) => (
                             <RunItem key={run.id} run={run} songs={songs} />
                         ))}
@@ -827,11 +823,30 @@ export const HistorySection = () => {
 
 // --- locks -----------------------------------------------------------------------------------------------------------
 
-const LockList = ({ locks: all, query }: { locks: CleanupLock[]; query: QueryState }) => {
+const LockList = ({
+    focus,
+    locks: all,
+    query,
+}: {
+    focus: null | string;
+    locks: CleanupLock[];
+    query: QueryState;
+}) => {
     const { t } = useTranslation();
     const invalidate = useInvalidateCleanup();
     const [scope, setScope] = useState('all');
     const locks = all.filter((l) => scope === 'all' || l.scope === scope);
+    // the lock to point at: the song's own, or one of its fields
+    const mine = focus ? all.filter((l) => l.video_id === focus) : [];
+    const focused = (mine.find((l) => l.scope === 'song') ?? mine[0])?.id;
+    const focusRow = useRef<HTMLLIElement>(null);
+    useEffect(() => {
+        // the page goes to its top when a tab opens; this comes after it
+        const frame = requestAnimationFrame(() =>
+            focusRow.current?.scrollIntoView({ block: 'center' }),
+        );
+        return () => cancelAnimationFrame(frame);
+    }, [focused]);
 
     const unlock = async (id: number) => {
         try {
@@ -862,7 +877,7 @@ const LockList = ({ locks: all, query }: { locks: CleanupLock[]; query: QuerySta
                 emptyTitle="mubox.cleanup.locks.empty"
                 query={query}
             >
-                <ul className={listStyles.list}>
+                <ul className={styles.list}>
                     {locks.map((lock) => {
                         const song = lock.scope === 'song' || lock.scope === 'field';
                         const name = song
@@ -875,9 +890,13 @@ const LockList = ({ locks: all, query }: { locks: CleanupLock[]; query: QuerySta
                             t(`mubox.cleanup.locks.reason.${lock.reason}`),
                         ]
                             .filter(Boolean)
-                            .join(' - ');
+                            .join(' · ');
                         return (
-                            <li className={styles.row} key={lock.id}>
+                            <li
+                                className={clsx(styles.row, lock.id === focused && styles.rowFocus)}
+                                key={lock.id}
+                                ref={lock.id === focused ? focusRow : undefined}
+                            >
                                 {lock.video_id ? (
                                     <MuboxCover videoId={lock.video_id} />
                                 ) : (
@@ -895,10 +914,18 @@ const LockList = ({ locks: all, query }: { locks: CleanupLock[]; query: QuerySta
                                             title={name || lock.video_id}
                                             videoId={lock.video_id}
                                         >
-                                            <span className={listStyles.titleText}>{name}</span>
+                                            <span
+                                                className={`${listStyles.titleText} ${styles.rowTitle}`}
+                                            >
+                                                {name}
+                                            </span>
                                         </SongLink>
                                     ) : (
-                                        <div className={listStyles.titleText}>{name}</div>
+                                        <div
+                                            className={`${listStyles.titleText} ${styles.rowTitle}`}
+                                        >
+                                            {name}
+                                        </div>
                                     )}
                                     <div className={listStyles.sub}>{sub}</div>
                                 </div>
@@ -919,7 +946,8 @@ const LockList = ({ locks: all, query }: { locks: CleanupLock[]; query: QuerySta
     );
 };
 
-export const LockedSection = () => {
+/** `focus`: the song whose lock was asked for on another tab. */
+export const LockedSection = ({ focus }: { focus: null | string }) => {
     const query = useQuery(cleanupQueries.locks());
-    return <LockList locks={query.data?.locks ?? []} query={query} />;
+    return <LockList focus={focus} locks={query.data?.locks ?? []} query={query} />;
 };

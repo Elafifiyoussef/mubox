@@ -2,6 +2,9 @@ import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@ta
 
 import { muboxFetch, muboxFetchBlob } from '/@/renderer/features/mubox/api/client';
 import { muboxKeys } from '/@/renderer/features/mubox/api/mubox-api';
+import { MuboxTrack } from '/@/renderer/features/mubox/api/types';
+import { sampleSongSearch } from '/@/renderer/features/mubox/health/samples/sample-data';
+import { isSampleMode } from '/@/renderer/features/mubox/health/samples/sample-mode';
 
 /**
  * The library cleanup (mubox 2.0, backend ADR-0012): the backend asks several sources about every song,
@@ -16,6 +19,8 @@ export interface AcoustidAnswer {
 }
 
 export interface AlbumMissing {
+    /** Its picture, when one is sent; otherwise the release's front cover is asked for. */
+    cover?: string;
     have: number;
     missing: AlbumMissingTrack[];
     release: string;
@@ -32,6 +37,8 @@ export interface AlbumMissingTrack {
     recording: string;
     title: null | string;
     track: null | number;
+    /** A song that looks like it and that the cleanup has not checked yet. */
+    waiting?: null | { album: null | string; title: null | string; video_id: string };
 }
 
 export interface AlbumReviewItem {
@@ -287,6 +294,9 @@ export interface DuplicateSong {
     video_id: string;
 }
 
+/** A song of your library, as a search finds it. */
+export type FoundSong = Pick<MuboxTrack, 'album' | 'artist' | 'duration' | 'title' | 'video_id'>;
+
 export interface HistoryChange {
     field: string;
     id: number;
@@ -366,7 +376,14 @@ export interface SongReviewItem {
         /** What fingerprinting answered; older cards don't have it. */
         acoustid?: AcoustidAnswer | null;
         fields: Record<string, { current: CleanupValue; options: CleanupOption[]; why: string }>;
-        match?: null | { album?: string; score: number; title?: string; via: string };
+        match?: null | {
+            album?: string;
+            /** The release the card's suggestions come from. */
+            release?: null | string;
+            score: number;
+            title?: string;
+            via: string;
+        };
         notes?: string[];
         /** Every official release that has the song. */
         releases?: CardRelease[];
@@ -422,6 +439,7 @@ export const cleanupKeys = {
     repairs: () => [...cleanupKeys.all(), 'repairs'] as const,
     review: () => [...cleanupKeys.all(), 'review'] as const,
     settings: () => [...cleanupKeys.all(), 'settings'] as const,
+    songSearch: (q: string) => [...cleanupKeys.all(), 'song-search', q] as const,
     summary: () => [...cleanupKeys.all(), 'summary'] as const,
     uploaders: () => [...cleanupKeys.all(), 'uploaders'] as const,
 };
@@ -433,8 +451,19 @@ export const cleanupQueries = {
     albumMissing: () =>
         queryOptions({
             queryFn: ({ signal }) =>
-                muboxFetch<{ albums: AlbumMissing[] }>('/cleanup/albums/missing', { signal }),
+                muboxFetch<{ albums: AlbumMissing[]; answered?: number }>(
+                    '/cleanup/albums/missing',
+                    { signal },
+                ),
             queryKey: cleanupKeys.albumMissing(),
+            // a song on its way out of the list goes while you look
+            refetchInterval: (query) =>
+                query.state.data?.albums.some((album) => album.missing.some((t) => t.waiting))
+                    ? 15 * 1000
+                    : false,
+            // back from YouTube or the Downloader: show what came in meanwhile
+            refetchOnMount: 'always',
+            refetchOnWindowFocus: 'always',
             retry: false,
         }),
     artistBiography: (id: string) =>
@@ -456,7 +485,7 @@ export const cleanupQueries = {
     duplicates: () =>
         queryOptions({
             queryFn: ({ signal }) =>
-                muboxFetch<{ albums?: AlbumSplit[]; groups: DuplicateGroup[] }>(
+                muboxFetch<{ albums?: AlbumSplit[]; apart?: boolean; groups: DuplicateGroup[] }>(
                     '/cleanup/duplicates',
                     { signal },
                 ),
@@ -523,6 +552,18 @@ export const cleanupQueries = {
             retry: false,
         }),
     /** Polls every 2 s while a run is going, so the page shows its progress. */
+    /** Songs of your library by name, to say which one a missing track is. */
+    songSearch: (q: string) =>
+        queryOptions({
+            queryFn: ({ signal }): Promise<{ items: FoundSong[] }> =>
+                isSampleMode()
+                    ? Promise.resolve(sampleSongSearch(q))
+                    : muboxFetch<{ items: FoundSong[] }>('/tracks', {
+                          query: { limit: 30, q },
+                          signal,
+                      }),
+            queryKey: cleanupKeys.songSearch(q),
+        }),
     summary: () =>
         queryOptions({
             queryFn: ({ signal }) => muboxFetch<CleanupSummary>('/cleanup/summary', { signal }),
@@ -580,6 +621,25 @@ export const setNotDuplicate = (videoIds: string[], undo = false) =>
 export const joinAlbum = (videoIds: string[]) =>
     muboxFetch<{ locked: string[]; run_id: string; songs: number }>('/cleanup/albums/join', {
         body: { video_ids: videoIds },
+        method: 'POST',
+    });
+
+/** A missing track you have (`video_id`: which song it is) or don't want listed. Only remembered: no file changes. */
+export const answerMissing = (body: {
+    answer: 'have' | 'hide';
+    recording: string;
+    release: string;
+    video_id?: string;
+}) => muboxFetch<{ ok: boolean }>('/cleanup/albums/missing/answer', { body, method: 'POST' });
+
+/** Forgets every answer about missing tracks, so they are listed again. */
+export const resetMissingAnswers = () =>
+    muboxFetch<{ count: number; ok: boolean }>('/cleanup/albums/missing/reset', { method: 'POST' });
+
+/** One song of a group is not a duplicate of the others: it leaves the group, the others stay listed. */
+export const setSongApart = (videoId: string, others: string[]) =>
+    muboxFetch<{ ok: boolean }>('/cleanup/duplicates/not-duplicate/one', {
+        body: { others, video_id: videoId },
         method: 'POST',
     });
 

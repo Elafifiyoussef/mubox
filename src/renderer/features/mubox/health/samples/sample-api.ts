@@ -44,14 +44,16 @@ const PASS = [
 ];
 
 const settingsChanges: Record<string, unknown> = {};
+const songsApart = new Set<string>();
+const missingAnswers = new Map<string, 'have' | 'hide'>();
 
 const routes = (path: string, method: string, body: unknown, query: Record<string, unknown>) => {
     const scenario = sampleScenario();
     const all = query.all === 'true' || query.all === true;
     const get: Record<string, () => unknown> = {
-        '/cleanup/albums/missing': () => sampleAlbumsMissing(scenario),
+        '/cleanup/albums/missing': () => sampleAlbumsMissing(scenario, missingAnswers),
         '/cleanup/artists': () => sampleArtists(scenario),
-        '/cleanup/duplicates': () => sampleDuplicates(scenario),
+        '/cleanup/duplicates': () => sampleDuplicates(scenario, songsApart),
         '/cleanup/history': () => sampleHistory(scenario, all),
         '/cleanup/locks': () => sampleLocks(scenario),
         '/cleanup/missing': () => sampleMissing(scenario),
@@ -89,6 +91,19 @@ const routes = (path: string, method: string, body: unknown, query: Record<strin
     if (path === '/cleanup/stop') {
         useSampleModeStore.getState().setScenario('stopped');
         return { stopping: false };
+    }
+    if (path === '/cleanup/duplicates/not-duplicate/one') {
+        songsApart.add(String(changes.video_id));
+        return { ok: true };
+    }
+    if (path === '/cleanup/albums/missing/answer') {
+        missingAnswers.set(String(changes.recording), changes.answer === 'have' ? 'have' : 'hide');
+        return { ok: true };
+    }
+    if (path === '/cleanup/albums/missing/reset') {
+        const count = missingAnswers.size;
+        missingAnswers.clear();
+        return { count, ok: true };
     }
     if (path === '/cleanup/settings') {
         Object.assign(
@@ -183,6 +198,14 @@ export const sampleAnswer = (
     if (ours) {
         const value = routes(path, method, body, fullQuery);
         if (value !== undefined) return { value };
+    }
+    // a cover chosen on a review card: taken, like the other choices
+    if (
+        method === 'PUT' &&
+        path.startsWith(`/tracks/${SAMPLE_PREFIX}`) &&
+        path.endsWith('/cover')
+    ) {
+        return { value: { ok: true } };
     }
     if (mentionsSample(path, body)) {
         return { error: 'refused', message: i18n.t('mubox.cleanup.samples.refused') };

@@ -27,6 +27,10 @@ export const formatValue = (value: CleanupValue | { url: string }, field?: strin
     return String(value);
 };
 
+/** The same text for comparing and typing: nothing stays nothing, instead of the word "empty". */
+export const plainValue = (value: Parameters<typeof formatValue>[0], field?: string): string =>
+    value === null || value === undefined || value === '' ? '' : formatValue(value, field);
+
 export const fieldLabel = (field: string) =>
     i18n.exists(`mubox.cleanup.fields.${field}`) ? i18n.t(`mubox.cleanup.fields.${field}`) : field;
 

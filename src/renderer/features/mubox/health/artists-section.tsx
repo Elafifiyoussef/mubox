@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import styles from './health.module.css';
 
+import { useUploadArtistImage } from '/@/renderer/features/artists/mutations/upload-artist-image-mutation';
 import {
     ArtistCheckItem,
     checkArtists,
@@ -15,40 +16,80 @@ import {
 } from '/@/renderer/features/mubox/api/cleanup-api';
 import { getMuboxErrorMessage } from '/@/renderer/features/mubox/api/client';
 import { MuboxStateMessage } from '/@/renderer/features/mubox/components/mubox-state-message';
-import { CollapseButton } from '/@/renderer/features/mubox/health/change-table';
 import { sourceLabel } from '/@/renderer/features/mubox/health/format';
-import { LongArrow } from '/@/renderer/features/mubox/health/long-arrow';
 import { RunProgress } from '/@/renderer/features/mubox/health/run-progress';
-import { Badge } from '/@/shared/components/badge/badge';
+import { isSampleMode } from '/@/renderer/features/mubox/health/samples/sample-mode';
+import { useFileUrl, usePictureFile } from '/@/renderer/features/mubox/health/use-picture-file';
+import { useCurrentServer } from '/@/renderer/store';
+import { hasFeature } from '/@/shared/api/utils';
 import { Button } from '/@/shared/components/button/button';
 import { Icon } from '/@/shared/components/icon/icon';
 import { Spinner } from '/@/shared/components/spinner/spinner';
 import { Text } from '/@/shared/components/text/text';
 import { toast } from '/@/shared/components/toast/toast';
+import { Tooltip } from '/@/shared/components/tooltip/tooltip';
+import { ServerFeature } from '/@/shared/types/features-types';
 
-/** A picture in a box of the same size whether it has one or not, with what it is under it. */
-const Picture = ({ label, url }: { label: string; url: null | string | undefined }) => (
-    <div className={styles.picture}>
-        <div className={styles.pictureBox}>
+/** An artist's picture, the same size whether there is one or not; what it is shows on hover. */
+const Face = ({ label, url }: { label: string; url: null | string | undefined }) => (
+    <Tooltip label={label}>
+        <span aria-label={label} className={styles.face} role="img">
             {url ? (
                 <img alt="" src={url} />
             ) : (
-                <Icon color="muted" icon="emptyArtistImage" size="2xl" />
+                <Icon color="muted" icon="emptyArtistImage" size="lg" />
             )}
-        </div>
-        <span>{label}</span>
-    </div>
+        </span>
+    </Tooltip>
 );
 
-const ArtistCard = ({ item }: { item: ArtistCheckItem }) => {
+/**
+ * The place of the new picture: the suggested one or the one you picked, with an upload icon on hover; an
+ * upload icon alone when there is none. Picking a file only shows it here: Use these sends it.
+ */
+const PickFace = ({
+    disabled,
+    label,
+    onPick,
+    url,
+}: {
+    disabled: boolean;
+    label: string;
+    onPick: () => void;
+    url: null | string | undefined;
+}) => (
+    <Tooltip label={label}>
+        <button
+            aria-label={label}
+            className={`${styles.face} ${styles.pickFace}`}
+            disabled={disabled}
+            onClick={onPick}
+            type="button"
+        >
+            {url && <img alt="" src={url} />}
+            <span className={url ? styles.pickOver : undefined}>
+                <Icon icon="uploadImage" size="lg" />
+            </span>
+        </button>
+    </Tooltip>
+);
+
+/** One line per artist: the picture Navidrome shows and the one for it, why, and the choice. */
+const ArtistLine = ({ item }: { item: ArtistCheckItem }) => {
     const { t } = useTranslation();
     const invalidate = useInvalidateCleanup();
     const [busy, setBusy] = useState(false);
-    // a card you already decided on starts closed; one still waiting for you starts open
-    const [open, setOpen] = useState(item.state !== 'fixed');
     const { current, navidrome, right, suggested } = item.data;
     const fixed = item.state === 'fixed';
     const picture = fixed ? item.fixed?.image : suggested?.image;
+
+    // your own picture: shown in the row first, sent to Navidrome by Use these
+    const server = useCurrentServer();
+    const canUpload = isSampleMode() || hasFeature(server, ServerFeature.ARTIST_IMAGE_UPLOAD);
+    const uploadImage = useUploadArtistImage({});
+    const [own, setOwn] = useState<File | null>(null);
+    const ownUrl = useFileUrl(own);
+    const chooseFile = usePictureFile(setOwn);
 
     const act = async (task: () => Promise<unknown>, done: string) => {
         setBusy(true);
@@ -63,6 +104,33 @@ const ArtistCard = ({ item }: { item: ArtistCheckItem }) => {
         }
     };
 
+    const sendOwn = async (file: File) => {
+        setBusy(true);
+        try {
+            // samples are not in Navidrome, and nothing leaves the app while they show
+            if (!isSampleMode()) {
+                await uploadImage.mutateAsync({
+                    apiClientProps: { serverId: server?.id ?? '' },
+                    body: { image: new Uint8Array(await file.arrayBuffer()) },
+                    query: { id: item.id },
+                });
+            }
+        } catch {
+            toast.error({ message: t('mubox.cleanup.artists.uploadFailed') });
+            setBusy(false);
+            return;
+        }
+        // the right biography still comes with it; with none, the artist is simply done
+        await act(
+            () =>
+                suggested?.biography?.text
+                    ? fixArtist(item.id, { biography: true, image: false })
+                    : keepArtist(item.id),
+            t('mubox.cleanup.artists.uploaded'),
+        );
+    };
+
+    const suggestedLabel = `${t('mubox.cleanup.cover.suggested')} (${sourceLabel(suggested?.image_source ?? 'deezer')})`;
     const reason =
         item.state === 'wrong' && navidrome
             ? t('mubox.cleanup.artists.wrongWhy', {
@@ -74,87 +142,84 @@ const ArtistCard = ({ item }: { item: ArtistCheckItem }) => {
               : t('mubox.cleanup.artists.fixedWhy');
 
     return (
-        <li className={styles.card}>
-            <div className={styles.cardHead}>
-                <span className={styles.headIcon}>
-                    <Icon color="muted" icon="emptyArtistImage" size="lg" />
-                </span>
-                <div style={{ minWidth: 0 }}>
-                    <Text fw={500} truncate>
-                        {item.name}
-                        {right?.name && right.name !== item.name ? ` (${right.name})` : ''}
-                    </Text>
-                    <Text isMuted size="sm">
-                        {reason}
-                    </Text>
-                </div>
-                <div className={styles.headEnd}>
-                    <Badge variant="outline">
-                        {t(`mubox.cleanup.artists.state.${item.state}`)}
-                    </Badge>
-                    <CollapseButton onToggle={() => setOpen((o) => !o)} open={open} />
-                </div>
-            </div>
-
-            {open && (
-                <div className={styles.pictures}>
-                    <Picture
-                        label={t('mubox.cleanup.artists.navidromeShows')}
-                        url={fixed ? null : current.image}
+        <li className={`${styles.row} ${styles.artistRow}`}>
+            <div className={styles.faces}>
+                {!fixed && (
+                    <Face label={t('mubox.cleanup.artists.navidromeShows')} url={current.image} />
+                )}
+                {!fixed && (picture || canUpload) && <Icon color="muted" icon="arrowRight" />}
+                {!fixed && canUpload && (
+                    <PickFace
+                        disabled={busy}
+                        label={
+                            own
+                                ? t('mubox.cleanup.artists.pickOther')
+                                : picture
+                                  ? `${suggestedLabel}. ${t('mubox.cleanup.artists.pickOwn')}`
+                                  : t('mubox.cleanup.artists.pick')
+                        }
+                        onPick={chooseFile.open}
+                        url={ownUrl ?? picture}
                     />
-                    {picture && <LongArrow />}
-                    {picture && (
-                        <Picture
-                            label={
-                                fixed
-                                    ? t('mubox.cleanup.artists.used')
-                                    : `${t('mubox.cleanup.cover.suggested')} (${sourceLabel(suggested?.image_source ?? 'deezer')})`
-                            }
-                            url={picture}
-                        />
-                    )}
-                </div>
-            )}
-
-            {open && (
-                <div className={styles.actions}>
-                    {fixed ? (
+                )}
+                {!fixed && !canUpload && picture && <Face label={suggestedLabel} url={picture} />}
+                {fixed && <Face label={t('mubox.cleanup.artists.used')} url={picture ?? ownUrl} />}
+            </div>
+            <div style={{ minWidth: 0 }}>
+                <Text fw={500} truncate>
+                    {item.name}
+                    {right?.name && right.name !== item.name ? ` (${right.name})` : ''}
+                </Text>
+                <Text isMuted size="sm">
+                    {reason}
+                </Text>
+            </div>
+            <div className={styles.actions}>
+                {fixed ? (
+                    <Button
+                        disabled={busy}
+                        onClick={() =>
+                            act(
+                                () => undoArtist(item.id),
+                                // a picture you uploaded yourself stays: only the biography goes back
+                                picture
+                                    ? t('mubox.cleanup.artists.undone')
+                                    : t('mubox.cleanup.artists.undoneBiography'),
+                            )
+                        }
+                        variant="default"
+                    >
+                        {t('mubox.cleanup.artists.undo')}
+                    </Button>
+                ) : (
+                    <>
                         <Button
                             disabled={busy}
                             onClick={() =>
-                                act(() => undoArtist(item.id), t('mubox.cleanup.artists.undone'))
+                                act(() => keepArtist(item.id), t('mubox.cleanup.artists.kept'))
                             }
                             variant="default"
                         >
-                            {t('mubox.cleanup.artists.undo')}
+                            {t('mubox.cleanup.artists.keep')}
                         </Button>
-                    ) : (
-                        <>
-                            <Button
-                                disabled={busy}
-                                onClick={() =>
-                                    act(() => keepArtist(item.id), t('mubox.cleanup.artists.kept'))
-                                }
-                                variant="default"
-                            >
-                                {t('mubox.cleanup.artists.keep')}
-                            </Button>
-                            <Button
-                                disabled={busy || (!picture && !suggested?.biography?.text)}
-                                onClick={() =>
-                                    act(
-                                        () => fixArtist(item.id, { biography: true, image: true }),
-                                        t('mubox.cleanup.artists.fixed'),
-                                    )
-                                }
-                                variant="filled"
-                            >
-                                {t('mubox.cleanup.artists.use')}
-                            </Button>
-                        </>
-                    )}
-                </div>
-            )}
+                        <Button
+                            disabled={busy || (!own && !picture && !suggested?.biography?.text)}
+                            onClick={() =>
+                                own
+                                    ? sendOwn(own)
+                                    : act(
+                                          () =>
+                                              fixArtist(item.id, { biography: true, image: true }),
+                                          t('mubox.cleanup.artists.fixed'),
+                                      )
+                            }
+                            variant="filled"
+                        >
+                            {t('mubox.cleanup.artists.use')}
+                        </Button>
+                    </>
+                )}
+            </div>
         </li>
     );
 };
@@ -167,6 +232,17 @@ export const ArtistsSection = () => {
     const [busy, setBusy] = useState(false);
     const status = query.data?.status;
     const items = query.data?.items ?? [];
+
+    // a check that ends with an error says so once, when it ends while you are here
+    const seen = useRef<null | number | undefined>(undefined);
+    useEffect(() => {
+        if (!status || status.running) return;
+        const finished = status.finished ?? null;
+        if (seen.current !== undefined && finished !== seen.current && status.error) {
+            toast.error({ message: t('mubox.cleanup.artists.checkFailed') });
+        }
+        seen.current = finished;
+    }, [status, t]);
 
     const start = async () => {
         setBusy(true);
@@ -193,7 +269,7 @@ export const ArtistsSection = () => {
 
     return (
         <div className={styles.page}>
-            <div className={styles.actions} style={{ alignItems: 'center' }}>
+            <div className={`${styles.actions} ${styles.aboveList}`}>
                 <Text isMuted size="sm" style={{ flex: 1 }}>
                     {t('mubox.cleanup.artists.help')}
                 </Text>
@@ -213,11 +289,6 @@ export const ArtistsSection = () => {
                     total={status.total ?? 0}
                 />
             )}
-            {!status?.running && status?.error && (
-                <Text isMuted size="sm">
-                    {status.error}
-                </Text>
-            )}
             {items.length === 0 ? (
                 <MuboxStateMessage
                     description={t('mubox.cleanup.artists.emptyHelp')}
@@ -225,9 +296,9 @@ export const ArtistsSection = () => {
                     title={t('mubox.cleanup.artists.empty')}
                 />
             ) : (
-                <ul className={styles.page} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                <ul className={styles.list}>
                     {items.map((item) => (
-                        <ArtistCard item={item} key={item.id} />
+                        <ArtistLine item={item} key={item.id} />
                     ))}
                 </ul>
             )}

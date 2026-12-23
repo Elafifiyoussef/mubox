@@ -7,7 +7,7 @@ Branches: `feat/library-cleanup` in both repos. Start from a build of both.
 ## Before 2.0 (Part 1)
 
 1. **A hand edit made during a run is kept** ⚠
-    - Library Health > **Check every song again**. While the progress bar moves, open Edit Metadata on a song the run hasn't reached and change its Artist.
+    - Library Health > **Check every song again**. While the circle at the end of the tabs fills up, open Edit Metadata on a song the run hasn't reached and change its Artist.
     - When the run ends: the song still has your artist, in the library and in the file (Edit Metadata again), and **Locked** lists the field as edited by hand. History shows no artist change for that song from this run.
 2. **"(Live)" and other version text stay in titles** ⚠
     - After a run, the "(Live)", "(PTSD Version)" and "(CD-R Version)" songs keep their full titles, in the library and in History (no title change). A title with "(Official Video)" still loses it.
@@ -36,12 +36,12 @@ Branches: `feat/library-cleanup` in both repos. Start from a build of both.
 9. **Possible duplicates**: Duplicates lists "morning lie (feat. てんひなた)" and "ごめんね、好きで" as "Maybe the same song (same name and length, or a remaster)" while one of the two has no match (since the rework, two songs that both have a match are never "possible"). No remix or "(PTSD Version)" is listed with its original.
 10. **Undo on an old History row** ⚠: change one field in two runs (for example a genre, by unlocking it between runs). Undo on the older run's row says a newer change came after it, and the newest change stays.
 11. **Cards of trashed songs** ⚠: move a song with an open card to the trash: the card and its count go. Restore it: the card comes back. An album card whose songs can't be written (a file open in another program) stays open with those songs after **Apply**.
-12. **No invisible changes**: no card offers a title that differs only by a dash, a quote, a space or full-width letters, and the To review filter has no "Invisible fixes".
+12. **No invisible changes**: no card offers a title that differs only by a dash, a quote, a space or full-width letters.
 13. **Plays and stars** ⚠: during a run, unstar a song the run will change and take it off a playlist. After the run, it is still unstarred and off the playlist.
 
 ## Small (Part 3)
 
-- The progress bar moves while the first folder is looked up, not only after it.
+- The run's circle fills up while the first folder is looked up, not only after it.
 - Applying a cover by a link to a web page says the link isn't a picture, and the cover stays on its card.
 - With the app's folder watcher off (or a server without one), Navidrome shows a change from Apply, Undo or a download's album fix within about a minute.
 - During a run on a large library, Library Health stays responsive while the progress polls.
@@ -76,4 +76,7 @@ The first run after updating looks at every song again (it takes a while on a la
 21. **Choosing a release on a card** ⚠
     - A song card lists the releases that have the song (name, type, year, track). **Use this release** on another one: album, track, year, cover and ids change together (Edit Metadata and the cover show it), and **Locked** lists the album as yours.
     - **Find another artist or release…**: find an artist, pick one of their releases, or search a release by name, then **Use this release**. A release with no track that fits the song says so.
-22. **Missing songs**: Missing info starts with the matched albums you don't have every track of. 中村さんそと夢の続きで lists 誰にも言えないけど and says you have it as "can not tell anyone"; clicking it opens that song.
+22. **Missing songs**: Missing info starts with the matched albums you don't have every track of; open one to see its songs, each with a button that looks it up on YouTube. 中村さんそと夢の続きで lists 誰にも言えないけど and says you have it as "can not tell anyone"; clicking it opens that song.
+    - Download one of the missing songs: without a new run it leaves the list within a minute or so, and the album's count goes up.
+    - **I have it…** on another one, pick a song: it leaves the list, no file changes and History has no entry. Move that song to trash: the track is listed again. **Undo answers** lists every answered track again.
+23. **One song that is no duplicate**: in a Duplicates group of three, **Not a duplicate** on one song: the other two stay listed, also after a run. The lock on a song opens **Locked** with that song's lock marked.

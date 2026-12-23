@@ -1,9 +1,11 @@
+import { IconType } from 'react-icons';
+
 import styles from './health.module.css';
 
 import { Button } from '/@/shared/components/button/button';
 
 interface TabRowProps {
-    data: { label: string; value: string }[];
+    data: { icon?: IconType; label: string; value: string }[];
     onChange: (value: string) => void;
     value: string;
 }
@@ -16,6 +18,7 @@ export const TabRow = ({ data, onChange, value }: TabRowProps) => (
                 aria-selected={tab.value === value}
                 className={tab.value === value ? styles.tabActive : undefined}
                 key={tab.value}
+                leftSection={tab.icon && <tab.icon size="1.15em" />}
                 onClick={() => onChange(tab.value)}
                 role="tab"
                 variant="subtle"

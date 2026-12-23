@@ -2,8 +2,6 @@ import { closeModal, openModal } from '@mantine/modals';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import styles from './health.module.css';
-
 import {
     artistReleases,
     CardRelease,
@@ -14,8 +12,10 @@ import {
     searchReleases,
 } from '/@/renderer/features/mubox/api/cleanup-api';
 import { getMuboxErrorMessage } from '/@/renderer/features/mubox/api/client';
+import { Accordion } from '/@/shared/components/accordion/accordion';
 import { Button } from '/@/shared/components/button/button';
 import { Group } from '/@/shared/components/group/group';
+import { Icon } from '/@/shared/components/icon/icon';
 import { Select } from '/@/shared/components/select/select';
 import { Stack } from '/@/shared/components/stack/stack';
 import { TextInput } from '/@/shared/components/text-input/text-input';
@@ -117,8 +117,13 @@ const ReleaseSearch = ({ onUse }: { onUse: (releaseId: string) => void }) => {
                     style={{ flex: 1 }}
                     value={artist}
                 />
-                <Button disabled={busy || !artist.trim()} onClick={findArtists} variant="default">
-                    {t('mubox.cleanup.release.findArtist')}
+                <Button
+                    aria-label={t('mubox.cleanup.release.findArtist')}
+                    disabled={busy || !artist.trim()}
+                    onClick={findArtists}
+                    variant="default"
+                >
+                    {t('mubox.cleanup.release.find')}
                 </Button>
             </Group>
             {artists.length > 0 && (
@@ -138,8 +143,13 @@ const ReleaseSearch = ({ onUse }: { onUse: (releaseId: string) => void }) => {
                     style={{ flex: 1 }}
                     value={release}
                 />
-                <Button disabled={busy || !release.trim()} onClick={findReleases} variant="default">
-                    {t('mubox.cleanup.release.findRelease')}
+                <Button
+                    aria-label={t('mubox.cleanup.release.findRelease')}
+                    disabled={busy || !release.trim()}
+                    onClick={findReleases}
+                    variant="default"
+                >
+                    {t('mubox.cleanup.release.find')}
                 </Button>
             </Group>
             {note && (
@@ -177,20 +187,24 @@ const ReleaseSearch = ({ onUse }: { onUse: (releaseId: string) => void }) => {
 };
 
 /**
- * On a song card: every release that has the song, to put it on one (album, track, date, cover and ids
- * change together), and a search for another artist or release when none fits.
+ * On a song's panel, folded: for a song on the wrong album. Every release that has the song, to put it on
+ * another one (album, track, date, cover and ids change together, at once), and a search when none fits.
+ * Nothing is picked beforehand, because using one writes without Apply.
  */
 export const ReleaseChoice = ({
     id,
     onChoose,
     releases,
+    suggested,
 }: {
     id: number;
     onChoose: (task: () => Promise<unknown>) => void;
     releases: CardRelease[];
+    /** The release the card's own suggestions come from. */
+    suggested?: null | string;
 }) => {
     const { t } = useTranslation();
-    const [pick, setPick] = useState<null | string>(releases[0]?.id ?? null);
+    const [pick, setPick] = useState<null | string>(null);
     const use = (releaseId: string) =>
         onChoose(async () => {
             const result = await chooseRelease(id, releaseId);
@@ -211,32 +225,49 @@ export const ReleaseChoice = ({
             title: t('mubox.cleanup.release.searchTitle'),
         });
 
+    const label = (r: CardRelease) => {
+        const name = cardReleaseLabel(r, (n) => t('mubox.cleanup.release.track', { track: n }));
+        return r.id === suggested ? `${name} (${t('mubox.cleanup.release.suggested')})` : name;
+    };
+
     return (
-        <section className={styles.group}>
-            {releases.length > 0 && (
-                <Group align="flex-end" gap="sm" wrap="nowrap">
-                    <Select
-                        data={releases.map((r) => ({
-                            label: cardReleaseLabel(r, (n) =>
-                                t('mubox.cleanup.release.track', { track: n }),
-                            ),
-                            value: r.id,
-                        }))}
-                        label={t('mubox.cleanup.release.label')}
-                        onChange={setPick}
-                        style={{ flex: 1 }}
-                        value={pick}
-                    />
-                    <Button disabled={!pick} onClick={() => pick && use(pick)} variant="default">
-                        {t('mubox.cleanup.release.use')}
-                    </Button>
-                </Group>
-            )}
-            <Group gap="sm">
-                <Button onClick={search} variant="subtle">
-                    {t('mubox.cleanup.release.search')}
-                </Button>
-            </Group>
-        </section>
+        <Accordion.Item value="release">
+            <Accordion.Control>{t('mubox.cleanup.release.wrong')}</Accordion.Control>
+            <Accordion.Panel>
+                <Stack gap="md">
+                    <Text isMuted size="sm">
+                        {t('mubox.cleanup.release.help')}
+                    </Text>
+                    {releases.some((r) => r.id !== suggested) && (
+                        <Group align="flex-end" gap="sm" wrap="nowrap">
+                            <Select
+                                data={releases.map((r) => ({ label: label(r), value: r.id }))}
+                                label={t('mubox.cleanup.release.label')}
+                                onChange={setPick}
+                                placeholder={t('mubox.cleanup.release.placeholder')}
+                                style={{ flex: 1 }}
+                                value={pick}
+                            />
+                            <Button
+                                disabled={!pick}
+                                onClick={() => pick && use(pick)}
+                                variant="default"
+                            >
+                                {t('mubox.cleanup.release.use')}
+                            </Button>
+                        </Group>
+                    )}
+                    <Group>
+                        <Button
+                            leftSection={<Icon icon="search" />}
+                            onClick={search}
+                            variant="default"
+                        >
+                            {t('mubox.cleanup.release.search')}
+                        </Button>
+                    </Group>
+                </Stack>
+            </Accordion.Panel>
+        </Accordion.Item>
     );
 };

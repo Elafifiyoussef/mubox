@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import listStyles from '../library/library.module.css';
 import styles from './health.module.css';
 
 import {
@@ -12,10 +11,10 @@ import {
     useInvalidateCleanup,
 } from '/@/renderer/features/mubox/api/cleanup-api';
 import { getMuboxErrorMessage } from '/@/renderer/features/mubox/api/client';
-import { ListState, SongLine } from '/@/renderer/features/mubox/health/lists';
+import { ChangeText } from '/@/renderer/features/mubox/health/change-table';
+import { ListGroup, ListState, SongLine } from '/@/renderer/features/mubox/health/lists';
+import { LockButton } from '/@/renderer/features/mubox/health/lock-button';
 import { Button } from '/@/shared/components/button/button';
-import { Icon } from '/@/shared/components/icon/icon';
-import { Text } from '/@/shared/components/text/text';
 import { toast } from '/@/shared/components/toast/toast';
 
 /**
@@ -57,42 +56,49 @@ export const RepairSection = () => {
     return (
         <ListState empty={items.length === 0} emptyTitle="mubox.cleanup.repair.empty" query={query}>
             <div className={styles.page}>
-                <div className={styles.card}>
-                    <Text isMuted size="sm">
-                        {t('mubox.cleanup.repair.help')}
-                    </Text>
-                    <ul className={listStyles.list}>
-                        {items.map((item) => (
-                            <SongLine
-                                after={
-                                    <>
-                                        {item.locked && <Icon color="muted" icon="lock" />}
-                                        <Button
-                                            disabled={busy}
-                                            onClick={() => leave(item.video_id)}
-                                            variant="subtle"
-                                        >
-                                            {t('mubox.cleanup.repair.leave')}
-                                        </Button>
-                                    </>
-                                }
-                                key={item.video_id}
-                                sub={t('mubox.cleanup.repair.move', {
-                                    current: item.current ?? '',
-                                    target: item.target ?? '',
-                                    track: item.track ?? '-',
-                                })}
-                                title={item.title}
-                                videoId={item.video_id}
-                            />
-                        ))}
-                    </ul>
-                    <div className={styles.actions}>
+                <ListGroup
+                    actions={
                         <Button disabled={busy} onClick={moveBack} variant="filled">
                             {t('mubox.cleanup.repair.apply', { count: items.length })}
                         </Button>
-                    </div>
-                </div>
+                    }
+                    note={t('mubox.cleanup.repair.help')}
+                    title={t('mubox.cleanup.repair.title')}
+                >
+                    {items.map((item) => (
+                        <SongLine
+                            after={
+                                <>
+                                    {item.locked && <LockButton videoId={item.video_id} />}
+                                    <Button
+                                        disabled={busy}
+                                        onClick={() => leave(item.video_id)}
+                                        size="compact-sm"
+                                        variant="subtle"
+                                    >
+                                        {t('mubox.cleanup.repair.leave')}
+                                    </Button>
+                                </>
+                            }
+                            key={item.video_id}
+                            sub={
+                                <div className={styles.changeLine}>
+                                    <ChangeText
+                                        after={item.target ?? ''}
+                                        before={item.current ?? ''}
+                                    />
+                                    {item.track !== null && (
+                                        <span className={styles.optionMeta}>
+                                            {t('mubox.cleanup.repair.track', { track: item.track })}
+                                        </span>
+                                    )}
+                                </div>
+                            }
+                            title={item.title}
+                            videoId={item.video_id}
+                        />
+                    ))}
+                </ListGroup>
             </div>
         </ListState>
     );
