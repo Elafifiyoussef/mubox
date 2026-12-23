@@ -177,7 +177,8 @@ const Problem = ({ status }: { status: LocalAppStatus }) => {
 
 /**
  * The local app's way in: on the first launch the setup, afterwards a short "starting" list while the
- * library and the tools come up. The app's pages show once the app has signed itself in.
+ * library comes up. The app's pages show once the app has signed itself in; the download tools may
+ * still be starting then.
  */
 export const LocalAppGate = ({ children }: { children: ReactNode }) => {
     const { t } = useTranslation();
@@ -257,7 +258,7 @@ export const LocalAppGate = ({ children }: { children: ReactNode }) => {
                     <Text size="xl" weight={600}>
                         {t('mubox.localApp.starting')}
                     </Text>
-                    <Progress current={status.step} steps={STEPS.slice(0, 3)} />
+                    <Progress current={status.step} steps={STEPS.slice(0, 2)} />
                 </>
             );
         }

@@ -15,6 +15,9 @@ const supported: boolean = ipcRenderer.sendSync('local-app-supported') === true;
 
 const status = (): Promise<LocalAppStatus> => ipcRenderer.invoke('local-app-status');
 
+/** Resolves once the backend has started (or failed to); the library shows before that. */
+const toolsReady = (): Promise<void> => ipcRenderer.invoke('local-app-tools-ready');
+
 /** The suggested music folder and account name for the first-launch screen. */
 const defaults = (): Promise<LocalAppDefaults> => ipcRenderer.invoke('local-app-defaults');
 
@@ -80,6 +83,7 @@ export const localLibrary = {
     setup,
     status,
     supported,
+    toolsReady,
 };
 
 export type LocalLibrary = typeof localLibrary;
