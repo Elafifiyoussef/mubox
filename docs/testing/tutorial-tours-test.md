@@ -10,14 +10,15 @@ Write down every step that does not match "Expect", with what you saw (a screens
 
 1. In `C:\Users\Phos10\Projects\feishin-mubox`: `git fetch`, `git checkout feat/tutorial-tours`,
    `git pull`, `pnpm install`.
-2. Run `pnpm test:tours`. Expect: 34 tests, all pass.
+2. Run `pnpm test:tours`. Expect: 49 tests, all pass.
 3. Run `pnpm dev` and sign in if asked.
 4. Start from a clean tour state: open DevTools (Ctrl+Shift+I), Console, run
-   `localStorage.removeItem('store_mubox_tours')`, close DevTools, press Ctrl+R.
+   `localStorage.removeItem('store_mubox_tours')`, close DevTools, press Ctrl+R. (This keeps the
+   saved app version, so no release notes show. Section 11 covers the release notes.)
 
 ## 1. First-launch popup
 
-5. Wait a second after the window draws. Expect: a popup titled "Welcome to mubox" with the text
+5. Wait about three seconds after the window draws. Expect: a popup titled "Welcome to mubox" with the text
    "Take a short tour of where everything is in mubox? It takes about a minute." and two buttons,
    Not now (left, default look) and Start (right, filled). It looks like the app's other confirm
    popups (for example Empty trash).
@@ -40,7 +41,8 @@ the counter reads "N of 7".
 13. Step 2 "Add music": the Downloader entry in the sidebar. Text mentions the Downloader and Trash.
 14. Step 3 "Playlists": the Playlists group. With no playlists, an "Example" box shows "Road trip,
     24 songs" and "Focus, 12 songs" with playlist icons.
-15. Step 4 "Moving around": the back and forward buttons at the top left.
+15. Step 4 "Moving around": the back and forward buttons at the top left. The outline fits just
+    those two buttons, not the empty top bar next to them.
 16. Step 5 "Home and search": the Home button and the search box in the middle of the top bar.
 17. Step 6 "The player bar": the whole player bar at the bottom. With nothing playing, an "Example"
     box shows "Sample song, Sample artist".
@@ -121,6 +123,43 @@ the counter reads "N of 7".
 49. Sidebar links, the Downloader and Trash entries, back/forward, Home, search, the player bar and
     every other app-menu entry work as before when no tour is running.
 50. Open the app menu's music-folder submenu (if shown) and Settings: unchanged.
+
+## 11. Release notes and the welcome popup
+
+The release notes popup and the welcome popup must never be open together. On an update the
+release notes come first and the welcome popup follows once they are closed. Keep DevTools open
+for the network steps (throttling only applies while DevTools is open).
+
+51. Update: in the Console run
+    `localStorage.removeItem('store_mubox_tours'); localStorage.setItem('version', '"1.2.0"')`
+    and press Ctrl+R. Expect: after about two seconds the release notes ("New version...") open
+    alone. No welcome popup behind or over them.
+52. Press Dismiss. Expect: the release notes close and the welcome popup opens about a second
+    later. Press Not now.
+53. Repeat 51, and this time close the release notes with their X. Expect: the welcome popup still
+    opens after them. Press Start: the tour runs and the release notes do not come back.
+54. Press Ctrl+R. Expect: neither popup (the version is seen and the tour was started).
+55. Slow request: repeat the localStorage line from 51. In DevTools Network, open the throttling
+    list (No throttling) > Add, make a profile with 3000 ms latency, select it, press Ctrl+R.
+    Expect: the release notes open alone after about five seconds; after Dismiss the welcome
+    popup follows. Never both at once.
+56. Too slow: make a profile with 7000 ms latency, repeat the localStorage line, select the
+    profile, press Ctrl+R. Expect: no release notes this launch; the welcome popup opens after about
+    eight seconds and the release notes never open late over it or over the tour. Press Not now
+    and set throttling back to No throttling. Press Ctrl+R. Expect: the release notes show this time
+    (the slow launch did not mark the version as seen); Dismiss them.
+57. Offline: repeat the localStorage line, set throttling to Offline, press Ctrl+R. Expect: no
+    release notes, and the welcome popup still opens after about three seconds. Set throttling
+    back to No throttling.
+58. Version already seen: run `localStorage.removeItem('store_mubox_tours')` only and press Ctrl+R.
+    Expect: no release notes, the welcome popup after about three seconds.
+59. New install: run `localStorage.removeItem('store_mubox_tours'); localStorage.removeItem('version')`
+    and press Ctrl+R. Expect: no release notes, only the welcome popup. Then run
+    `localStorage.getItem('version')` in the Console: it shows the current version in quotes.
+60. Restart all tours from Help while nothing else is open. Expect: the welcome popup within about a
+    second, no release notes.
+61. App menu > View release notes: open it and press Dismiss, then open it again and close it with
+    the X. Expect: it closes each time and nothing else opens or closes with it.
 
 ## Report
 
