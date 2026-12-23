@@ -124,7 +124,10 @@ export const LeftControls = () => {
     ]);
 
     return (
-        <div className={styles.leftControlsContainer}>
+        <div
+            className={styles.leftControlsContainer}
+            data-tour-filled={isSongDefined ? 'player' : undefined}
+        >
             <LayoutGroup>
                 <AnimatePresence initial={false} mode="popLayout">
                     {!hideImage && (

@@ -12,6 +12,7 @@ import { openSettingsModal } from '/@/renderer/features/settings/utils/open-sett
 import { sharedQueries } from '/@/renderer/features/shared/api/shared-api';
 import { startScanWatch, useScanStatus } from '/@/renderer/features/shared/hooks/use-scan-status';
 import { ServerSelector } from '/@/renderer/features/sidebar/components/server-selector';
+import { TourHelpMenu } from '/@/renderer/features/tours/components/tour-help-menu';
 import {
     checkForUpdate,
     downloadUpdate,
@@ -227,6 +228,7 @@ export const AppContextMenu = () => {
                     {updateItem.label}
                 </ContextMenu.Item>
             )}
+            <TourHelpMenu />
             <ContextMenu.Item
                 leftIcon="info"
                 onSelect={() =>

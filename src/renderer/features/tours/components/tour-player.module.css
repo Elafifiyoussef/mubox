@@ -1,0 +1,29 @@
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 290;
+}
+
+.dim {
+    background: rgb(0 0 0 / 60%);
+}
+
+.highlight {
+    position: fixed;
+    z-index: 291;
+    pointer-events: none;
+    outline: 2px solid var(--theme-colors-primary);
+    border-radius: var(--theme-radius-md);
+    box-shadow: 0 0 0 9999px rgb(0 0 0 / 60%);
+    transition:
+        top 0.2s ease,
+        left 0.2s ease,
+        width 0.2s ease,
+        height 0.2s ease;
+}
+
+.sample {
+    padding: var(--theme-spacing-sm);
+    background: var(--theme-colors-surface);
+    border-radius: var(--theme-radius-md);
+}

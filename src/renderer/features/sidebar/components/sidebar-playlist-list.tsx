@@ -597,7 +597,11 @@ export const SidebarPlaylistList = () => {
     const isFolderMovePending = useIsMutatingSidebarPlaylistFolderMove();
 
     return (
-        <Accordion.Item value="playlists">
+        <Accordion.Item
+            data-tour="nav-playlists"
+            data-tour-filled={playlistItems?.items?.length ? 'playlists' : undefined}
+            value="playlists"
+        >
             <PlaylistRootAccordionControl allPlaylists={playlistItems?.items ?? []}>
                 <Group gap="xs" justify="space-between" pr="var(--theme-spacing-md)" wrap="nowrap">
                     <Group gap="xs" style={{ minWidth: 0 }} wrap="nowrap">

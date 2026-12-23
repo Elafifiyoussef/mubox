@@ -27,7 +27,7 @@ export const TopBar = () => {
 
     return (
         <div className={styles.topBar}>
-            <div className={styles.left}>
+            <div className={styles.left} data-tour="nav-history">
                 <ActionIcon
                     icon="arrowLeftS"
                     iconProps={{ size: 'lg' }}
@@ -45,7 +45,7 @@ export const TopBar = () => {
                     variant="default"
                 />
             </div>
-            <div className={styles.center}>
+            <div className={styles.center} data-tour="nav-search">
                 <ActionIcon
                     aria-label={t('page.sidebar.home')}
                     onClick={() => navigate(AppRoute.HOME)}
@@ -72,6 +72,7 @@ export const TopBar = () => {
             <div className={styles.right}>
                 <UpdateIndicator />
                 <ActionIcon
+                    data-tour="nav-app-menu"
                     icon={isScanning ? 'spinner' : 'menu'}
                     iconProps={{ animate: isScanning ? 'spin' : undefined, size: 'lg' }}
                     onClick={(event) => ContextMenuController.call({ cmd: { type: 'app' }, event })}

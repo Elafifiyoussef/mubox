@@ -18,6 +18,7 @@ export const PlayerBar = () => {
                 [styles.container]: true,
                 [styles.openDrawer]: playerbarOpenDrawer,
             })}
+            data-tour="nav-player-bar"
             id="player-bar"
         >
             <Playerbar />

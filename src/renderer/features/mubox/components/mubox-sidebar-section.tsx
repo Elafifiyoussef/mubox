@@ -45,6 +45,7 @@ export const MuboxSidebarSection = ({ variant = 'expanded' }: MuboxSidebarSectio
                     <CollapsedSidebarItem
                         activeIcon={<Icon color="primary" icon={item.icon} size="2xl" />}
                         component={NavLink}
+                        data-tour={item.id === 'download' ? 'nav-downloader' : undefined}
                         icon={<Icon color="muted" icon={item.icon} size="2xl" />}
                         key={item.id}
                         label={t(item.labelKey)}
@@ -57,7 +58,7 @@ export const MuboxSidebarSection = ({ variant = 'expanded' }: MuboxSidebarSectio
     }
 
     return (
-        <Accordion.Item value="mubox">
+        <Accordion.Item data-tour="nav-mubox" value="mubox">
             <Accordion.Control>
                 <Text fw={500} variant="secondary">
                     {t('mubox.nav.title')}
@@ -65,7 +66,11 @@ export const MuboxSidebarSection = ({ variant = 'expanded' }: MuboxSidebarSectio
             </Accordion.Control>
             <Accordion.Panel>
                 {items.map((item) => (
-                    <SidebarItem key={item.id} to={item.to}>
+                    <SidebarItem
+                        data-tour={item.id === 'download' ? 'nav-downloader' : undefined}
+                        key={item.id}
+                        to={item.to}
+                    >
                         <Group gap="md">
                             <Icon icon={item.icon} />
                             {t(item.labelKey)}
