@@ -1,4 +1,4 @@
-import { closeAllModals, openModal } from '@mantine/modals';
+import { closeModal, openModal } from '@mantine/modals';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import DOMPurify from 'dompurify';
@@ -7,6 +7,9 @@ import { useTranslation } from 'react-i18next';
 
 import packageJson from '../../package.json';
 
+import { isOfferOpen } from '/@/renderer/features/tours/components/first-launch-offer';
+import { releaseNotesGate, runReleaseNotesStartup } from '/@/renderer/features/tours/startup-gate';
+import { useTourStore } from '/@/renderer/features/tours/store/tour.store';
 import {
     GITHUB_RELEASES_URL,
     type GitHubRelease,
@@ -373,6 +376,8 @@ const ReleaseNotesContent = ({ onDismiss, version }: ReleaseNotesContentProps) =
 
 const WAIT_FOR_LOCAL_STORAGE = 1000 * 2;
 
+const RELEASE_NOTES_MODAL_ID = 'release-notes';
+
 interface ReleaseNotesModalContentWrapperProps {
     setDismissRef?: (fn: (() => void) | undefined) => void;
 }
@@ -385,7 +390,7 @@ const ReleaseNotesModalContentWrapper = ({
 
     const handleDismiss = useCallback(() => {
         setValue(version);
-        closeAllModals();
+        closeModal(RELEASE_NOTES_MODAL_ID);
     }, [setValue, version]);
 
     useEffect(() => {
@@ -407,6 +412,7 @@ export const openReleaseNotesModal = (title: string) => {
                 }}
             />
         ),
+        modalId: RELEASE_NOTES_MODAL_ID,
         onClose: () => dismissRef.current?.(),
         size: 'xl',
         title,
@@ -421,35 +427,39 @@ export const ReleaseNotesModal = () => {
     useEffect(() => {
         let cancelled = false;
 
-        const timeoutId = setTimeout(async () => {
-            const valueFromLocalStorage = localStorage.getItem('version');
-            const versionString = `"${version}"`;
-
-            // Only show modal if the stored version is different from current version
-            if (valueFromLocalStorage === versionString) return;
-
-            // Only open it when the GitHub release has notes; an empty or missing release is
-            // left unmarked, so notes added later still show on a later launch
-            try {
-                const { data } = await axios.get<GitHubRelease>(
-                    `${GITHUB_RELEASES_URL}/tags/${toTag(version)}`,
-                );
-                if (cancelled || !data.body?.trim()) return;
-            } catch {
-                return;
-            }
-
-            openModal({
-                children: (
-                    <ReleaseNotesModalContentWrapper
-                        setDismissRef={(fn) => {
-                            dismissRef.current = fn ?? null;
-                        }}
-                    />
-                ),
-                onClose: () => dismissRef.current?.(),
-                size: 'xl',
-                title: t('common.newVersion', { version }) as string,
+        const timeoutId = setTimeout(() => {
+            runReleaseNotesStartup({
+                fetchNotes: async (timeout) => {
+                    const { data } = await axios.get<GitHubRelease>(
+                        `${GITHUB_RELEASES_URL}/tags/${toTag(version)}`,
+                        { timeout },
+                    );
+                    return data.body;
+                },
+                gate: releaseNotesGate,
+                isCancelled: () => cancelled,
+                now: Date.now,
+                open: (onClosed) =>
+                    openModal({
+                        children: (
+                            <ReleaseNotesModalContentWrapper
+                                setDismissRef={(fn) => {
+                                    dismissRef.current = fn ?? null;
+                                }}
+                            />
+                        ),
+                        modalId: RELEASE_NOTES_MODAL_ID,
+                        onClose: () => {
+                            dismissRef.current?.();
+                            onClosed();
+                        },
+                        size: 'xl',
+                        title: t('common.newVersion', { version }) as string,
+                    }),
+                readStored: () => localStorage.getItem('version'),
+                saveVersion: () => localStorage.setItem('version', JSON.stringify(version)),
+                tourBusy: () => isOfferOpen() || Boolean(useTourStore.getState().run),
+                version,
             });
         }, WAIT_FOR_LOCAL_STORAGE);
 

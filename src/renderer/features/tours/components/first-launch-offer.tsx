@@ -9,12 +9,17 @@ import { Text } from '/@/shared/components/text/text';
 
 const MODAL_ID = 'mubox-tour-offer';
 
-export const openFirstLaunchOffer = (tour: Tour, onAnswered?: () => void) => {
+let offerOpen = false;
+
+export const isOfferOpen = () => offerOpen;
+
+export const openFirstLaunchOffer = (tour: Tour) => {
     const { actions } = useTourStore.getState();
     let answered = false;
+    offerOpen = true;
     const answer = (start: boolean) => {
         answered = true;
-        onAnswered?.();
+        offerOpen = false;
         closeModal(MODAL_ID);
         if (start) actions.start(tour.id);
         else actions.dismiss(tour.id);
@@ -37,7 +42,7 @@ export const openFirstLaunchOffer = (tour: Tour, onAnswered?: () => void) => {
         modalId: MODAL_ID,
         onClose: () => {
             if (answered) return;
-            onAnswered?.();
+            offerOpen = false;
             actions.dismiss(tour.id);
         },
         title: i18n.t('mubox.tours.offer.title'),

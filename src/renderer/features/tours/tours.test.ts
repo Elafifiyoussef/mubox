@@ -174,3 +174,14 @@ test('the app mounts the tours, the Help menu and the setting', () => {
     );
     assert.match(read('features/tours/hooks/use-feature-tour.ts'), /export const useFeatureTour/);
 });
+
+test('the release notes close only themselves and gate the tour offer', () => {
+    const notes = readFileSync(join(rendererRoot, 'release-notes-modal.tsx'), 'utf8');
+    assert.doesNotMatch(notes, /closeAllModals/);
+    assert.match(notes, /closeModal\(RELEASE_NOTES_MODAL_ID\)/);
+    assert.equal(notes.match(/modalId: RELEASE_NOTES_MODAL_ID/g)?.length, 2);
+    assert.match(notes, /runReleaseNotesStartup\(/);
+    assert.match(notes, /\{ timeout \}/);
+    const root = readFileSync(join(here, 'components', 'tour-root.tsx'), 'utf8');
+    assert.match(root, /offerReady\(offerRequested, releaseNotesGate\)/);
+});
