@@ -72,15 +72,12 @@ export const LeftControls = () => {
     const nameDisplay = useNameDisplay();
     const shownTitle = nameDisplay('title', currentSong?.name);
     const title = shownTitle.main;
-    const { artists, artistSub } = useMemo(() => {
+    const { artists, artistSubs } = useMemo(() => {
         const list = currentSong?.artists ?? [];
         const shown = list.map((artist) => ({ artist, name: nameDisplay('artist', artist.name) }));
         return {
             artists: shown.map(({ artist, name }) => ({ ...artist, name: name.main })),
-            artistSub: shown
-                .map(({ name }) => name.sub)
-                .filter(Boolean)
-                .join(' · '),
+            artistSubs: Object.fromEntries(shown.map(({ name }) => [name.main, name.sub])),
         };
     }, [currentSong?.artists, nameDisplay]);
 
@@ -269,7 +266,6 @@ export const LeftControls = () => {
                                 className={clsx(
                                     styles.lineItem,
                                     styles.secondary,
-                                    artistSub && styles.withSub,
                                     PlaybackSelectors.songArtist,
                                 )}
                                 onClick={stopPropagation}
@@ -277,6 +273,7 @@ export const LeftControls = () => {
                                 <JoinedArtists
                                     artistName={nameDisplay('artist', currentSong?.artistName).main}
                                     artists={artists || []}
+                                    artistSubs={artistSubs}
                                     linkProps={{
                                         ...JOINED_ARTISTS_MUTED_PROPS.linkProps,
                                         size: 'md',
@@ -287,16 +284,6 @@ export const LeftControls = () => {
                                         size: 'md',
                                     }}
                                 />
-                                {artistSub && (
-                                    <Text
-                                        className={styles.nameSub}
-                                        component="span"
-                                        isMuted
-                                        size="sm"
-                                    >
-                                        {artistSub}
-                                    </Text>
-                                )}
                             </div>
                             <div
                                 className={clsx(

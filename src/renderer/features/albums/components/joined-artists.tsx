@@ -13,6 +13,8 @@ export const JOINED_ARTISTS_MUTED_PROPS = {
 interface JoinedArtistsProps {
     artistName: string;
     artists: AlbumArtist[] | RelatedAlbumArtist[] | RelatedArtist[];
+    /** A name to show in small grey text right after the artist (the romanized one). */
+    artistSubs?: Record<string, null | string>;
     linkProps?: Partial<Omit<TextProps, 'children' | 'component' | 'to'>>;
     readOnly?: boolean;
     rootTextProps?: Partial<Omit<TextProps, 'children' | 'component'>>;
@@ -21,10 +23,18 @@ interface JoinedArtistsProps {
 const JoinedArtistsComponent = ({
     artistName,
     artists,
+    artistSubs,
     linkProps,
     readOnly = false,
     rootTextProps,
 }: JoinedArtistsProps) => {
+    const subOf = (name: string) =>
+        artistSubs?.[name] ? (
+            <Text component="span" isMuted size="sm">
+                {' '}
+                {artistSubs[name]}
+            </Text>
+        ) : null;
     const parts: (
         | string
         | {
@@ -135,6 +145,7 @@ const JoinedArtistsComponent = ({
                                 {artist.name}
                             </Text>
                         )}
+                        {subOf(artist.name)}
                     </Fragment>
                 ))}
             </Text>
@@ -161,24 +172,29 @@ const JoinedArtistsComponent = ({
 
                 if (artist.id && !readOnly) {
                     return (
-                        <Text
-                            component={Link}
-                            fw={500}
-                            isLink
-                            key={`${artist.id}-${index}`}
-                            to={generatePath(AppRoute.LIBRARY_ALBUM_ARTISTS_DETAIL, {
-                                albumArtistId: artist.id,
-                            })}
-                            {...linkProps}
-                        >
-                            {text}
-                        </Text>
+                        <Fragment key={`${artist.id}-${index}`}>
+                            <Text
+                                component={Link}
+                                fw={500}
+                                isLink
+                                to={generatePath(AppRoute.LIBRARY_ALBUM_ARTISTS_DETAIL, {
+                                    albumArtistId: artist.id,
+                                })}
+                                {...linkProps}
+                            >
+                                {text}
+                            </Text>
+                            {subOf(artist.name)}
+                        </Fragment>
                     );
                 }
                 return (
-                    <Text component="span" fw={500} key={`${artist.name}-${index}`} {...linkProps}>
-                        {text}
-                    </Text>
+                    <Fragment key={`${artist.name}-${index}`}>
+                        <Text component="span" fw={500} {...linkProps}>
+                            {text}
+                        </Text>
+                        {subOf(artist.name)}
+                    </Fragment>
                 );
             })}
             {unmatchedArtists.length > 0 && (
@@ -208,6 +224,7 @@ const JoinedArtistsComponent = ({
                                     {artist.name}
                                 </Text>
                             )}
+                            {subOf(artist.name)}
                         </Fragment>
                     ))}
                 </>
