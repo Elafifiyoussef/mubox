@@ -737,7 +737,9 @@ export const muboxEn = {
                 notThisSong: 'Not this song',
                 openAlbum: 'Open album',
                 openYoutube: 'Open on YouTube',
+                pause: 'Pause downloads',
                 remove: 'Remove from list',
+                resume: 'Resume downloads',
                 retry: 'Retry',
                 retryAll: 'Retry all',
                 showDetails: 'Show details',
@@ -1167,6 +1169,17 @@ export const muboxEn = {
         add: 'Add a server',
         removeBody:
             'Remove {{name}} ({{url}}) from this app? Your music is not touched, and you can add the server again later.',
+    },
+    sidebar: {
+        done: 'Done',
+        failed: 'Failed',
+        failedSongs: '{{count}} failed',
+        paused: 'Paused',
+        slowDown: 'YouTube asked mubox to slow down',
+        stopped: 'Stopped',
+        stuck: 'Stuck',
+        stuckHint: 'No song has moved for 3 minutes',
+        toChoose: '{{count}} to choose',
     },
     status: {
         comingSoon: 'This page is being built.',

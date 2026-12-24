@@ -1,7 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { ReactNode, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
+
+import styles from './sidebar-status.module.css';
 
 import {
     cleanupKeys,
@@ -9,6 +11,15 @@ import {
     startDailyCleanup,
 } from '/@/renderer/features/mubox/api/cleanup-api';
 import { muboxNavItems } from '/@/renderer/features/mubox/components/mubox-nav-items';
+import {
+    SidebarStatusDot,
+    SidebarStatusMark,
+} from '/@/renderer/features/mubox/components/sidebar-status';
+import {
+    SidebarStatus,
+    useDownloaderStatus,
+    useHealthStatus,
+} from '/@/renderer/features/mubox/components/use-sidebar-status';
 import { openAutoFixQuestion } from '/@/renderer/features/mubox/health/auto-fix-question';
 import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
 import { useMuboxServerProbe } from '/@/renderer/features/mubox/hooks/use-mubox-probe';
@@ -35,9 +46,9 @@ let autoFixAsked = false;
 /**
  * The library cleanup's daily run starts here, in the background, once per app start (the backend
  * skips it when it is off or already ran today), the question about auto-fix is asked here after a
- * library's first run, and the Library Health entry shows how many things wait for a look.
+ * library's first run, and the summary behind the Library Health entry is kept fresh.
  */
-const useCleanupAttention = (isAdmin: boolean) => {
+const useDailyCleanup = (isAdmin: boolean) => {
     const queryClient = useQueryClient();
     const { data } = useQuery({
         ...cleanupQueries.summary(),
@@ -65,8 +76,6 @@ const useCleanupAttention = (isAdmin: boolean) => {
                 // an older backend without the cleanup: nothing to start
             });
     }, [isAdmin, queryClient]);
-
-    return data?.attention ?? 0;
 };
 
 interface MuboxSidebarSectionProps {
@@ -82,7 +91,12 @@ interface MuboxSidebarSectionProps {
 export const MuboxSidebarSection = ({ variant = 'expanded' }: MuboxSidebarSectionProps) => {
     const { t } = useTranslation();
     const items = useVisibleMuboxItems();
-    const attention = useCleanupAttention(items.some((item) => item.id === 'health'));
+    const showsHealth = items.some((item) => item.id === 'health');
+    useDailyCleanup(showsHealth);
+    const statuses: Record<string, SidebarStatus | undefined> = {
+        download: useDownloaderStatus(items.length > 0),
+        health: useHealthStatus(showsHealth),
+    };
     // servers saved before the connect flow have no mubox address yet: find it (desktop app)
     useMuboxServerProbe();
     // the mubox pages talk to the server: grey them out while it cannot be reached
@@ -90,13 +104,20 @@ export const MuboxSidebarSection = ({ variant = 'expanded' }: MuboxSidebarSectio
     if (items.length === 0) return null;
 
     if (variant === 'collapsed') {
+        const withDot = (id: string, icon: ReactNode) => {
+            const status = statuses[id];
+            return status ? <SidebarStatusDot status={status}>{icon}</SidebarStatusDot> : icon;
+        };
         return (
             <>
                 {items.map((item) => (
                     <CollapsedSidebarItem
-                        activeIcon={<Icon color="primary" icon={item.icon} size="2xl" />}
+                        activeIcon={withDot(
+                            item.id,
+                            <Icon color="primary" icon={item.icon} size="2xl" />,
+                        )}
                         component={NavLink}
-                        icon={<Icon color="muted" icon={item.icon} size="2xl" />}
+                        icon={withDot(item.id, <Icon color="muted" icon={item.icon} size="2xl" />)}
                         key={item.id}
                         label={t(item.labelKey)}
                         route={item.to}
@@ -115,17 +136,21 @@ export const MuboxSidebarSection = ({ variant = 'expanded' }: MuboxSidebarSectio
                 </Text>
             </Accordion.Control>
             <Accordion.Panel>
-                {items.map((item) => (
-                    <SidebarItem key={item.id} to={item.to}>
-                        <Group gap="md">
-                            <Icon icon={item.icon} />
-                            {t(item.labelKey)}
-                            {item.id === 'health' && attention > 0 && (
-                                <Badge size="sm">{attention}</Badge>
-                            )}
-                        </Group>
-                    </SidebarItem>
-                ))}
+                {items.map((item) => {
+                    const status = statuses[item.id];
+                    return (
+                        <SidebarItem className={styles.item} key={item.id} to={item.to}>
+                            <Group className={styles.row} gap="md" wrap="nowrap">
+                                <Icon icon={item.icon} />
+                                {t(item.labelKey)}
+                                {status && status.attention > 0 && (
+                                    <Badge size="sm">{status.attention}</Badge>
+                                )}
+                                {status && <SidebarStatusMark status={status} />}
+                            </Group>
+                        </SidebarItem>
+                    );
+                })}
             </Accordion.Panel>
         </Accordion.Item>
     );

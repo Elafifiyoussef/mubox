@@ -23,6 +23,8 @@ export interface ToolbarAction {
     key: string;
     label: string;
     onClick: () => void;
+    /** Filled with the theme's color, like Download. */
+    primary?: boolean;
 }
 
 export const MenuItems = ({ actions }: { actions: ToolbarAction[] }) => (
@@ -73,7 +75,7 @@ export const ListFoot = ({
                         key={action.key}
                         onClick={action.onClick}
                         size="compact-sm"
-                        variant="subtle"
+                        variant={action.primary ? 'filled' : 'subtle'}
                     >
                         {action.label}
                     </Button>

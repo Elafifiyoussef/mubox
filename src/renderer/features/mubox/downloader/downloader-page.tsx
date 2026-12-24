@@ -24,6 +24,7 @@ import {
     linksText,
     useDownloaderStore,
 } from '/@/renderer/features/mubox/downloader/downloader-state.store';
+import { DownloaderTabs } from '/@/renderer/features/mubox/downloader/downloader-tabs';
 import { useDownloaderViewStore } from '/@/renderer/features/mubox/downloader/downloader-view.store';
 import { LinkComposer } from '/@/renderer/features/mubox/downloader/link-composer';
 import { CheckedItem, toCheckedItem } from '/@/renderer/features/mubox/downloader/types';
@@ -38,7 +39,6 @@ import {
     buildSelection,
     countOf,
 } from '/@/renderer/features/mubox/lib/queue';
-import { SegmentedControl } from '/@/shared/components/segmented-control/segmented-control';
 import { toast } from '/@/shared/components/toast/toast';
 
 const FAILED_LINES = 3;
@@ -338,16 +338,9 @@ export const DownloaderPage = () => {
                     />
                 </div>
                 <div aria-hidden="true" className={styles.space} />
-                <SegmentedControl
-                    className={styles.tabs}
-                    data={[
-                        { label: t('mubox.downloader.activity.title'), value: 'activity' },
-                        { label: t('mubox.downloader.activity.recent'), value: 'recent' },
-                    ]}
-                    onChange={(value) => setRecentOpen(value === 'recent')}
-                    size="md"
-                    value={recentOpen ? 'recent' : 'activity'}
-                />
+                <div className={styles.tabs}>
+                    <DownloaderTabs />
+                </div>
                 <div className={styles.panel}>
                     {docked && (
                         <div className={styles.layout}>

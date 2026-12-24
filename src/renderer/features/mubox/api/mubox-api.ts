@@ -105,6 +105,13 @@ export interface AddFilesResult {
     skipped: { path: string; reason: string }[];
 }
 
+/** The audio files in dropped files and folders (desktop app; admin only). */
+export const findLocalFiles = (paths: string[]) =>
+    muboxFetch<{ files: string[]; skipped: AddFilesResult['skipped'] }>('/files/find', {
+        body: { paths },
+        method: 'POST',
+    });
+
 /** Copies audio files from this PC into the library (desktop app; admin only). */
 export const addLocalFiles = (paths: string[]) =>
     muboxFetch<AddFilesResult>('/files/add', { body: { paths }, method: 'POST' });
@@ -281,13 +288,27 @@ export const useResumeQueue = () => {
     });
 };
 
+/** Pauses the downloads by hand (true) or resumes them (false). Admins only. */
+export const useHoldQueue = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (on: boolean) =>
+            muboxFetch<{ pause: PauseState }>('/jobs/hold', { body: { on }, method: 'POST' }),
+        onSettled: () =>
+            Promise.all([
+                queryClient.invalidateQueries({ queryKey: muboxKeys.jobs() }),
+                queryClient.invalidateQueries({ queryKey: muboxKeys.finds() }),
+            ]),
+    });
+};
+
 /**
  * From whichever list answered last: /jobs isn't read while only Spotify songs are being looked up, and a lookup can
  * start the pause.
  */
-export const useQueuePause = (): PauseState | undefined => {
-    const jobs = useQuery(muboxQueries.jobs());
-    const finds = useQuery(muboxQueries.finds());
+export const useQueuePause = (enabled = true): PauseState | undefined => {
+    const jobs = useQuery({ ...muboxQueries.jobs(), enabled });
+    const finds = useQuery({ ...muboxQueries.finds(), enabled });
     const fromFinds = finds.data?.pause;
     if (fromFinds && finds.dataUpdatedAt >= jobs.dataUpdatedAt) return fromFinds;
     return jobs.data?.pause ?? fromFinds;

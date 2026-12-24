@@ -175,12 +175,16 @@ export interface Job {
     follows_other?: boolean | number;
     id: number;
     library_path?: null | string;
+    /** a file from this PC that isn't known to come from YouTube: its id leads nowhere there */
+    no_video?: boolean | number;
     playlist_id: null | string;
     playlist_title: null | string;
     position: null | number;
     /** Navidrome user id of whoever asked for it */
     requested_by?: null | string;
     requested_name?: null | string;
+    /** 'file': added from this PC, not downloaded */
+    source?: null | string;
     state: JobState;
     /** The title tag mubox wrote: the name Navidrome knows the song by. */
     tag_title?: null | string;
@@ -245,6 +249,8 @@ export interface MuboxTrackDetail {
 
 export interface PauseState {
     backoff: number;
+    /** Paused by hand, until it is resumed. Absent from older mubox. */
+    held?: boolean;
     paused: boolean;
     paused_until: null | number;
     reason: null | string;

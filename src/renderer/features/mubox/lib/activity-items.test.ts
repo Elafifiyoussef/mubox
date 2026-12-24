@@ -329,6 +329,14 @@ test('foundItems: a video and the songs of a list, picked as they will download'
     assert.equal(song.found?.more, true);
 });
 
+test('foundItems: a video already in the library is marked and never picked', () => {
+    const checked = results();
+    checked[0] = { ...checked[0], in_library: true };
+    const [video] = foundItems(pickAllFound(checked, true));
+    assert.equal(video.status, 'owned');
+    assert.deepEqual([video.found?.owned, video.found?.picked], [true, false]);
+});
+
 test('pickFound: one song off picks the rest one by one; all back on is the whole list again', () => {
     const checked = results();
     const [, first, second] = refs(checked);
@@ -394,4 +402,14 @@ test('pickAllFound and removeFound', () => {
         [2, 3, 4],
     );
     assert.equal(removeFound(results(), first, true).length, 1);
+});
+
+test('files added from this PC are in Recently downloaded, not in Activity', () => {
+    const jobs = [job(5, 'done', { source: 'file' }), job(6, 'done')];
+    const shown = activityItems(jobs, [], { cleared: 0, start: 1 });
+    assert.deepEqual(
+        shown.map((item) => item.key),
+        ['job-6'],
+    );
+    assert.equal(recentItems(jobs).length, 2);
 });

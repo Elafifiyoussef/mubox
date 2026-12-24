@@ -43,7 +43,7 @@ import {
     RunStatus,
 } from '/@/renderer/features/mubox/health/run-progress';
 import { SampleBar } from '/@/renderer/features/mubox/health/samples/sample-bar';
-import { FittingTabRow } from '/@/renderer/features/mubox/health/tab-row';
+import { TabBar } from '/@/renderer/features/mubox/health/tab-row';
 import { UploadersSection } from '/@/renderer/features/mubox/health/uploaders-section';
 import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
 import { Button } from '/@/shared/components/button/button';
@@ -309,25 +309,23 @@ export const HealthPage = () => {
                 filterBar={
                     <>
                         <SampleBar />
-                        <div className={styles.bar}>
-                            <FittingTabRow
-                                data={shownSections.map((s) => {
-                                    const count = counts[s];
-                                    const label = t(`mubox.cleanup.sections.${s}`);
-                                    return {
-                                        count,
-                                        icon: SECTION_ICONS[s],
-                                        label: count !== undefined ? `${label} (${count})` : label,
-                                        value: s,
-                                    };
-                                })}
-                                onChange={(value) => {
-                                    setLockFocus(null);
-                                    setSection(value as Section);
-                                }}
-                                value={section}
-                            />
-                        </div>
+                        <TabBar
+                            data={shownSections.map((s) => {
+                                const count = counts[s];
+                                const label = t(`mubox.cleanup.sections.${s}`);
+                                return {
+                                    count,
+                                    icon: SECTION_ICONS[s],
+                                    label: count !== undefined ? `${label} (${count})` : label,
+                                    value: s,
+                                };
+                            })}
+                            onChange={(value) => {
+                                setLockFocus(null);
+                                setSection(value as Section);
+                            }}
+                            value={section}
+                        />
                     </>
                 }
                 footer={

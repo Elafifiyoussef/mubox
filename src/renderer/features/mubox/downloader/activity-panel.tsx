@@ -23,6 +23,7 @@ import {
     muboxQueries,
     useFindAction,
     useFindsAction,
+    useHoldQueue,
     useJobAction,
     useJobsBulkAction,
     useQueuePause,
@@ -133,19 +134,25 @@ const MetaLine = ({ parts }: { parts: (false | null | string | undefined)[] }) =
     return <Line>{text}</Line>;
 };
 
-const TitleLink = ({ job }: { job: Job }) => (
-    <a
-        className={`${styles.line} ${styles.titleLink}`}
-        href={trackUrl(job.video_id)}
-        rel="noopener noreferrer"
-        target="_blank"
-        title={jobTitle(job)}
-    >
+const TitleLink = ({ job }: { job: Job }) => {
+    const title = (
         <TextScrolling fw={500} size="md" {...SCROLL}>
             {jobTitle(job)}
         </TextScrolling>
-    </a>
-);
+    );
+    if (job.no_video) return <div className={styles.line}>{title}</div>;
+    return (
+        <a
+            className={`${styles.line} ${styles.titleLink}`}
+            href={trackUrl(job.video_id)}
+            rel="noopener noreferrer"
+            target="_blank"
+            title={jobTitle(job)}
+        >
+            {title}
+        </a>
+    );
+};
 
 const LibraryLink = ({ job }: { job: Job }) => {
     const { t } = useTranslation();
@@ -625,7 +632,7 @@ const useItemActions = (item: Item) => {
             });
         }
     }
-    if (item.videoId) {
+    if (item.videoId && !job?.no_video) {
         menu.push({
             href: trackUrl(item.videoId),
             icon: 'externalLink',
@@ -797,7 +804,7 @@ const CardTitle = ({ item }: { item: Item }) => {
     if (job?.library_path && isFinished(item.status)) return <CardLibraryTitle job={job} />;
     return (
         <Text className={`${cardStyles.row} ${cardStyles.bold}`} size="md" title={item.title}>
-            {job ? (
+            {job && !job.no_video ? (
                 <a href={trackUrl(job.video_id)} rel="noopener noreferrer" target="_blank">
                     {item.title}
                 </a>
@@ -1131,6 +1138,8 @@ export const ActivityPanel = ({
     const view = useDownloaderViewStore((state) => state.activity);
     const setView = useDownloaderViewStore((state) => state.setView);
 
+    const { isAdmin } = useMuboxAccess();
+    const hold = useHoldQueue();
     const bulk = useJobsBulkAction();
     const findsBulk = useFindsAction();
     const skipChecks = useSkipChecks();
@@ -1167,6 +1176,16 @@ export const ActivityPanel = ({
     const onTheirWay = activity.filter((item) => item.status === 'progress').length;
 
     const actions: ToolbarAction[] = [];
+    // first, so it stays under the pointer when the others come and go
+    if (isAdmin && (pause?.held || (onTheirWay > 0 && pause?.held !== undefined))) {
+        actions.push({
+            icon: pause.held ? 'mediaPlay' : 'mediaPause',
+            key: 'hold',
+            label: t(`mubox.downloader.activity.actions.${pause.held ? 'resume' : 'pause'}`),
+            onClick: () => hold.mutate(!pause.held, { onError }),
+            primary: true,
+        });
+    }
     if (found.length > 0) {
         actions.push(
             {
@@ -1270,7 +1289,10 @@ export const ActivityPanel = ({
                 lead={
                     <>
                         <BatchRing />
-                        <TimeLeft count={onTheirWay} paused={Boolean(pause?.paused)} />
+                        <TimeLeft
+                            count={onTheirWay}
+                            paused={Boolean(pause?.held || pause?.paused)}
+                        />
                     </>
                 }
                 list="activity"

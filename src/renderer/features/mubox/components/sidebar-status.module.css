@@ -1,0 +1,66 @@
+/* the label fills the entry, so what goes on now sits at its far right */
+.item span:has(> .row) {
+    flex: 1;
+}
+
+.row {
+    width: 100%;
+    container-type: inline-size;
+}
+
+.status {
+    display: flex;
+    flex-shrink: 0;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+    margin-left: auto;
+}
+
+.text {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    /* a narrow sidebar keeps the circle and drops the words, which are also on hover */
+    @container (max-width: 270px) {
+        display: none;
+    }
+}
+
+/* as large as the entry's own icon, in the middle of the room the circles take */
+.pause {
+    margin: 0 2px;
+}
+
+.dot-icon {
+    position: relative;
+    display: inline-flex;
+}
+
+.dot {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+
+    &[data-tone='working'] {
+        background: var(--theme-colors-state-info);
+    }
+
+    &[data-tone='done'] {
+        background: var(--theme-colors-state-success);
+    }
+
+    &[data-tone='attention'] {
+        background: var(--mantine-color-yellow-5);
+    }
+
+    &[data-tone='paused'] {
+        background: var(--theme-colors-foreground-muted);
+    }
+
+    &[data-tone='problem'] {
+        background: var(--theme-colors-state-error);
+    }
+}

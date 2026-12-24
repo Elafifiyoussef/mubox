@@ -1,9 +1,3 @@
-.page[data-dragging] {
-    outline: 2px dashed var(--theme-colors-primary-filled);
-    outline-offset: -4px;
-    border-radius: var(--theme-radius-md);
-}
-
 .page {
     display: flex;
     flex-direction: column;
@@ -97,11 +91,10 @@
     }
 }
 
+/* under the search bar; its line reaches the page's edges, as in Library Health */
 .tabs {
     flex-shrink: 0;
-    align-self: flex-start;
-    margin-top: var(--theme-spacing-xl);
-    margin-bottom: var(--theme-spacing-md);
+    margin: var(--theme-spacing-sm) calc(-1 * var(--theme-spacing-md)) var(--theme-spacing-md);
 }
 
 .toolbar {
@@ -368,6 +361,12 @@
     }
 }
 
+/* files can be dropped anywhere on the page; the box they go to shows it */
+.page[data-dragging] .composer-box {
+    outline: 2px dashed var(--theme-colors-primary-filled);
+    outline-offset: -2px;
+}
+
 .link-box {
     display: flex;
     flex-wrap: wrap;
@@ -426,7 +425,7 @@
     }
 
     circle[data-part='toCheck'] {
-        stroke: var(--theme-colors-state-warning);
+        stroke: var(--mantine-color-yellow-5);
     }
 
     circle[data-part='failed'] {

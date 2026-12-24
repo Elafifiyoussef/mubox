@@ -4,14 +4,22 @@ import { useTranslation } from 'react-i18next';
 
 import { isLocalApp } from '/@/renderer/features/local-library/is-local-app';
 import { getMuboxErrorMessage } from '/@/renderer/features/mubox/api/client';
-import { addLocalFiles } from '/@/renderer/features/mubox/api/mubox-api';
+import {
+    AddFilesResult,
+    addLocalFiles,
+    findLocalFiles,
+    muboxKeys,
+} from '/@/renderer/features/mubox/api/mubox-api';
 import { afterMuboxChange } from '/@/renderer/features/mubox/batch/after-change';
 import { toast } from '/@/shared/components/toast/toast';
+
+/** Copied this many at a time, so the songs show up while a big folder is being added. */
+const AT_ONCE = 5;
 
 const name = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
 /**
- * "Add files..." and dropping files on the Downloader page (the local app): the files are copied into
+ * "Add files..." and dropping files or folders on the Downloader page (the local app): the files are copied into
  * the library by mubox, which registers them like downloads.
  */
 export const useAddFiles = () => {
@@ -25,8 +33,23 @@ export const useAddFiles = () => {
     const add = async (paths: string[]) => {
         if (!bridge || !paths.length) return;
         setIsAdding(true);
+        const result: AddFilesResult = { added: [], skipped: [] };
+        let failed: unknown = null;
         try {
-            const result = await addLocalFiles(paths);
+            const { files, skipped } = await findLocalFiles(paths);
+            result.skipped.push(...skipped);
+            for (let i = 0; i < files.length; i += AT_ONCE) {
+                const part = await addLocalFiles(files.slice(i, i + AT_ONCE));
+                result.added.push(...part.added);
+                result.skipped.push(...part.skipped);
+                if (part.added.length) {
+                    queryClient.invalidateQueries({ queryKey: muboxKeys.jobs() });
+                }
+            }
+        } catch (error) {
+            failed = error;
+        }
+        if (result.added.length || !failed) {
             const first = result.skipped[0];
             const skipped = first
                 ? t('mubox.addFiles.skipped', {
@@ -47,9 +70,8 @@ export const useAddFiles = () => {
                 toast.success({ message });
                 afterMuboxChange(queryClient, { fast: true });
             } else toast.error({ message });
-        } catch (error) {
-            toast.error({ message: getMuboxErrorMessage(error) });
         }
+        if (failed) toast.error({ message: getMuboxErrorMessage(failed) });
         setIsAdding(false);
     };
 

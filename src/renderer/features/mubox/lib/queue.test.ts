@@ -112,6 +112,19 @@ test('entriesToDownload: the picked songs, or the whole list; never the owned on
     assert.deepEqual(ids(entriesToDownload(picked)), ['e']);
 });
 
+test('buildSelection: a video already in the library is left out', () => {
+    const video = {
+        in_library: true,
+        kind: 'video' as const,
+        playlist_id: null,
+        selected: true,
+        status: 'ok',
+        title: 'Song',
+        video_id: 'aaaaaaaaaaa',
+    };
+    assert.deepEqual(buildSelection([video]), []);
+});
+
 test('buildSelection: an album link also sends its owned songs, any other list does not', () => {
     const list = (album: boolean) => ({
         album,
@@ -228,14 +241,29 @@ test('batchCounts: the open songs, plus what finished since the oldest of them',
         { created: 106, state: 'queued' },
         { created: 98, state: 'found' },
     ];
-    assert.deepEqual(batchCounts(jobs, finds), { done: 2, failed: 2, toCheck: 1, waiting: 3 });
+    assert.deepEqual(batchCounts(jobs, finds), {
+        canceled: 0,
+        done: 2,
+        failed: 2,
+        toCheck: 1,
+        waiting: 3,
+    });
     // Download pressed earlier than the oldest open song: what finished since then counts too
     assert.equal(batchCounts(jobs, finds, 40).done, 3);
+    // canceled by hand is part of failed, and told apart
+    const canceled = batchCounts([{ created: 100, state: 'canceled' as const }], []);
+    assert.deepEqual([canceled.failed, canceled.canceled], [1, 1]);
 });
 
 test('batchCounts: nothing open is an empty batch, unless Download was pressed', () => {
     const jobs = [{ created: 100, state: 'done' as const }];
-    assert.deepEqual(batchCounts(jobs, []), { done: 0, failed: 0, toCheck: 0, waiting: 0 });
+    assert.deepEqual(batchCounts(jobs, []), {
+        canceled: 0,
+        done: 0,
+        failed: 0,
+        toCheck: 0,
+        waiting: 0,
+    });
     assert.equal(batchCounts(jobs, [], 90).done, 1);
     assert.equal(batchCounts(jobs, [], 110).done, 0);
 });
@@ -265,4 +293,15 @@ test('lookupsMovedOn: songs that may have become downloads since the last read',
     // the first read of a list with found songs
     assert.equal(lookupsMovedOn(undefined, { found: 9 }), true);
     assert.equal(lookupsMovedOn(undefined, { queued: 9 }), false);
+});
+
+test('files added from this PC count for neither the batch nor the speed', () => {
+    const files = [1000, 999, 998, 997].map((t, i) => ({ ...job(i, 'done', t), source: 'file' }));
+    assert.equal(estimateSecondsPerTrack(files), null);
+    const jobs = [
+        { created: 1, state: 'queued' as const },
+        { created: 2, source: 'file', state: 'done' as const, updated: 3 },
+        { created: 2, source: null, state: 'done' as const, updated: 3 },
+    ];
+    assert.equal(batchCounts(jobs, []).done, 1);
 });

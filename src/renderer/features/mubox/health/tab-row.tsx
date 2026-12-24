@@ -41,8 +41,15 @@ export const TabRow = ({ compact, data, onChange, value }: TabsProps) => (
     </div>
 );
 
+/** A page's tabs: a bar under its header, with a line below. */
+export const TabBar = (props: TabRowProps) => (
+    <div className={styles.bar}>
+        <FittingTabRow {...props} />
+    </div>
+);
+
 /** The same row, on one line: icons only when the names don't fit. An unseen copy tells how wide they are. */
-export const FittingTabRow = (props: TabRowProps) => {
+const FittingTabRow = (props: TabRowProps) => {
     const { ref: roomRef, width: room } = useElementSize();
     const { ref: namesRef, width: names } = useElementSize();
     return (

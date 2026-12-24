@@ -52,6 +52,8 @@ export type SortKey = 'artist' | 'name' | 'newest' | 'oldest' | 'source' | 'stat
 
 interface CheckedLike {
     entries?: (EntryLike & { selected: boolean })[];
+    /** A video link: the song is already in the library. */
+    in_library?: boolean;
     kind: string;
     more?: boolean;
     playlist_url?: string;
@@ -94,6 +96,8 @@ interface JobLike {
     id: number;
     playlist_title: null | string;
     position?: null | number;
+    /** 'file': added from this PC, so no part of a batch of downloads */
+    source?: null | string;
     state: string;
     title: null | string;
     updated: number;
@@ -250,7 +254,9 @@ export function activityItems<J extends JobLike, F extends FindLike>(
 ): ActivityItem<J, F>[] {
     const found = new Map(finds.map((find) => [find.job_id, find]));
     return [
-        ...jobs.map((job) => fromJob<J, F>(job, found.get(job.id))),
+        ...jobs
+            .filter((job) => job.source !== 'file')
+            .map((job) => fromJob<J, F>(job, found.get(job.id))),
         ...finds.map((find) => fromFind<J, F>(find)),
     ].filter(
         (item): item is ActivityItem<J, F> =>
@@ -297,14 +303,14 @@ export function foundItems<J, F, C extends CheckedLike>(checked: C[]): ActivityI
                     entry: null,
                     item: index,
                     more: false,
-                    owned: false,
-                    picked: item.selected,
+                    owned: Boolean(item.in_library),
+                    picked: item.selected && !item.in_library,
                     wholeUrl: item.playlist_url ?? null,
                 },
                 key: `found-${index}`,
                 position: null,
                 source: null,
-                status: 'found',
+                status: item.in_library ? 'owned' : 'found',
                 title: item.title || item.video_id || '',
                 updated: time,
                 videoId: item.video_id,

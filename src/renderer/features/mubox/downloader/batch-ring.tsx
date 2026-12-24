@@ -17,17 +17,22 @@ const GAP = 2;
 
 const PARTS = ['done', 'toCheck', 'failed', 'waiting'] as const;
 
-export const BatchRing = () => {
-    const { t } = useTranslation();
-    const { data: jobs } = useQuery(muboxQueries.jobs());
-    const { data: finds } = useQuery(muboxQueries.finds());
+/** What came of the current batch's songs. */
+export const useBatchCounts = (enabled = true) => {
+    const { data: jobs } = useQuery({ ...muboxQueries.jobs(), enabled });
+    const { data: finds } = useQuery({ ...muboxQueries.finds(), enabled });
     const since = useDownloaderStore((state) => state.since);
     const cleared = useDownloaderStore((state) => state.cleared);
 
-    const counts = useMemo(
+    return useMemo(
         () => batchCounts(jobs?.jobs ?? [], finds?.finds ?? [], since, cleared),
         [cleared, finds, jobs, since],
     );
+};
+
+export const BatchRing = () => {
+    const { t } = useTranslation();
+    const counts = useBatchCounts();
     const total = PARTS.reduce((n, part) => n + counts[part], 0);
     if (total === 0) return null;
 

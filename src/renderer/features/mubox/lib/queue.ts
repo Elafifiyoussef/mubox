@@ -5,16 +5,22 @@ type Counts = Partial<Record<JobState, number>>;
 interface JobLike {
     error?: null | string;
     id: number;
+    source?: null | string;
     state: JobState;
     updated: number;
 }
 
 type JobState = 'canceled' | 'done' | 'failed' | 'queued' | 'running' | 'skipped';
 
+/** Files added from this PC are listed as finished, but they are no downloads: no batch, no speed. */
+export const isDownload = (job: { source?: null | string }) => job.source !== 'file';
+
 export const countOf = (counts: Counts, ...states: JobState[]) =>
     states.reduce((n, state) => n + (counts[state] ?? 0), 0);
 
 export interface BatchCounts {
+    /** Part of `failed`: canceled by hand, so nothing waits for you. */
+    canceled: number;
     done: number;
     failed: number;
     toCheck: number;
@@ -53,6 +59,8 @@ export interface SelectionItem {
 interface CheckedLike<E extends EntryLike> {
     canonical?: null | string;
     entries?: E[];
+    /** A video link: the song is already in the library. */
+    in_library?: boolean;
     kind: 'invalid' | 'playlist' | 'spotify' | 'video';
     playlist_id: null | string;
     spotify_type?: null | string;
@@ -106,7 +114,9 @@ export function buildSelection<E extends EntryLike & { selected: boolean }>(
         if (item.status !== 'ok' || !item.selected || item.kind === 'spotify') continue;
 
         if (item.kind === 'video') {
-            if (item.video_id) out.push({ title: item.title, video_id: item.video_id });
+            if (item.video_id && !item.in_library) {
+                out.push({ title: item.title, video_id: item.video_id });
+            }
             continue;
         }
 
@@ -154,7 +164,7 @@ export function estimateEta(tracks: number, secondsPerTrack: null | number): Eta
 /** The median gap between the newest completions; a long gap is idle time between batches, not speed. */
 export function estimateSecondsPerTrack(jobs: JobLike[]): null | number {
     const done = jobs
-        .filter((job) => job.state === 'done')
+        .filter((job) => job.state === 'done' && isDownload(job))
         .map((job) => job.updated)
         .sort((a, b) => b - a)
         .slice(0, 40);
@@ -193,7 +203,7 @@ const FIND_FAILED = ['canceled', 'failed', 'not_found'];
 
 /** Open songs, plus what finished since batchStart and after `cleared` (Clear finished). */
 export function batchCounts(
-    jobs: { created: number; state: JobState; updated?: number }[],
+    jobs: { created: number; source?: null | string; state: JobState; updated?: number }[],
     finds: { created: number; state: string }[],
     since = 0,
     cleared = 0,
@@ -202,10 +212,12 @@ export function batchCounts(
     const openFinds = finds.filter((find) => find.state !== 'found');
     const start = batchStart(jobs, finds, since);
     return {
+        canceled: countStates(openJobs, ['canceled']) + countStates(openFinds, ['canceled']),
         done: Number.isFinite(start)
             ? jobs.filter(
                   (job) =>
                       ['done', 'skipped'].includes(job.state) &&
+                      isDownload(job) &&
                       job.created >= start &&
                       (job.updated ?? job.created) > cleared,
               ).length

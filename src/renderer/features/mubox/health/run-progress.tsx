@@ -138,35 +138,44 @@ const shortTime = (seconds: null | number) => {
 };
 
 const SIZE = 28;
-const STROKE = 4;
-const RADIUS = (SIZE - STROKE) / 2;
 
 /** The Downloader's circle, for a run: every song in one color, by what came of it. */
-const RunRing = ({ counts, label }: { counts: RunPartCounts; label: string }) => (
-    <svg
-        aria-label={label}
-        className={styles.runRing}
-        height={SIZE}
-        role="img"
-        viewBox={`0 0 ${SIZE} ${SIZE}`}
-        width={SIZE}
-    >
-        {ringArcs(counts).map((arc) => (
-            <circle
-                cx={SIZE / 2}
-                cy={SIZE / 2}
-                data-part={arc.part}
-                fill="none"
-                key={arc.part}
-                pathLength={100}
-                r={RADIUS}
-                strokeDasharray={`${arc.length} ${100 - arc.length}`}
-                strokeDashoffset={-arc.start}
-                strokeWidth={STROKE}
-            />
-        ))}
-    </svg>
-);
+export const RunRing = ({
+    counts,
+    label,
+    size = SIZE,
+}: {
+    counts: RunPartCounts;
+    label: string;
+    size?: number;
+}) => {
+    const stroke = size / 7;
+    return (
+        <svg
+            aria-label={label}
+            className={styles.runRing}
+            height={size}
+            role="img"
+            viewBox={`0 0 ${size} ${size}`}
+            width={size}
+        >
+            {ringArcs(counts).map((arc) => (
+                <circle
+                    cx={size / 2}
+                    cy={size / 2}
+                    data-part={arc.part}
+                    fill="none"
+                    key={arc.part}
+                    pathLength={100}
+                    r={(size - stroke) / 2}
+                    strokeDasharray={`${arc.length} ${100 - arc.length}`}
+                    strokeDashoffset={-arc.start}
+                    strokeWidth={stroke}
+                />
+            ))}
+        </svg>
+    );
+};
 
 /**
  * At the end of the tab bar: a circle of what came of the run's songs. While it runs, the circle fills up
