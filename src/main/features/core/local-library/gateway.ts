@@ -57,7 +57,15 @@ const unavailable = (res: ServerResponse, detail: string) => {
 const forward = (req: IncomingMessage, res: ServerResponse, target: number, path: string) => {
     if (!target) return unavailable(res, 'This part of mubox is still starting');
     const upstream = request(
-        { headers: req.headers, host: '127.0.0.1', method: req.method, path, port: target },
+        // a new connection each time: a kept one the backend already closed fails the next request
+        {
+            agent: false,
+            headers: req.headers,
+            host: '127.0.0.1',
+            method: req.method,
+            path,
+            port: target,
+        },
         (answer) => {
             res.writeHead(answer.statusCode ?? 502, answer.headers);
             answer.pipe(res);
