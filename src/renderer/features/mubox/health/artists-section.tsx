@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import styles from './health.module.css';
 
+import { useItemImageUrl } from '/@/renderer/components/item-image/item-image';
+import { artistsQueries } from '/@/renderer/features/artists/api/artists-api';
 import { useUploadArtistImage } from '/@/renderer/features/artists/mutations/upload-artist-image-mutation';
 import {
     ArtistCheckItem,
@@ -28,6 +30,7 @@ import { Spinner } from '/@/shared/components/spinner/spinner';
 import { Text } from '/@/shared/components/text/text';
 import { toast } from '/@/shared/components/toast/toast';
 import { Tooltip } from '/@/shared/components/tooltip/tooltip';
+import { LibraryItem } from '/@/shared/types/domain-types';
 import { ServerFeature } from '/@/shared/types/features-types';
 
 /** An artist's picture, the same size whether there is one or not; what it is shows on hover. */
@@ -42,6 +45,20 @@ const Face = ({ label, url }: { label: string; url: null | string | undefined })
         </span>
     </Tooltip>
 );
+
+/** Your own picture after a reload, as Navidrome shows it now (the last check may have seen the old one). */
+const NavidromeFace = ({ id, label }: { id: string; label: string }) => {
+    const server = useCurrentServer();
+    const detail = useQuery(
+        artistsQueries.albumArtistDetail({ query: { id }, serverId: server?.id }),
+    );
+    const url = useItemImageUrl({
+        id: detail.data?.imageId || undefined,
+        itemType: LibraryItem.ALBUM_ARTIST,
+        type: 'header',
+    });
+    return <Face label={label} url={url} />;
+};
 
 /**
  * The place of the new picture: the suggested one or the one you picked, with an upload icon on hover; an
@@ -120,26 +137,29 @@ const ArtistLine = ({ item }: { item: ArtistCheckItem }) => {
             setBusy(false);
             return;
         }
-        // the right biography still comes with it; with none, the artist is simply done
         await act(
             () =>
-                suggested?.biography?.text
-                    ? fixArtist(item.id, { biography: true, image: false })
-                    : keepArtist(item.id),
+                fixArtist(item.id, {
+                    biography: !!suggested?.biography?.text,
+                    image: false,
+                    own_image: true,
+                }),
             t('mubox.cleanup.artists.uploaded'),
         );
     };
 
     const suggestedLabel = `${t('mubox.cleanup.cover.suggested')} (${sourceLabel(suggested?.image_source ?? 'deezer')})`;
-    const reason =
-        item.state === 'wrong' && navidrome
-            ? t('mubox.cleanup.artists.wrongWhy', {
-                  fans: navidrome.fans ?? 0,
-                  name: navidrome.name ?? item.name,
-              })
-            : item.state === 'missing'
-              ? t('mubox.cleanup.artists.missingWhy')
-              : t('mubox.cleanup.artists.fixedWhy');
+    const ownImage = fixed && !!item.fixed?.own_image;
+    const reason = fixed
+        ? ownImage
+            ? t('mubox.cleanup.artists.fixedOwnWhy')
+            : t('mubox.cleanup.artists.fixedWhy')
+        : item.state === 'wrong' && navidrome
+          ? t('mubox.cleanup.artists.wrongWhy', {
+                fans: navidrome.fans ?? 0,
+                name: navidrome.name ?? item.name,
+            })
+          : t('mubox.cleanup.artists.missingWhy');
 
     return (
         <li className={`${styles.row} ${styles.artistRow}`}>
@@ -163,7 +183,15 @@ const ArtistLine = ({ item }: { item: ArtistCheckItem }) => {
                     />
                 )}
                 {!fixed && !canUpload && picture && <Face label={suggestedLabel} url={picture} />}
-                {fixed && <Face label={t('mubox.cleanup.artists.used')} url={picture ?? ownUrl} />}
+                {fixed &&
+                    (picture || ownUrl || isSampleMode() || !ownImage ? (
+                        <Face
+                            label={t('mubox.cleanup.artists.used')}
+                            url={picture ?? ownUrl ?? (ownImage ? current.image : null)}
+                        />
+                    ) : (
+                        <NavidromeFace id={item.id} label={t('mubox.cleanup.artists.used')} />
+                    ))}
             </div>
             <div style={{ minWidth: 0 }}>
                 <Text fw={500} truncate>
@@ -181,12 +209,12 @@ const ArtistLine = ({ item }: { item: ArtistCheckItem }) => {
                         onClick={() =>
                             act(
                                 () => undoArtist(item.id),
-                                // a picture you uploaded yourself stays: only the biography goes back
-                                picture
+                                picture || ownImage
                                     ? t('mubox.cleanup.artists.undone')
                                     : t('mubox.cleanup.artists.undoneBiography'),
                             )
                         }
+                        size="compact-sm"
                         variant="default"
                     >
                         {t('mubox.cleanup.artists.undo')}
@@ -198,6 +226,7 @@ const ArtistLine = ({ item }: { item: ArtistCheckItem }) => {
                             onClick={() =>
                                 act(() => keepArtist(item.id), t('mubox.cleanup.artists.kept'))
                             }
+                            size="compact-sm"
                             variant="default"
                         >
                             {t('mubox.cleanup.artists.keep')}
@@ -213,6 +242,7 @@ const ArtistLine = ({ item }: { item: ArtistCheckItem }) => {
                                           t('mubox.cleanup.artists.fixed'),
                                       )
                             }
+                            size="compact-sm"
                             variant="filled"
                         >
                             {t('mubox.cleanup.artists.use')}
@@ -289,7 +319,16 @@ export const ArtistsSection = () => {
                     total={status.total ?? 0}
                 />
             )}
-            {items.length === 0 ? (
+            {items.length === 0 &&
+            !status?.running &&
+            !status?.finished &&
+            !status?.last_checked ? (
+                <MuboxStateMessage
+                    description={t('mubox.cleanup.artists.emptyHelp')}
+                    icon="refresh"
+                    title={t('mubox.cleanup.artists.notChecked')}
+                />
+            ) : items.length === 0 ? (
                 <MuboxStateMessage
                     description={t('mubox.cleanup.artists.emptyHelp')}
                     icon="success"

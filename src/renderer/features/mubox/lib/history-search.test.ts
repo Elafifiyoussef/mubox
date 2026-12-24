@@ -5,7 +5,7 @@ import { test } from 'node:test';
 // @ts-expect-error Node's test runner needs the explicit .ts extension; the app tsconfig does not allow it
 import * as historySearch from './history-search.ts';
 
-const { searchHistory } = historySearch;
+const { searchHistory, searchLocks } = historySearch;
 
 const LABELS: Record<string, string> = {
     albumartist: 'Album artist',
@@ -56,4 +56,20 @@ test('a field name keeps only the changes to that field', () => {
         [[['Lemon', ['artist']]], [['Brave Shine', ['albumartist']]]],
     );
     assert.deepEqual(searchHistory(runs, 'nothing like it', label), []);
+});
+
+test('locks: found by song, name or field, whatever the capitals', () => {
+    const locks = [
+        {
+            display: null,
+            field: 'genre',
+            name: null,
+            song: { artist: 'Группа КИНО', title: 'Кукушка' },
+        },
+        { display: 'Ah W Noss', field: null, name: 'ah w noss', song: undefined },
+    ];
+    assert.equal(searchLocks(locks, 'кино', label).length, 1);
+    assert.equal(searchLocks(locks, 'GENRE', label).length, 1);
+    assert.equal(searchLocks(locks, 'noss', label)[0].display, 'Ah W Noss');
+    assert.equal(searchLocks(locks, '', label).length, 2);
 });

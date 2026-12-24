@@ -77,3 +77,40 @@ test('listening: the same song started twice at once is one play', () => {
     next({ durationSec: 200, id: 'a' });
     assert.deepEqual(sent, [{ event: 'play', position: 0, song_id: 'a' }]);
 });
+
+test('listening: a song loaded at app start counts once it plays', () => {
+    const sent: { event: string; position: number; song_id: string }[] = [];
+    let asked = 0;
+    const tracker = createListeningTracker(
+        (e: { event: string; position: number; song_id: string }) =>
+            sent.push({ event: e.event, position: e.position, song_id: e.song_id }),
+        () => {
+            asked += 1;
+            return { durationSec: 200, id: 'a', title: 'Lemon' };
+        },
+    );
+    for (let s = 1; s <= 9; s += 1) tracker.progress(s, s - 1);
+    tracker.progress(0, 9);
+    tracker.songChanged({ durationSec: 180, id: 'b' });
+    assert.deepEqual(sent, [
+        { event: 'play', position: 0, song_id: 'a' },
+        { event: 'skip', position: 9, song_id: 'a' },
+        { event: 'play', position: 0, song_id: 'b' },
+    ]);
+    assert.equal(asked, 1);
+});
+
+test('listening: a song that is not logged is not asked for again on each tick', () => {
+    const sent: unknown[] = [];
+    let asked = 0;
+    const tracker = createListeningTracker(
+        (e: unknown) => sent.push(e),
+        () => {
+            asked += 1;
+            return null;
+        },
+    );
+    for (let s = 1; s <= 30; s += 1) tracker.progress(s, s - 1);
+    assert.equal(asked, 1);
+    assert.deepEqual(sent, []);
+});

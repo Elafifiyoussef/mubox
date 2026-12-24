@@ -67,6 +67,19 @@ const retryCount = (run: CleanupRun) => {
     return typeof retry === 'number' ? retry : 0;
 };
 
+/** The files the run could not read, as it noted them: a few names, and how many there were. */
+export const unreadableFiles = (run: CleanupRun): { count: number; names: string[] } => {
+    const note = run.note && typeof run.note === 'object' ? run.note : null;
+    const names = Array.isArray(note?.unreadable) ? (note.unreadable as string[]) : [];
+    const count = typeof note?.unreadable_count === 'number' ? note.unreadable_count : names.length;
+    return { count, names };
+};
+
+const unreadableText = (run: CleanupRun) => {
+    const { count } = unreadableFiles(run);
+    return count ? i18n.t('mubox.cleanup.lastRun.unreadable', { count }) : null;
+};
+
 /** Why a failed run failed, as it noted it. */
 const runError = (run: CleanupRun) =>
     typeof run.note === 'string' ? run.note.replace(/^failed:\s*/, '') : '';
@@ -92,14 +105,15 @@ export const describeRun = (run: CleanupRun): { failed: boolean; text: string } 
                 : i18n.t('mubox.cleanup.lastRun.failedNoDetail', { date }),
         };
     }
+    const unreadable = unreadableText(run);
     if (run.state === 'stopped') {
-        return {
-            failed: false,
-            text: i18n.t('mubox.cleanup.lastRun.stopped', { done: run.done, total: run.total }),
-        };
+        const text = i18n.t('mubox.cleanup.lastRun.stopped', { done: run.done, total: run.total });
+        return { failed: false, text: unreadable ? `${text} ${unreadable}` : text };
     }
-    if (!run.total)
-        return { failed: false, text: i18n.t('mubox.cleanup.lastRun.nothing', { date }) };
+    if (!run.total) {
+        const text = i18n.t('mubox.cleanup.lastRun.nothing', { date });
+        return { failed: false, text: unreadable ? `${text} ${unreadable}` : text };
+    }
     const text = i18n.t('mubox.cleanup.lastRun.done', {
         applied: run.applied,
         date,
@@ -110,6 +124,7 @@ export const describeRun = (run: CleanupRun): { failed: boolean; text: string } 
     if (run.errors) parts.push(i18n.t('mubox.cleanup.lastRun.errors', { errors: run.errors }));
     const retry = retryText(run);
     if (retry) parts.push(retry);
+    if (unreadable) parts.push(unreadable);
     return { failed: false, text: parts.join(' ') };
 };
 
@@ -184,6 +199,9 @@ export const RunStatus = ({ className, run }: { className?: string; run: Cleanup
         }),
     );
     if (run.state === 'failed') songs.push(runError(run));
+    const unreadable = unreadableFiles(run);
+    if (unreadable.count)
+        songs.push(t('mubox.cleanup.lastRun.unreadable', { count: unreadable.count }));
     const starting = running && !run.total;
     const nothing = t(starting ? 'mubox.cleanup.runStarting' : 'mubox.cleanup.lastRun.songs.none');
     const label = songs.filter(Boolean).join(' · ') || nothing;
@@ -196,12 +214,16 @@ export const RunStatus = ({ className, run }: { className?: string; run: Cleanup
     let text = shortTime(run.finished ?? run.started);
     if (starting) text = nothing;
     else if (running) text = `${run.done} / ${run.total}`;
+    else if (run.state === 'stopped') text = t('mubox.cleanup.runStopped', { time: text });
     return (
         <Tooltip
             label={
                 <>
                     {running && run.current && <div>{run.current}</div>}
                     {label}
+                    {unreadable.names.map((name) => (
+                        <div key={name}>{name}</div>
+                    ))}
                 </>
             }
         >

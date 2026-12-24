@@ -27,11 +27,71 @@
     align-items: center;
 }
 
+/* all the room the tabs can have, and an unseen copy of them with their names to measure */
+.tab-fit {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.tab-measure {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    overflow: hidden;
+}
+
+.tab-names {
+    width: max-content;
+}
+
+.tab-names > .tab-row {
+    flex-wrap: nowrap;
+}
+
+/* a tab with only its icon: no room kept for a name after it */
+.tab-icon-only {
+    display: flex;
+    margin-inline-end: 0;
+}
+
 .tab-row > .tab-active[data-variant] {
     color: var(--theme-colors-primary);
 }
 
-/* at the right end of the bar, after the tabs */
+/* a cover over its icon: the icon shows while the picture loads, or when it never comes */
+.cover-behind {
+    position: relative;
+}
+
+.cover-behind > img {
+    position: absolute;
+    inset: 0;
+}
+
+/* a tab's own filters, with its search at the right end */
+.tab-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* a list's search: its icon ends where the rows' buttons and arrows do */
+.search-end {
+    display: flex;
+    justify-content: flex-end;
+    padding-right: 0.125rem;
+}
+
+/* the last run beside the page's title, its circle above the ends of the rows */
+.last-run.run-status {
+    flex: none;
+    margin-right: 1.25rem;
+}
+
+/* at the right end of the bar */
 .bar-end {
     margin-left: auto;
 }
@@ -135,6 +195,12 @@
 
 .grid-card {
     cursor: pointer;
+    border-radius: var(--theme-radius-md);
+}
+
+.grid-card:focus-visible {
+    outline: 2px solid var(--theme-colors-primary);
+    outline-offset: 2px;
 }
 
 .card-placeholder {
@@ -670,6 +736,7 @@ div.fold > div {
 
 /* a folded row lights up like the rows of the other lists, also under its own buttons */
 div.fold button[data-accordion-control]:hover,
+div.fold button[data-accordion-control]:focus-visible,
 .fold-line:hover button[data-accordion-control] {
     background: var(--theme-colors-surface);
 }
@@ -709,6 +776,12 @@ div.fold button[data-accordion-control]:hover,
 .fold-line .track-line,
 .fold-line .fold-label {
     padding-right: 12rem;
+}
+
+/* a copy's file and size tell it apart: the line wraps instead of being cut */
+.copy-line {
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 
 /* a row's end: its badges, lock and buttons on the middle line of the row */

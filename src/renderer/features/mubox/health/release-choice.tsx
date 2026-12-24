@@ -6,12 +6,15 @@ import {
     artistReleases,
     CardRelease,
     chooseRelease,
+    ReleaseTrack,
     SearchArtist,
     searchArtists,
     SearchRelease,
     searchReleases,
 } from '/@/renderer/features/mubox/api/cleanup-api';
 import { getMuboxErrorMessage } from '/@/renderer/features/mubox/api/client';
+import { namesLine } from '/@/renderer/features/mubox/health/format';
+import { formatLength } from '/@/renderer/features/mubox/health/lists';
 import { Accordion } from '/@/shared/components/accordion/accordion';
 import { Button } from '/@/shared/components/button/button';
 import { Group } from '/@/shared/components/group/group';
@@ -43,48 +46,109 @@ const typeLabel = (type: null | string, secondary: string[] = []) =>
     [type, ...secondary].filter(Boolean).join(' + ');
 
 const cardReleaseLabel = (r: CardRelease, trackLabel: (n: number) => string) =>
-    [r.title, typeLabel(r.type, r.secondary), r.year, r.track ? trackLabel(r.track) : null]
-        .filter(Boolean)
-        .join(' · ');
+    namesLine([
+        r.title,
+        typeLabel(r.type, r.secondary),
+        r.year,
+        r.track ? trackLabel(r.track) : null,
+    ]);
+
+/**
+ * The card's releases with a line each that tells them apart: the track count is added where two lines
+ * would read the same, and releases that still read the same are listed once.
+ */
+const distinctReleases = (
+    releases: CardRelease[],
+    label: (r: CardRelease) => string,
+    count: (n: number) => string,
+) => {
+    const lines = releases.map((r) => ({ label: label(r), release: r }));
+    const twice = (text: string) => lines.filter((l) => l.label === text).length > 1;
+    const told = lines.map((l) =>
+        twice(l.label) && l.release.track_count
+            ? { ...l, label: `${l.label} · ${count(l.release.track_count)}` }
+            : l,
+    );
+    return told.filter((l, i) => told.findIndex((o) => o.label === l.label) === i);
+};
+
+const trackLabel = (t: ReleaseTrack) =>
+    `${t.track ?? '-'}. ${t.title ?? ''}${t.length ? ` (${formatLength(t.length)})` : ''}`;
+
+type UseRelease = (releaseId: string, recording?: string) => Promise<null | ReleaseTrack[]>;
 
 const searchReleaseLabel = (r: SearchRelease) =>
-    [
+    namesLine([
         r.title,
         r.artist,
         typeLabel(r.primary_type, r.secondary_types),
         r.date?.slice(0, 4),
         r.track_count ? `${r.track_count}` : null,
-    ]
-        .filter(Boolean)
-        .join(' · ');
+    ]);
+
+/** Found releases with a line each that tells them apart: the full date where the year doesn't, else once. */
+const distinctFound = (found: SearchRelease[]) => {
+    const lines = found.map((r) => ({ label: searchReleaseLabel(r), release: r }));
+    const told = lines.map((l) =>
+        lines.filter((o) => o.label === l.label).length > 1 && l.release.date
+            ? { ...l, label: `${l.label} · ${l.release.date}` }
+            : l,
+    );
+    return told
+        .filter((l, i) => told.findIndex((o) => o.label === l.label) === i)
+        .map((l) => ({ label: l.label, value: l.release.id }));
+};
 
 const SEARCH_MODAL = 'mubox-cleanup-release-search';
 
 /** Find another artist or release for a song nothing fits, then put the song on it. */
-const ReleaseSearch = ({ onUse }: { onUse: (releaseId: string) => void }) => {
+const ReleaseSearch = ({
+    artist: songArtist,
+    onUse,
+}: {
+    artist?: null | string;
+    onUse: UseRelease;
+}) => {
     const { t } = useTranslation();
-    const [artist, setArtist] = useState('');
+    const [artist, setArtist] = useState(songArtist ?? '');
     const [release, setRelease] = useState('');
     const [artists, setArtists] = useState<SearchArtist[]>([]);
     const [found, setFound] = useState<SearchRelease[]>([]);
     const [pick, setPick] = useState<null | string>(null);
-    const [busy, setBusy] = useState(false);
+    const [tracks, setTracks] = useState<null | ReleaseTrack[]>(null);
+    const [track, setTrack] = useState<null | string>(null);
+    const [busy, setBusy] = useState<'artist' | 'release' | 'use' | null>(null);
     const [note, setNote] = useState<null | string>(null);
 
-    const run = async (task: () => Promise<void>) => {
-        setBusy(true);
+    const run = async (what: 'artist' | 'release' | 'use', task: () => Promise<void>) => {
+        setBusy(what);
         setNote(null);
         try {
             await task();
         } catch (error) {
             toast.error({ message: getMuboxErrorMessage(error) });
         } finally {
-            setBusy(false);
+            setBusy(null);
         }
     };
 
+    const choose = (releaseId: null | string) => {
+        setPick(releaseId);
+        setTracks(null);
+        setTrack(null);
+    };
+
+    // the window stays open until the song is on the release, so nothing typed is lost when it is refused
+    const use = () =>
+        pick &&
+        run('use', async () => {
+            const offered = await onUse(pick, track ?? undefined);
+            if (offered) setTracks(offered);
+            else closeModal(SEARCH_MODAL);
+        });
+
     const findArtists = () =>
-        run(async () => {
+        run('artist', async () => {
             const result = await searchArtists(artist);
             setArtists(result.items);
             if (!result.items.length) setNote(t('mubox.cleanup.release.nothingFound'));
@@ -92,19 +156,19 @@ const ReleaseSearch = ({ onUse }: { onUse: (releaseId: string) => void }) => {
 
     const releasesOf = (artistId: null | string) =>
         artistId &&
-        run(async () => {
+        run('artist', async () => {
             const result = await artistReleases(artistId);
             setFound(result.items);
-            setPick(null);
+            choose(null);
             if (result.too_many) setNote(t('mubox.cleanup.release.tooMany'));
             else if (!result.items.length) setNote(t('mubox.cleanup.release.nothingFound'));
         });
 
     const findReleases = () =>
-        run(async () => {
+        run('release', async () => {
             const result = await searchReleases(release, artist);
             setFound(result.items);
-            setPick(null);
+            choose(null);
             if (!result.items.length) setNote(t('mubox.cleanup.release.nothingFound'));
         });
 
@@ -119,7 +183,8 @@ const ReleaseSearch = ({ onUse }: { onUse: (releaseId: string) => void }) => {
                 />
                 <Button
                     aria-label={t('mubox.cleanup.release.findArtist')}
-                    disabled={busy || !artist.trim()}
+                    disabled={!!busy || !artist.trim()}
+                    loading={busy === 'artist'}
                     onClick={findArtists}
                     variant="default"
                 >
@@ -132,7 +197,7 @@ const ReleaseSearch = ({ onUse }: { onUse: (releaseId: string) => void }) => {
                         label: [a.name, a.type, a.country].filter(Boolean).join(' · '),
                         value: a.id,
                     }))}
-                    label={t('mubox.cleanup.release.artistReleases')}
+                    label={t('mubox.cleanup.release.artist')}
                     onChange={releasesOf}
                 />
             )}
@@ -145,7 +210,8 @@ const ReleaseSearch = ({ onUse }: { onUse: (releaseId: string) => void }) => {
                 />
                 <Button
                     aria-label={t('mubox.cleanup.release.findRelease')}
-                    disabled={busy || !release.trim()}
+                    disabled={!!busy || !release.trim()}
+                    loading={busy === 'release'}
                     onClick={findReleases}
                     variant="default"
                 >
@@ -159,11 +225,19 @@ const ReleaseSearch = ({ onUse }: { onUse: (releaseId: string) => void }) => {
             )}
             {found.length > 0 && (
                 <Select
-                    data={found.map((r) => ({ label: searchReleaseLabel(r), value: r.id }))}
+                    data={distinctFound(found)}
                     label={t('mubox.cleanup.release.label')}
-                    onChange={setPick}
+                    onChange={choose}
                     searchable
                     value={pick}
+                />
+            )}
+            {tracks && (
+                <Select
+                    data={tracks.map((x) => ({ label: trackLabel(x), value: x.recording }))}
+                    label={t('mubox.cleanup.release.trackPick')}
+                    onChange={setTrack}
+                    value={track}
                 />
             )}
             <Group gap="sm" justify="flex-end">
@@ -171,12 +245,9 @@ const ReleaseSearch = ({ onUse }: { onUse: (releaseId: string) => void }) => {
                     {t('mubox.cleanup.release.cancel')}
                 </Button>
                 <Button
-                    disabled={busy || !pick}
-                    onClick={() => {
-                        if (!pick) return;
-                        closeModal(SEARCH_MODAL);
-                        onUse(pick);
-                    }}
+                    disabled={(!!busy && busy !== 'use') || !pick || (!!tracks && !track)}
+                    loading={busy === 'use'}
+                    onClick={use}
                     variant="filled"
                 >
                     {t('mubox.cleanup.release.use')}
@@ -192,11 +263,14 @@ const ReleaseSearch = ({ onUse }: { onUse: (releaseId: string) => void }) => {
  * Nothing is picked beforehand, because using one writes without Apply.
  */
 export const ReleaseChoice = ({
+    artist,
     id,
     onChoose,
     releases,
     suggested,
 }: {
+    /** The song's artist, to start the search from. */
+    artist?: null | string;
     id: number;
     onChoose: (task: () => Promise<unknown>) => void;
     releases: CardRelease[];
@@ -205,30 +279,60 @@ export const ReleaseChoice = ({
 }) => {
     const { t } = useTranslation();
     const [pick, setPick] = useState<null | string>(null);
-    const use = (releaseId: string) =>
-        onChoose(async () => {
-            const result = await chooseRelease(id, releaseId);
-            toast.success({
-                message: t('mubox.cleanup.release.used', {
-                    release: result.release,
-                    track: result.track ?? '-',
-                }),
-            });
-            return result;
+    const [using, setUsing] = useState(false);
+
+    /** The release's tracks when none fits by itself (only the search asks for them); null once it is used. */
+    const request = async (releaseId: string, recording?: string, pickTrack = false) => {
+        const result = await chooseRelease(id, releaseId, { pick: pickTrack, recording });
+        if (result.choose) return result.choose;
+        toast.success({
+            message: t('mubox.cleanup.release.used', {
+                release: result.release,
+                track: result.track ?? '-',
+            }),
         });
+        onChoose(() => Promise.resolve(result));
+        return null;
+    };
+
+    const takeListed = async (releaseId: string) => {
+        setUsing(true);
+        try {
+            await request(releaseId);
+        } catch (error) {
+            toast.error({ message: getMuboxErrorMessage(error) });
+        } finally {
+            setUsing(false);
+        }
+    };
 
     const search = () =>
         openModal({
-            children: <ReleaseSearch onUse={use} />,
+            children: (
+                <ReleaseSearch
+                    artist={artist}
+                    onUse={(releaseId, recording) => request(releaseId, recording, true)}
+                />
+            ),
             modalId: SEARCH_MODAL,
             size: 'lg',
             title: t('mubox.cleanup.release.searchTitle'),
         });
 
-    const label = (r: CardRelease) => {
-        const name = cardReleaseLabel(r, (n) => t('mubox.cleanup.release.track', { track: n }));
-        return r.id === suggested ? `${name} (${t('mubox.cleanup.release.suggested')})` : name;
-    };
+    const label = (r: CardRelease) =>
+        cardReleaseLabel(r, (n) => t('mubox.cleanup.release.track', { track: n }));
+    // the suggested release goes first, so it is the one kept when two read the same
+    const listed = distinctReleases(
+        [...releases].sort((a, b) => Number(b.id === suggested) - Number(a.id === suggested)),
+        label,
+        (n) => t('mubox.cleanup.release.trackCount', { count: n }),
+    ).map((l) => ({
+        label:
+            l.release.id === suggested
+                ? `${l.label} (${t('mubox.cleanup.release.suggested')})`
+                : l.label,
+        value: l.release.id,
+    }));
 
     return (
         <Accordion.Item value="release">
@@ -241,7 +345,7 @@ export const ReleaseChoice = ({
                     {releases.some((r) => r.id !== suggested) && (
                         <Group align="flex-end" gap="sm" wrap="nowrap">
                             <Select
-                                data={releases.map((r) => ({ label: label(r), value: r.id }))}
+                                data={listed}
                                 label={t('mubox.cleanup.release.label')}
                                 onChange={setPick}
                                 placeholder={t('mubox.cleanup.release.placeholder')}
@@ -250,7 +354,8 @@ export const ReleaseChoice = ({
                             />
                             <Button
                                 disabled={!pick}
-                                onClick={() => pick && use(pick)}
+                                loading={using}
+                                onClick={() => pick && takeListed(pick)}
                                 variant="default"
                             >
                                 {t('mubox.cleanup.release.use')}

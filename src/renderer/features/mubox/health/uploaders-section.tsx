@@ -1,5 +1,5 @@
 import { closeModal, openModal } from '@mantine/modals';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -90,14 +90,16 @@ export const UploadersSection = () => {
     const { t } = useTranslation();
     const query = useQuery(cleanupQueries.uploaders());
     const invalidate = useInvalidateCleanup();
+    const queryClient = useQueryClient();
     const [busy, setBusy] = useState(false);
     const rules = query.data?.rules ?? [];
     const suggestions = query.data?.suggestions ?? [];
 
-    const act = async (task: () => Promise<string>) => {
+    const act = async (task: () => Promise<null | string>) => {
         setBusy(true);
         try {
-            toast.success({ message: await task() });
+            const message = await task();
+            if (message) toast.success({ message });
             invalidate();
         } catch (error) {
             toast.error({ message: getMuboxErrorMessage(error) });
@@ -109,7 +111,23 @@ export const UploadersSection = () => {
     const save = (rule: Rule) =>
         act(async () => {
             const result = await saveUploaderRule(rule);
-            return t('mubox.cleanup.uploaders.saved', { count: result.looking_again ?? 0 });
+            const running = !!queryClient.getQueryData(cleanupQueries.summary().queryKey)?.status
+                .running;
+            if (result.songs === 0) {
+                toast.warn({ message: t('mubox.cleanup.uploaders.noSongs') });
+                return null;
+            }
+            const saved = t(
+                running
+                    ? 'mubox.cleanup.uploaders.savedNextCheck'
+                    : 'mubox.cleanup.uploaders.saved',
+                { count: result.looking_again ?? 0 },
+            );
+            if (!result.replaced) return saved;
+            const before = t(`mubox.cleanup.uploaders.kind.${result.replaced.kind}`, {
+                artist: result.replaced.artist ?? '',
+            });
+            return `${t('mubox.cleanup.uploaders.replaced', { rule: before, uploader: rule.uploader })} ${saved}`;
         });
 
     const edit = (initial: Rule) =>
@@ -174,7 +192,7 @@ export const UploadersSection = () => {
             </div>
             <ListState
                 empty={rules.length === 0 && suggestions.length === 0}
-                emptyIcon="lockOpen"
+                emptyIcon="user"
                 emptyTitle="mubox.cleanup.uploaders.empty"
                 query={query}
             >
@@ -195,6 +213,7 @@ export const UploadersSection = () => {
                                 <Button
                                     disabled={busy}
                                     onClick={() => dismiss(s.uploader)}
+                                    size="compact-sm"
                                     variant="default"
                                 >
                                     {t('mubox.cleanup.uploaders.dismiss')}
@@ -208,6 +227,7 @@ export const UploadersSection = () => {
                                             uploader: s.uploader,
                                         })
                                     }
+                                    size="compact-sm"
                                     variant="filled"
                                 >
                                     {t('mubox.cleanup.uploaders.addSuggested')}
@@ -233,12 +253,18 @@ export const UploadersSection = () => {
                                 </div>
                             </div>
                             <div className={`${listStyles.badges} ${styles.rowEnd}`}>
-                                <Button disabled={busy} onClick={() => edit(rule)} variant="subtle">
+                                <Button
+                                    disabled={busy}
+                                    onClick={() => edit(rule)}
+                                    size="compact-sm"
+                                    variant="subtle"
+                                >
                                     {t('mubox.cleanup.uploaders.edit')}
                                 </Button>
                                 <Button
                                     disabled={busy}
                                     onClick={() => confirmRemove(rule.uploader)}
+                                    size="compact-sm"
                                     variant="subtle"
                                 >
                                     {t('mubox.cleanup.uploaders.remove')}

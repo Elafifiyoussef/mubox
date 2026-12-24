@@ -11,6 +11,13 @@ interface SearchSong {
 
 const fold = (text: null | string | undefined) => (text ?? '').toLocaleLowerCase().trim();
 
+interface SearchLock {
+    display: null | string;
+    field: null | string;
+    name: null | string;
+    song?: { artist: null | string; title: null | string };
+}
+
 /**
  * The runs with only the songs that match. A song matches by its title or artist, and then shows every change;
  * or by a field's name (as shown, or its tag name), and then shows only the changes to those fields. Runs with no
@@ -32,4 +39,23 @@ export function searchHistory<R extends { songs: SearchSong[] }>(
         });
         return songs.length > 0 ? [{ run, songs }] : [];
     });
+}
+
+/** The search in Locked: a lock matches by its song's title or artist, its album or artist name, or its field. */
+export function searchLocks<L extends SearchLock>(
+    locks: L[],
+    search: string,
+    label: (field: string) => string,
+): L[] {
+    const words = fold(search);
+    if (!words) return locks;
+    const hit = (text: null | string | undefined) => fold(text).includes(words);
+    return locks.filter(
+        (lock) =>
+            hit(lock.song?.title) ||
+            hit(lock.song?.artist) ||
+            hit(lock.display) ||
+            hit(lock.name) ||
+            (lock.field !== null && (hit(label(lock.field)) || hit(lock.field))),
+    );
 }

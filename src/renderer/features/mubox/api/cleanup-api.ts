@@ -49,6 +49,11 @@ export interface AlbumReviewItem {
         by?: 'length';
         current: null | string;
         folder: string;
+        /** Each song's title, artist and file as they are now (older backends don't send it). */
+        names?: Record<
+            string,
+            { artist: null | string; file?: null | string; title: null | string }
+        >;
         proposed: string;
         score: number;
         songs: string[];
@@ -125,7 +130,7 @@ export interface ArtistCheckItem {
             image_source: 'deezer' | 'wikimedia';
         };
     };
-    fixed: null | { biography?: ArtistBiography; image?: string };
+    fixed: null | { biography?: ArtistBiography; image?: string; own_image?: boolean };
     id: string;
     mbid: null | string;
     name: string;
@@ -139,6 +144,8 @@ export interface ArtistCheckList {
         done?: number;
         error?: null | string;
         finished?: null | number;
+        /** When artists were last checked, also before the app started. */
+        last_checked?: null | number;
         running: boolean;
         total?: number;
     };
@@ -172,7 +179,7 @@ export interface CleanupLock {
     name: null | string;
     reason: 'edit' | 'manual' | 'outside' | 'rejected' | 'undo';
     scope: 'album' | 'artist' | 'field' | 'song';
-    song?: { artist: null | string; title: null | string };
+    song?: { artist: null | string; file?: null | string; title: null | string };
     video_id: null | string;
 }
 
@@ -238,7 +245,11 @@ export type CleanupSettingsChange = Partial<
 export interface CleanupSong {
     album?: null | string;
     artist: null | string;
+    /** The file's name, for a song with no title (older backends don't send it). */
+    file?: null | string;
     title: null | string;
+    /** The track number the file has now. */
+    track?: null | number;
 }
 
 export interface CleanupStatus {
@@ -247,6 +258,8 @@ export interface CleanupStatus {
     last_finished: null | number;
     run: CleanupRun | null;
     running: boolean;
+    /** Stop was asked and the run ends after the song it is on (older backends don't send it). */
+    stopping?: boolean;
 }
 
 export interface CleanupSummary {
@@ -314,6 +327,7 @@ export interface HistoryRun extends CleanupRun {
     songs: {
         artist: null | string;
         changes: HistoryChange[];
+        file?: null | string;
         title: null | string;
         video_id: string;
     }[];
@@ -332,6 +346,7 @@ export interface ListeningSummary {
 export interface MissingItem {
     album: null | string;
     artist: null | string;
+    file?: null | string;
     missing: string[];
     title: null | string;
     video_id: string;
@@ -387,6 +402,8 @@ export interface SongReviewItem {
             title?: string;
             via: string;
         };
+        /** `off`: MusicBrainz is switched off, so the values are read from the YouTube title. */
+        musicbrainz?: 'off';
         notes?: string[];
         /** Every official release that has the song. */
         releases?: CardRelease[];
@@ -510,6 +527,7 @@ export const cleanupQueries = {
         queryOptions({
             queryFn: ({ signal }) => muboxFetch<ListeningSummary>('/listening/summary', { signal }),
             queryKey: cleanupKeys.listening(),
+            refetchOnMount: 'always',
             retry: false,
         }),
     locks: () =>
@@ -605,8 +623,10 @@ export const checkArtists = () => muboxFetch('/cleanup/artists/check', { method:
 const artistPath = (id: string, action: string) =>
     `/cleanup/artists/${encodeURIComponent(id)}/${action}`;
 
-export const fixArtist = (id: string, use: { biography: boolean; image: boolean }) =>
-    muboxFetch<ArtistCheckItem>(artistPath(id, 'fix'), { body: use, method: 'POST' });
+export const fixArtist = (
+    id: string,
+    use: { biography: boolean; image: boolean; own_image?: boolean },
+) => muboxFetch<ArtistCheckItem>(artistPath(id, 'fix'), { body: use, method: 'POST' });
 
 export const keepArtist = (id: string) => muboxFetch(artistPath(id, 'keep'), { method: 'POST' });
 
@@ -665,6 +685,8 @@ export interface AcceptResult {
     cover_error?: { error: null | string; host: null | string; source: string };
     /** Fields that could not be written (a cover that would not download); they stay on the card. */
     failed_fields?: string[];
+    /** A title that would lose the guest it names, without All artists taking that guest; it stays on the card. */
+    held_fields?: string[];
 }
 
 export type ReviewChoice = Record<string, { option: number } | { skip: true } | { value: string }>;
@@ -704,9 +726,12 @@ export interface AcceptAllFailure {
 }
 
 export const acceptAllReview = () =>
-    muboxFetch<{ failed: AcceptAllFailure[]; songs: number }>('/cleanup/review/accept-all', {
-        method: 'POST',
-    });
+    muboxFetch<{ failed: AcceptAllFailure[]; same?: number; songs: number }>(
+        '/cleanup/review/accept-all',
+        {
+            method: 'POST',
+        },
+    );
 
 export const undoCleanup = (target: { field?: string; run_id?: string; video_id?: string }) =>
     muboxFetch<UndoResult>('/cleanup/undo', { body: target, method: 'POST' });
@@ -714,12 +739,22 @@ export const undoCleanup = (target: { field?: string; run_id?: string; video_id?
 export const addCleanupLock = (lock: {
     field?: string;
     name?: string;
+    reason?: 'edit' | 'manual';
     scope: CleanupLock['scope'];
     video_ids?: string[];
 }) => muboxFetch<{ added: number }>('/cleanup/locks', { body: lock, method: 'POST' });
 
+/** Unlock all: lifts the song's own lock and the locks on its fields. */
+export const removeSongLocks = (videoId: string) =>
+    muboxFetch<{ looking_again?: number; next_run?: boolean; removed: number }>(
+        `/cleanup/locks?video_id=${encodeURIComponent(videoId)}`,
+        { method: 'DELETE' },
+    );
+
 export const removeCleanupLock = (id: number) =>
-    muboxFetch<unknown>(`/cleanup/locks/${id}`, { method: 'DELETE' });
+    muboxFetch<{ looking_again?: number; next_run?: boolean }>(`/cleanup/locks/${id}`, {
+        method: 'DELETE',
+    });
 
 export const runSelfTest = () =>
     muboxFetch<{ checks: SelfTestCheck[] }>('/cleanup/selftest', { method: 'POST' });
@@ -740,10 +775,12 @@ export type ListeningEvent = 'complete' | 'play' | 'skip';
 
 /** Local listening data: saved on this PC by the backend, never sent anywhere. */
 export const logListening = (event: {
+    artist?: null | string;
     duration?: null | number;
     event: ListeningEvent;
     position?: number;
     song_id: string;
+    title?: null | string;
 }) => muboxFetch<{ saved: boolean }>('/listening/events', { body: event, method: 'POST' });
 
 export const clearListening = () =>
@@ -775,7 +812,11 @@ export const dismissRepairs = (videoIds: string[]) =>
 
 /** Add or change a rule; the uploader's songs are looked at again and what that finds goes to review. */
 export const saveUploaderRule = (rule: Pick<UploaderRule, 'artist' | 'kind' | 'uploader'>) =>
-    muboxFetch<{ looking_again?: number }>('/cleanup/uploaders', { body: rule, method: 'PUT' });
+    muboxFetch<{
+        looking_again?: number;
+        replaced: null | Pick<UploaderRule, 'artist' | 'kind'>;
+        songs: number;
+    }>('/cleanup/uploaders', { body: rule, method: 'PUT' });
 
 export const removeUploaderRule = (uploader: string) =>
     muboxFetch<{ looking_again: number }>('/cleanup/uploaders', {
@@ -787,10 +828,34 @@ export const dismissUploaderSuggestion = (uploader: string) =>
     muboxFetch<unknown>('/cleanup/uploaders/dismiss', { body: { uploader }, method: 'POST' });
 
 /** Put a card's song on this release: album, track, date, cover and ids change together. */
-export const chooseRelease = (id: number, releaseId: string) =>
-    muboxFetch<AcceptResult & { release: string; track: null | number }>(
+/** A track of a release, offered when none of them fits the song by itself. */
+export interface ReleaseTrack {
+    disc: null | number;
+    length: null | number;
+    recording: string;
+    title: null | string;
+    track: null | number;
+}
+
+/**
+ * Put the card's song on a release. `recording`: that track of it. `pick`: when no track fits, write nothing
+ * and answer the release's tracks to choose from (older backends refuse instead).
+ */
+export const chooseRelease = (
+    id: number,
+    releaseId: string,
+    options: { pick?: boolean; recording?: string } = {},
+) =>
+    muboxFetch<AcceptResult & { choose?: ReleaseTrack[]; release: string; track?: null | number }>(
         `/cleanup/review/${id}/release`,
-        { body: { release_id: releaseId }, method: 'POST' },
+        {
+            body: {
+                pick: options.pick ?? false,
+                recording: options.recording,
+                release_id: releaseId,
+            },
+            method: 'POST',
+        },
     );
 
 export const searchArtists = (q: string) =>

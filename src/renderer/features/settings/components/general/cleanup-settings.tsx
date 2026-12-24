@@ -25,6 +25,7 @@ import {
 } from '/@/renderer/features/settings/components/settings-section';
 import { Button } from '/@/shared/components/button/button';
 import { Group } from '/@/shared/components/group/group';
+import { ConfirmModal } from '/@/shared/components/modal/modal';
 import { NumberInput } from '/@/shared/components/number-input/number-input';
 import { PasswordInput } from '/@/shared/components/password-input/password-input';
 import { Select } from '/@/shared/components/select/select';
@@ -34,6 +35,8 @@ import { Text } from '/@/shared/components/text/text';
 import { toast } from '/@/shared/components/toast/toast';
 
 const SELFTEST_MODAL = 'mubox-cleanup-selftest';
+const CLEAR_MODAL = 'mubox-cleanup-clear-listening';
+const LISTENING_REFRESH_MS = 15_000;
 
 type KeyName = 'acoustid_key' | 'discogs_token' | 'lastfm_key';
 
@@ -75,13 +78,13 @@ const KeyField = ({
 }: {
     isSet: boolean;
     name: KeyName;
-    onSave: (change: CleanupSettingsChange) => Promise<unknown>;
+    onSave: (change: CleanupSettingsChange) => Promise<boolean>;
 }) => {
     const { t } = useTranslation();
     const [value, setValue] = useState('');
 
     const save = async (key: string) => {
-        await onSave({ [name]: key });
+        if (!(await onSave({ [name]: key }))) return;
         setValue('');
         toast.success({ message: t('mubox.cleanup.settings.keySaved') });
     };
@@ -121,13 +124,22 @@ const CleanupOptions = ({ settings }: { settings: CleanupSettingsData }) => {
     const { t } = useTranslation();
     const queryClient = useQueryClient();
     const update = useUpdateCleanupSettings();
-    const { data: listening } = useQuery(cleanupQueries.listening());
+    const { data: listening } = useQuery({
+        ...cleanupQueries.listening(),
+        refetchInterval: LISTENING_REFRESH_MS,
+    });
     const [checking, setChecking] = useState(false);
+    // an emptied number field takes its old value back: a new key starts it again
+    const [numberResets, setNumberResets] = useState(0);
 
     const save = (change: CleanupSettingsChange) =>
-        update.mutateAsync(change).catch((error: Error) => {
-            toast.error({ message: error.message });
-        });
+        update
+            .mutateAsync(change)
+            .then(() => true)
+            .catch((error: Error) => {
+                toast.error({ message: error.message });
+                return false;
+            });
 
     const check = async () => {
         setChecking(true);
@@ -137,6 +149,36 @@ const CleanupOptions = ({ settings }: { settings: CleanupSettingsData }) => {
             toast.error({ message: (error as Error).message });
         }
         setChecking(false);
+    };
+
+    const confirmClear = () => {
+        let done = false;
+        openModal({
+            children: (
+                <ConfirmModal
+                    labels={{
+                        cancel: t('mubox.cleanup.uploaders.cancel'),
+                        confirm: t('mubox.cleanup.settings.listeningClear'),
+                    }}
+                    onCancel={() => closeModal(CLEAR_MODAL)}
+                    onConfirm={() => {
+                        if (done) return;
+                        done = true;
+                        closeModal(CLEAR_MODAL);
+                        void clear();
+                    }}
+                >
+                    <Text>
+                        {t('mubox.cleanup.settings.listeningClearConfirm', {
+                            count: listening?.events ?? 0,
+                        })}
+                    </Text>
+                </ConfirmModal>
+            ),
+            closeOnClickOutside: false,
+            modalId: CLEAR_MODAL,
+            title: t('mubox.cleanup.settings.listening'),
+        });
     };
 
     const clear = async () => {
@@ -165,12 +207,17 @@ const CleanupOptions = ({ settings }: { settings: CleanupSettingsData }) => {
     const number = (key: 'apply_at' | 'cover_log_mb', max: number) => (
         <NumberInput
             defaultValue={settings[key]}
-            key={`${key}-${settings[key]}`}
+            key={`${key}-${settings[key]}-${numberResets}`}
             max={max}
             min={0}
             onBlur={(event) => {
-                const value = Number(event.currentTarget.value);
-                if (Number.isFinite(value) && value !== settings[key]) {
+                const text = event.currentTarget.value.trim();
+                const value = Number(text);
+                if (!text || !Number.isFinite(value)) {
+                    setNumberResets((n) => n + 1);
+                    return;
+                }
+                if (value !== settings[key]) {
                     save({ [key]: Math.round(Math.min(Math.max(value, 0), max)) });
                 }
             }}
@@ -314,7 +361,11 @@ const CleanupOptions = ({ settings }: { settings: CleanupSettingsData }) => {
                         >
                             {t('mubox.cleanup.settings.listeningExport')}
                         </Button>
-                        <Button disabled={!listening?.events} onClick={clear} variant="default">
+                        <Button
+                            disabled={!listening?.events}
+                            onClick={confirmClear}
+                            variant="default"
+                        >
                             {t('mubox.cleanup.settings.listeningClear')}
                         </Button>
                     </Group>

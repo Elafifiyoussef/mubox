@@ -19,6 +19,7 @@ import {
     HistoryRun,
     joinAlbum,
     removeCleanupLock,
+    removeSongLocks,
     setNotDuplicate,
     setNotSameAlbum,
     setSongApart,
@@ -38,17 +39,20 @@ import {
 } from '/@/renderer/features/mubox/health/change-table';
 import {
     fieldLabel,
+    fileName,
     formatDate,
     formatValue,
     invisibleChange,
+    namesLine,
     plainValue,
+    songName,
     sourceLabel,
 } from '/@/renderer/features/mubox/health/format';
 import { LockButton } from '/@/renderer/features/mubox/health/lock-button';
 import { SongLink } from '/@/renderer/features/mubox/health/song-link';
 import { TabRow } from '/@/renderer/features/mubox/health/tab-row';
 import { useOpenSong } from '/@/renderer/features/mubox/hooks/use-open-song';
-import { searchHistory } from '/@/renderer/features/mubox/lib/history-search';
+import { searchHistory, searchLocks } from '/@/renderer/features/mubox/lib/history-search';
 import { SearchInput } from '/@/renderer/features/shared/components/search-input';
 import { formatSizeString } from '/@/renderer/utils/format';
 import { Accordion } from '/@/shared/components/accordion/accordion';
@@ -74,7 +78,7 @@ export const ListState = ({
 }: {
     children: ReactNode;
     empty: boolean;
-    emptyIcon?: 'lockOpen' | 'success';
+    emptyIcon?: 'lockOpen' | 'success' | 'user';
     emptyTitle: string;
     query: QueryState;
 }) => {
@@ -158,17 +162,15 @@ export const formatLength = (seconds?: null | number) =>
 /** The file's folder and name, which tell two copies with the same title apart. */
 const fileOf = (path: string) => path.split(/[\\/]/).slice(-2).join('/');
 
-/** Format, quality, length, size and file of one copy. */
+/** File, size, format, quality and length of one copy: what tells copies apart comes first. */
 const copyLine = (song: DuplicateSong) =>
-    [
+    namesLine([
+        fileOf(song.path),
+        song.size ? formatSizeString(song.size) : null,
         song.codec,
         song.bitrate ? `${song.bitrate} kbps` : null,
         formatLength(song.duration),
-        song.size ? formatSizeString(song.size) : null,
-        fileOf(song.path),
-    ]
-        .filter(Boolean)
-        .join(' · ');
+    ]);
 
 /** One group of copies: its songs, best first, then Not a duplicate and Move the others to trash. */
 const DuplicateCard = ({ canSplit, group }: { canSplit: boolean; group: DuplicateGroup }) => {
@@ -194,7 +196,12 @@ const DuplicateCard = ({ canSplit, group }: { canSplit: boolean; group: Duplicat
             } else await setNotDuplicate(ids);
             toast.success({
                 message: song
-                    ? t('mubox.cleanup.duplicates.oneDone', { title: song.title || song.video_id })
+                    ? t('mubox.cleanup.duplicates.oneDone', {
+                          title: songName(
+                              { file: fileName(song.path), title: song.title },
+                              song.video_id,
+                          ),
+                      })
                     : t('mubox.cleanup.duplicates.notDuplicateDone'),
             });
             invalidate();
@@ -271,8 +278,15 @@ const DuplicateCard = ({ canSplit, group }: { canSplit: boolean; group: Duplicat
                         </>
                     }
                     key={song.video_id}
-                    sub={[song.artist, song.album, copyLine(song)].filter(Boolean).join(' · ')}
-                    title={song.title}
+                    sub={
+                        <span className={styles.copyLine}>
+                            {namesLine([copyLine(song), song.artist, song.album])}
+                        </span>
+                    }
+                    title={songName(
+                        { file: fileName(song.path), title: song.title },
+                        song.video_id,
+                    )}
                     videoId={song.video_id}
                 />
             ))}
@@ -315,8 +329,8 @@ const AlbumPartLine = ({
                     {songs.map((song, index) => (
                         <Fragment key={song.video_id}>
                             {index > 0 && ', '}
-                            <SongLink title={song.title || song.video_id} videoId={song.video_id}>
-                                {song.title || song.video_id}
+                            <SongLink title={songName(song, song.video_id)} videoId={song.video_id}>
+                                {songName(song, song.video_id)}
                             </SongLink>
                         </Fragment>
                     ))}
@@ -564,7 +578,7 @@ type UndoTarget = Parameters<typeof undoCleanup>[0];
 const songMessage = (song: HistoryRun['songs'][number]) =>
     i18n.t('mubox.cleanup.history.confirm.song', {
         count: song.changes.filter((c) => !c.undone).length,
-        title: song.title || song.video_id,
+        title: songName(song, song.video_id),
     });
 
 const UndoConfirmBody = ({
@@ -631,7 +645,7 @@ interface HistorySongItemProps {
 const HistorySongItem = ({ busy, onUndo, runId, song }: HistorySongItemProps) => {
     const { t } = useTranslation();
     const { open, opening } = useOpenSong();
-    const title = song.title || song.video_id;
+    const title = songName(song, song.video_id);
     const openSong = () => {
         const names = song.changes
             .filter((c) => c.field === 'title')
@@ -652,12 +666,10 @@ const HistorySongItem = ({ busy, onUndo, runId, song }: HistorySongItemProps) =>
                                 {title}
                             </Text>
                             <Text isMuted size="sm" truncate>
-                                {[
+                                {namesLine([
                                     song.artist,
                                     t('mubox.cleanup.card.changes', { count: song.changes.length }),
-                                ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
+                                ])}
                             </Text>
                         </div>
                     </div>
@@ -753,9 +765,13 @@ const RunItem = ({ run, songs }: { run: HistoryRun; songs: HistoryRun['songs'] }
                                 ? 'mubox.cleanup.history.downloads'
                                 : run.trigger === 'join'
                                   ? 'mubox.cleanup.history.join'
-                                  : 'mubox.cleanup.history.run',
+                                  : run.trigger === 'accepted'
+                                    ? 'mubox.cleanup.history.accepted'
+                                    : 'mubox.cleanup.history.run',
                             { count, date: formatDate(run.started) },
                         )}
+                        {pending !== count &&
+                            `, ${t('mubox.cleanup.history.left', { count: pending })}`}
                     </div>
                 </Accordion.Control>
                 {open && (
@@ -766,7 +782,12 @@ const RunItem = ({ run, songs }: { run: HistoryRun; songs: HistoryRun['songs'] }
                             onClick={() =>
                                 undo(
                                     { run_id: run.id },
-                                    t('mubox.cleanup.history.confirm.run', { count: pending }),
+                                    t(
+                                        songs.length < run.songs.length
+                                            ? 'mubox.cleanup.history.confirm.runHidden'
+                                            : 'mubox.cleanup.history.confirm.run',
+                                        { count: pending },
+                                    ),
                                 )
                             }
                             size="compact-sm"
@@ -809,7 +830,7 @@ export const HistorySection = () => {
             query={query}
         >
             <div className={styles.page}>
-                <div className={styles.actions}>
+                <div className={styles.searchEnd}>
                     <SearchInput
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder={t('mubox.cleanup.history.search')}
@@ -840,6 +861,8 @@ export const HistorySection = () => {
 
 // --- locks -----------------------------------------------------------------------------------------------------------
 
+const UNLOCK_MODAL = 'mubox-cleanup-unlock-all';
+
 const LockList = ({
     focus,
     locks: all,
@@ -852,7 +875,12 @@ const LockList = ({
     const { t } = useTranslation();
     const invalidate = useInvalidateCleanup();
     const [scope, setScope] = useState('all');
-    const locks = all.filter((l) => scope === 'all' || l.scope === scope);
+    const [search, setSearch] = useState('');
+    const locks = searchLocks(
+        all.filter((l) => scope === 'all' || l.scope === scope),
+        search,
+        fieldLabel,
+    );
     // the lock to point at: the song's own, or one of its fields
     const mine = focus ? all.filter((l) => l.video_id === focus) : [];
     const focused = (mine.find((l) => l.scope === 'song') ?? mine[0])?.id;
@@ -866,11 +894,29 @@ const LockList = ({
     }, [focused]);
 
     const [busy, setBusy] = useState(false);
-    const unlock = async (id: number) => {
+    // after an unlock the keyboard goes on with the row that takes its place
+    const list = useRef<HTMLUListElement>(null);
+    const refocus = useRef<null | { id: number; index: number }>(null);
+    useEffect(() => {
+        // only once the new list no longer has the unlocked row
+        const was = refocus.current;
+        if (!was || all.some((l) => l.id === was.id)) return;
+        const buttons = list.current?.querySelectorAll<HTMLButtonElement>('button[data-unlock]');
+        buttons?.[Math.min(was.index, buttons.length - 1)]?.focus();
+        refocus.current = null;
+    }, [all]);
+    const unlock = async (id: number, wholeSong?: string) => {
         setBusy(true);
         try {
-            await removeCleanupLock(id);
-            toast.success({ message: t('mubox.cleanup.locks.unlocked') });
+            const result = await (wholeSong ? removeSongLocks(wholeSong) : removeCleanupLock(id));
+            refocus.current = { id, index: locks.findIndex((l) => l.id === id) };
+            toast.success({
+                message: t(
+                    result?.looking_again && !result.next_run
+                        ? 'mubox.cleanup.locks.unlockedNow'
+                        : 'mubox.cleanup.locks.unlocked',
+                ),
+            });
             invalidate();
         } catch (error) {
             toast.error({ message: getMuboxErrorMessage(error) });
@@ -878,40 +924,86 @@ const LockList = ({
             setBusy(false);
         }
     };
+    const locksOf = (videoId: null | string) =>
+        videoId ? all.filter((l) => l.video_id === videoId) : [];
+    // asks first when it would lift something you locked or typed yourself
+    const unlockAll = (lock: CleanupLock, videoId: string, title: string) => {
+        const run = () => unlock(lock.id, videoId);
+        if (!locksOf(videoId).some((l) => l.reason === 'manual' || l.reason === 'edit')) {
+            void run();
+            return;
+        }
+        openModal({
+            children: (
+                <ConfirmModal
+                    labels={{
+                        cancel: t('mubox.cleanup.history.confirm.cancel'),
+                        confirm: t('mubox.cleanup.locks.unlockAll', {
+                            count: locksOf(videoId).length,
+                        }),
+                    }}
+                    onCancel={() => closeModal(UNLOCK_MODAL)}
+                    onConfirm={() => {
+                        closeModal(UNLOCK_MODAL);
+                        void run();
+                    }}
+                >
+                    <Text>{t('mubox.cleanup.locks.unlockAllConfirm', { title })}</Text>
+                </ConfirmModal>
+            ),
+            modalId: UNLOCK_MODAL,
+            title: t('mubox.cleanup.locks.unlockAllTitle'),
+        });
+    };
 
     return (
         <div className={styles.page}>
-            <TabRow
-                data={[
-                    { label: t('common.all', { defaultValue: 'All' }), value: 'all' },
-                    ...(['song', 'field', 'album', 'artist'] as const).map((s) => ({
-                        label: t(`mubox.cleanup.locks.scope.${s}`),
-                        value: s,
-                    })),
-                ]}
-                onChange={setScope}
-                value={scope}
-            />
+            <div className={styles.tabLine}>
+                <TabRow
+                    data={[
+                        { label: t('common.all', { defaultValue: 'All' }), value: 'all' },
+                        ...(['song', 'field', 'album', 'artist'] as const).map((s) => ({
+                            label: t(`mubox.cleanup.locks.scope.${s}`),
+                            value: s,
+                        })),
+                    ]}
+                    onChange={setScope}
+                    value={scope}
+                />
+                {all.length > 0 && (
+                    <div className={styles.searchEnd}>
+                        <SearchInput
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder={t('mubox.cleanup.history.search')}
+                            value={search}
+                        />
+                    </div>
+                )}
+            </div>
             <ListState
-                empty={locks.length === 0}
+                empty={locks.length === 0 && !search}
                 emptyIcon="lockOpen"
                 emptyTitle="mubox.cleanup.locks.empty"
                 query={query}
             >
-                <ul className={styles.list}>
-                    {locks.map((lock) => {
+                {locks.length === 0 && (
+                    <MuboxStateMessage
+                        icon="search"
+                        title={t('mubox.cleanup.locks.noMatch', { search: search.trim() })}
+                    />
+                )}
+                <ul className={styles.list} ref={list}>
+                    {locks.map((lock, index) => {
                         const song = lock.scope === 'song' || lock.scope === 'field';
                         const name = song
-                            ? lock.song?.title || lock.video_id
+                            ? songName(lock.song, lock.video_id ?? '')
                             : lock.display || lock.name;
-                        const sub = [
+                        const sub = namesLine([
                             t(`mubox.cleanup.locks.scope.${lock.scope}`) +
                                 (lock.field ? `: ${fieldLabel(lock.field)}` : ''),
                             lock.song?.artist,
                             t(`mubox.cleanup.locks.reason.${lock.reason}`),
-                        ]
-                            .filter(Boolean)
-                            .join(' · ');
+                        ]);
                         return (
                             <li
                                 className={clsx(styles.row, lock.id === focused && styles.rowFocus)}
@@ -950,15 +1042,36 @@ const LockList = ({
                                     )}
                                     <div className={listStyles.sub}>{sub}</div>
                                 </div>
-                                <Button
-                                    disabled={busy}
-                                    leftSection={<Icon icon="lockOpen" />}
-                                    onClick={() => unlock(lock.id)}
-                                    size="compact-sm"
-                                    variant="default"
-                                >
-                                    {t('mubox.cleanup.locks.unlock')}
-                                </Button>
+                                <div className={styles.trackActions}>
+                                    {/* once per song, on its first row here */}
+                                    {lock.video_id &&
+                                        locksOf(lock.video_id).length > 1 &&
+                                        locks.findIndex((l) => l.video_id === lock.video_id) ===
+                                            index && (
+                                            <Button
+                                                disabled={busy}
+                                                onClick={() =>
+                                                    unlockAll(lock, lock.video_id!, name ?? '')
+                                                }
+                                                size="compact-sm"
+                                                variant="subtle"
+                                            >
+                                                {t('mubox.cleanup.locks.unlockAll', {
+                                                    count: locksOf(lock.video_id).length,
+                                                })}
+                                            </Button>
+                                        )}
+                                    <Button
+                                        data-unlock
+                                        disabled={busy}
+                                        leftSection={<Icon icon="lockOpen" />}
+                                        onClick={() => unlock(lock.id)}
+                                        size="compact-sm"
+                                        variant="default"
+                                    >
+                                        {t('mubox.cleanup.locks.unlock')}
+                                    </Button>
+                                </div>
                             </li>
                         );
                     })}

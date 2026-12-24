@@ -2,9 +2,9 @@ import React, { useCallback, useState } from 'react';
 
 import { logListening } from '/@/renderer/features/mubox/api/cleanup-api';
 import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
-import { createListeningTracker } from '/@/renderer/features/mubox/lib/listening';
+import { createListeningTracker, ListenedSong } from '/@/renderer/features/mubox/lib/listening';
 import { usePlayerEvents } from '/@/renderer/features/player/audio-player/hooks/use-player-events';
-import { useAppStore } from '/@/renderer/store';
+import { useAppStore, usePlayerStore } from '/@/renderer/store';
 import { QueueSong } from '/@/shared/types/domain-types';
 
 const send = (event: Parameters<typeof logListening>[0]) => {
@@ -18,25 +18,26 @@ const send = (event: Parameters<typeof logListening>[0]) => {
  * "skip" (with where it stopped) when the next one starts. Saved by mubox on this PC only; the
  * backend drops events while the setting is off, and nothing is sent in private mode.
  */
+/** null: no song, or one that isn't logged (a podcast, private mode). */
+const logged = (song: QueueSong | undefined): ListenedSong | null =>
+    !song?.id || !song._itemType.includes('song') || useAppStore.getState().privateMode
+        ? null
+        : {
+              artist: song.artistName || null,
+              durationSec: song.duration ? song.duration / 1000 : 0,
+              id: song.id,
+              title: song.name || null,
+          };
+
 const useListeningLog = () => {
-    const [tracker] = useState(() => createListeningTracker(send));
+    // a song that plays without a change before it (restored at app start) is read from the player
+    const [tracker] = useState(() =>
+        createListeningTracker(send, () => logged(usePlayerStore.getState().getCurrentSong())),
+    );
 
     const onCurrentSongChange = useCallback(
-        (properties: { song: QueueSong | undefined }) => {
-            const song = properties.song;
-            if (
-                !song?.id ||
-                !song._itemType.includes('song') ||
-                useAppStore.getState().privateMode
-            ) {
-                tracker.songChanged(null);
-                return;
-            }
-            tracker.songChanged({
-                durationSec: song.duration ? song.duration / 1000 : 0,
-                id: song.id,
-            });
-        },
+        (properties: { song: QueueSong | undefined }) =>
+            tracker.songChanged(logged(properties.song)),
         [tracker],
     );
 

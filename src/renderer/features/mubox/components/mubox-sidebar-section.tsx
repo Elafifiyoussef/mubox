@@ -46,7 +46,9 @@ const useCleanupAttention = (isAdmin: boolean) => {
     });
 
     const { data: settings } = useQuery({ ...cleanupQueries.settings(), enabled: isAdmin });
-    const firstRunDone = !!data && !data.status.running && data.status.run?.state === 'done';
+    // an empty library has nothing to fix on its own yet: ask once a run has checked a song
+    const firstRunDone =
+        !!data && !data.status.running && data.status.run?.state === 'done' && data.checked > 0;
     useEffect(() => {
         // a library's first run only made suggestions: ask once whether sure fixes may apply on their own
         if (!firstRunDone || !settings || settings.auto_apply_set || autoFixAsked) return;

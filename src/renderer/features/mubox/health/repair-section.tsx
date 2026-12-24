@@ -41,6 +41,9 @@ export const RepairSection = () => {
         }
     };
 
+    // a locked song stays where it is, so it isn't counted
+    const movable = items.filter((i) => !i.locked).length;
+
     const moveBack = () =>
         act(async () => {
             const result = await applyRepairs();
@@ -58,8 +61,12 @@ export const RepairSection = () => {
             <div className={styles.page}>
                 <ListGroup
                     actions={
-                        <Button disabled={busy} onClick={moveBack} variant="filled">
-                            {t('mubox.cleanup.repair.apply', { count: items.length })}
+                        <Button
+                            disabled={busy || movable === 0}
+                            onClick={moveBack}
+                            variant="filled"
+                        >
+                            {t('mubox.cleanup.repair.apply', { count: movable })}
                         </Button>
                     }
                     note={t('mubox.cleanup.repair.help')}

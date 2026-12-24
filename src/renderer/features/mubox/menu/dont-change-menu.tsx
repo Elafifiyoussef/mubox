@@ -106,6 +106,7 @@ export const DontChangeMenu = ({ albumNames, artistNames, songs }: DontChangeMen
                         {t('mubox.cleanup.dontTouch.song')}
                     </ContextMenu.Item>
                     <ContextMenu.Divider />
+                    <ContextMenu.Label>{t('mubox.cleanup.dontTouch.field')}</ContextMenu.Label>
                     {SONG_FIELDS.map((field) => {
                         const held = songLocks(field);
                         return (

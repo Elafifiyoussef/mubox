@@ -1,5 +1,6 @@
+import { closeModal, openModal } from '@mantine/modals';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { MouseEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { KeyboardEvent, MouseEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconType } from 'react-icons';
 import {
@@ -19,6 +20,7 @@ import {
     acceptAllReview,
     cleanupKeys,
     cleanupQueries,
+    CleanupSummary,
     startCleanupRun,
     stopCleanupRun,
     useInvalidateCleanup,
@@ -41,15 +43,20 @@ import {
     RunStatus,
 } from '/@/renderer/features/mubox/health/run-progress';
 import { SampleBar } from '/@/renderer/features/mubox/health/samples/sample-bar';
-import { TabRow } from '/@/renderer/features/mubox/health/tab-row';
+import { FittingTabRow } from '/@/renderer/features/mubox/health/tab-row';
 import { UploadersSection } from '/@/renderer/features/mubox/health/uploaders-section';
 import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
 import { Button } from '/@/shared/components/button/button';
 import { Icon } from '/@/shared/components/icon/icon';
+import { ConfirmModal } from '/@/shared/components/modal/modal';
+import { Text } from '/@/shared/components/text/text';
 import { toast } from '/@/shared/components/toast/toast';
 
 /** While a run goes, the two largest lists (review and history) are read again at most this often. */
 const LARGE_READ_EVERY_MS = 10_000;
+const ACCEPT_ALL_MODAL = 'cleanup-accept-all';
+const SUMMARY_RUNNING_MS = 2000;
+const SUMMARY_IDLE_MS = 20_000;
 
 type Section =
     'artists' | 'duplicates' | 'history' | 'locked' | 'missing' | 'repair' | 'review' | 'uploaders';
@@ -92,10 +99,23 @@ export const HealthPage = () => {
         setSection('locked');
     }, []);
     const [busy, setBusy] = useState(false);
-    const summary = useQuery({ ...cleanupQueries.summary(), enabled: isAdmin });
+    // also a run this page did not start (the daily one) shows within a few seconds
+    const summary = useQuery({
+        ...cleanupQueries.summary(),
+        enabled: isAdmin,
+        refetchInterval: (query) =>
+            query.state.data?.status.running ? SUMMARY_RUNNING_MS : SUMMARY_IDLE_MS,
+        refetchOnMount: 'always',
+    });
+    const queryClient = useQueryClient();
     const status = summary.data?.status;
     const run = status?.run;
     const running = !!status?.running;
+    const [stopAsked, setStopAsked] = useState(false);
+    const stopping = running && (stopAsked || !!status?.stopping);
+    useEffect(() => {
+        if (!running) setStopAsked(false);
+    }, [running]);
 
     // when a run ends, everything on the page may have changed, and a toast says how it went (also for a
     // run started here that ended before the page saw it running), with one more for each source that did
@@ -123,21 +143,34 @@ export const HealthPage = () => {
         try {
             await task();
             if (done) toast.success({ message: done });
-            invalidate();
         } catch (error) {
             toast.error({ message: getMuboxErrorMessage(error) });
         } finally {
             setBusy(false);
+            invalidate();
         }
     };
 
     const startRun = (all: boolean) =>
         act(async () => {
-            startedHere.current = (await startCleanupRun(all)).id;
+            const started = await startCleanupRun(all);
+            startedHere.current = started.id;
+            queryClient.setQueryData(
+                cleanupKeys.summary(),
+                (old: CleanupSummary | undefined) =>
+                    old && { ...old, status: { ...old.status, run: started, running: true } },
+            );
         }, t('mubox.cleanup.runStarted'));
 
-    const acceptAll = () =>
-        act(async () => {
+    const stopRun = () => {
+        setStopAsked(true);
+        act(stopCleanupRun);
+    };
+
+    const [accepting, setAccepting] = useState(false);
+    const applyAll = async () => {
+        setAccepting(true);
+        try {
             const result = await acceptAllReview();
             const covers = result.failed.filter((f) => f.field === 'cover');
             const songs = result.failed.filter((f) => f.field !== 'cover');
@@ -145,7 +178,9 @@ export const HealthPage = () => {
                 toast.info({
                     message: result.songs
                         ? t('mubox.cleanup.acceptAllDone', { count: result.songs })
-                        : t('mubox.cleanup.acceptAllNone'),
+                        : result.same
+                          ? t('mubox.cleanup.acceptAllSame')
+                          : t('mubox.cleanup.acceptAllNone'),
                 });
             }
             if (covers.length) {
@@ -161,11 +196,33 @@ export const HealthPage = () => {
                     }),
                 });
             }
+        } catch (error) {
+            toast.error({ message: getMuboxErrorMessage(error) });
+        } finally {
+            setAccepting(false);
+            invalidate();
+        }
+    };
+    const acceptAll = () =>
+        openModal({
+            children: (
+                <ConfirmModal
+                    labels={{ confirm: t('mubox.cleanup.acceptAllApply') }}
+                    onCancel={() => closeModal(ACCEPT_ALL_MODAL)}
+                    onConfirm={() => {
+                        closeModal(ACCEPT_ALL_MODAL);
+                        applyAll();
+                    }}
+                >
+                    <Text>{t('mubox.cleanup.acceptAllAsk')}</Text>
+                </ConfirmModal>
+            ),
+            modalId: ACCEPT_ALL_MODAL,
+            title: t('mubox.cleanup.acceptAll'),
         });
 
     // the lists are read once; while a run adds cards (or anything else changes the counts), read them again,
     // so a tab never says 1 while its list is still the old empty one
-    const queryClient = useQueryClient();
     const countsKey = [
         summary.data?.review,
         summary.data?.albums,
@@ -205,6 +262,14 @@ export const HealthPage = () => {
         }
         lastClick.current = { at: now, x: event.clientX, y: event.clientY };
     };
+    // Space is the app's play key: on this page's buttons, tabs and cards it presses them instead
+    const keepKeysHere = (event: KeyboardEvent) => {
+        if (event.key !== ' ' && event.key !== 'Enter') return;
+        const target = event.target as HTMLElement;
+        if (target.closest('button, a, [role="button"], [role="tab"], [role="menuitem"]')) {
+            event.stopPropagation();
+        }
+    };
     const lastLargeRead = useRef(0);
     useEffect(() => {
         const read = () => {
@@ -237,98 +302,107 @@ export const HealthPage = () => {
     );
 
     return (
-        <MuboxPage
-            adminOnly
-            count={summary.data?.attention}
-            filterBar={
-                <>
-                    <SampleBar />
-                    <div className={styles.bar}>
-                        <TabRow
-                            data={shownSections.map((s) => {
-                                const count = counts[s];
-                                const label = t(`mubox.cleanup.sections.${s}`);
-                                return {
-                                    icon: SECTION_ICONS[s],
-                                    label: count !== undefined ? `${label} (${count})` : label,
-                                    value: s,
-                                };
-                            })}
-                            onChange={(value) => {
-                                setLockFocus(null);
-                                setSection(value as Section);
-                            }}
-                            value={section}
-                        />
-                        {run && (running || run.state !== 'running') && (
-                            <RunStatus className={styles.barEnd} run={run} />
-                        )}
-                    </div>
-                </>
-            }
-            footer={
-                <div className={styles.pageFoot}>
-                    {(summary.data?.review ?? 0) > 0 && (
-                        <Button
-                            className={styles.footButton}
-                            disabled={busy}
-                            onClick={acceptAll}
-                            size="compact-sm"
-                            variant="subtle"
-                        >
-                            {t('mubox.cleanup.acceptAll')}
-                        </Button>
-                    )}
-                    <Button
-                        className={styles.footButton}
-                        disabled={busy || running || !summary.data}
-                        onClick={() => startRun(true)}
-                        size="compact-sm"
-                        tooltip={{ label: t('mubox.cleanup.runAllHelp') }}
-                        variant="subtle"
-                    >
-                        {t('mubox.cleanup.runAll')}
-                    </Button>
-                    <div className={styles.footEnd}>
-                        {running && (
+        <div className={styles.clickGuard} onKeyDown={keepKeysHere}>
+            <MuboxPage
+                adminOnly
+                count={summary.data?.attention}
+                filterBar={
+                    <>
+                        <SampleBar />
+                        <div className={styles.bar}>
+                            <FittingTabRow
+                                data={shownSections.map((s) => {
+                                    const count = counts[s];
+                                    const label = t(`mubox.cleanup.sections.${s}`);
+                                    return {
+                                        count,
+                                        icon: SECTION_ICONS[s],
+                                        label: count !== undefined ? `${label} (${count})` : label,
+                                        value: s,
+                                    };
+                                })}
+                                onChange={(value) => {
+                                    setLockFocus(null);
+                                    setSection(value as Section);
+                                }}
+                                value={section}
+                            />
+                        </div>
+                    </>
+                }
+                footer={
+                    <div className={styles.pageFoot}>
+                        {(summary.data?.review ?? 0) > 0 && (
                             <Button
                                 className={styles.footButton}
-                                disabled={busy}
-                                leftSection={<Icon icon="mediaStop" />}
-                                onClick={() => act(stopCleanupRun)}
-                                variant="default"
+                                disabled={busy || accepting}
+                                loading={accepting}
+                                onClick={acceptAll}
+                                size="compact-sm"
+                                variant="subtle"
                             >
-                                {t('mubox.cleanup.stop')}
+                                {t('mubox.cleanup.acceptAll')}
                             </Button>
                         )}
                         <Button
                             className={styles.footButton}
                             disabled={busy || running || !summary.data}
-                            leftSection={<Icon icon="refresh" />}
-                            loading={running}
-                            onClick={() => startRun(false)}
-                            variant="filled"
+                            onClick={() => startRun(true)}
+                            size="compact-sm"
+                            tooltip={{ label: t('mubox.cleanup.runAllHelp') }}
+                            variant="subtle"
                         >
-                            {t('mubox.cleanup.run')}
+                            {t('mubox.cleanup.runAll')}
                         </Button>
+                        <div className={styles.footEnd}>
+                            {running && (
+                                <Button
+                                    className={styles.footButton}
+                                    disabled={busy || stopping}
+                                    leftSection={<Icon icon="mediaStop" />}
+                                    onClick={stopRun}
+                                    variant="default"
+                                >
+                                    {stopping
+                                        ? t('mubox.cleanup.stopping')
+                                        : t('mubox.cleanup.stop')}
+                                </Button>
+                            )}
+                            <Button
+                                className={styles.footButton}
+                                disabled={busy || running || !summary.data}
+                                leftSection={<Icon icon="refresh" />}
+                                loading={running}
+                                onClick={() => startRun(false)}
+                                variant="filled"
+                            >
+                                {t('mubox.cleanup.run')}
+                            </Button>
+                        </div>
                     </div>
-                </div>
-            }
-            scrollKey={section}
-            title={t('mubox.pages.health.title')}
-        >
-            <OpenLockContext.Provider value={openLock}>
-                <div className={styles.clickGuard} onClickCapture={ignoreSecondClick}>
-                    {section === 'review' && <ReviewSection />}
-                    {section === 'repair' && <RepairSection />}
-                    {section === 'uploaders' && <UploadersSection />}
-                    {section === 'duplicates' && <DuplicatesSection />}
-                    {section === 'missing' && <MissingSection />}
-                    {section === 'artists' && <ArtistsSection />}
-                    {section === 'history' && <HistorySection />}
-                    {section === 'locked' && <LockedSection focus={lockFocus} />}
-                </div>
-            </OpenLockContext.Provider>
-        </MuboxPage>
+                }
+                headerActions={
+                    run &&
+                    (running || run.state !== 'running') && (
+                        <RunStatus className={styles.runStatus} run={run} />
+                    )
+                }
+                scrollKey={section}
+                title={t('mubox.pages.health.title')}
+            >
+                <OpenLockContext.Provider value={openLock}>
+                    <div className={styles.clickGuard} onClickCapture={ignoreSecondClick}>
+                        {section === 'review' && <ReviewSection />}
+                        {section === 'repair' && <RepairSection />}
+                        {section === 'uploaders' && <UploadersSection />}
+                        {section === 'duplicates' && <DuplicatesSection />}
+                        {section === 'missing' && <MissingSection />}
+                        {section === 'artists' && <ArtistsSection />}
+                        {section === 'history' && <HistorySection />}
+                        {section === 'locked' && <LockedSection focus={lockFocus} />}
+                    </div>
+                </OpenLockContext.Provider>
+            </MuboxPage>
+        </div>
     );
 };

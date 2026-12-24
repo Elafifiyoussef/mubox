@@ -17,6 +17,7 @@ import {
 } from '/@/renderer/features/mubox/api/cleanup-api';
 import { getMuboxErrorMessage } from '/@/renderer/features/mubox/api/client';
 import { MuboxCover } from '/@/renderer/features/mubox/components/mubox-cover';
+import { namesLine, songName } from '/@/renderer/features/mubox/health/format';
 import {
     formatLength,
     ListGroup,
@@ -30,6 +31,7 @@ import { Badge } from '/@/shared/components/badge/badge';
 import { Button } from '/@/shared/components/button/button';
 import { DropdownMenu } from '/@/shared/components/dropdown-menu/dropdown-menu';
 import { Icon } from '/@/shared/components/icon/icon';
+import { ConfirmModal } from '/@/shared/components/modal/modal';
 import { ScrollArea } from '/@/shared/components/scroll-area/scroll-area';
 import { Spinner } from '/@/shared/components/spinner/spinner';
 import { Stack } from '/@/shared/components/stack/stack';
@@ -82,10 +84,10 @@ const PickSong = ({ onPick, title }: { onPick: (videoId: string) => void; title:
                                     <MuboxCover videoId={song.video_id} />
                                     <span className={styles.headText}>
                                         <Text fw={500} truncate>
-                                            {song.title || song.video_id}
+                                            {songName(song, song.video_id)}
                                         </Text>
                                         <Text isMuted size="sm" truncate>
-                                            {[song.artist, song.album].filter(Boolean).join(' · ')}
+                                            {namesLine([song.artist, song.album])}
                                         </Text>
                                     </span>
                                     <Text isMuted size="sm">
@@ -101,14 +103,13 @@ const PickSong = ({ onPick, title }: { onPick: (videoId: string) => void; title:
     );
 };
 
-/** The matched release's front cover, or an album icon when it has none. */
+/** The matched release's front cover; an album icon under it shows until it loads, and when it has none. */
 const AlbumCover = ({ album }: { album: AlbumMissing }) => {
     const [failed, setFailed] = useState(false);
     return (
-        <span aria-hidden="true" className={coverStyles.cover}>
-            {failed ? (
-                <Icon color="muted" icon="album" size="lg" />
-            ) : (
+        <span aria-hidden="true" className={`${coverStyles.cover} ${styles.coverBehind}`}>
+            <Icon color="muted" icon="album" size="lg" />
+            {!failed && (
                 <img
                     alt=""
                     decoding="async"
@@ -183,7 +184,7 @@ const MissingTrack = ({ album, canAnswer, track }: MissingTrackProps) => {
                 <div className={`${listStyles.titleText} ${styles.rowTitle}`}>{track.title}</div>
                 {found && (
                     <div className={listStyles.sub}>
-                        <SongLink title={found.title || found.video_id} videoId={found.video_id}>
+                        <SongLink title={songName(found, found.video_id)} videoId={found.video_id}>
                             {track.owned
                                 ? t('mubox.cleanup.albumMissing.owned', {
                                       album: found.album ?? '',
@@ -293,6 +294,8 @@ const AlbumMissingItem = ({ album, canAnswer }: { album: AlbumMissing; canAnswer
     );
 };
 
+const RESET_MODAL = 'mubox-missing-reset';
+
 /** Lists again every missing song you matched by hand or hid. */
 const ResetAnswers = ({ count }: { count: number }) => {
     const { t } = useTranslation();
@@ -309,11 +312,36 @@ const ResetAnswers = ({ count }: { count: number }) => {
             setBusy(false);
         }
     };
+    const confirmReset = () => {
+        let done = false;
+        openModal({
+            children: (
+                <ConfirmModal
+                    labels={{
+                        cancel: t('mubox.cleanup.history.confirm.cancel'),
+                        confirm: t('mubox.cleanup.albumMissing.reset', { count }),
+                    }}
+                    onCancel={() => closeModal(RESET_MODAL)}
+                    onConfirm={() => {
+                        if (done) return;
+                        done = true;
+                        closeModal(RESET_MODAL);
+                        void reset();
+                    }}
+                >
+                    <Text>{t('mubox.cleanup.albumMissing.resetConfirm', { count })}</Text>
+                </ConfirmModal>
+            ),
+            closeOnClickOutside: false,
+            modalId: RESET_MODAL,
+            title: t('mubox.cleanup.albumMissing.reset', { count }),
+        });
+    };
     return (
         <Button
             disabled={busy}
             leftSection={<Icon icon="undo" />}
-            onClick={reset}
+            onClick={confirmReset}
             tooltip={{ label: t('mubox.cleanup.albumMissing.resetHelp') }}
             variant="default"
         >
@@ -373,8 +401,8 @@ export const MissingSection = () => {
                                     </Badge>
                                 ))}
                                 key={item.video_id}
-                                sub={[item.artist, item.album].filter(Boolean).join(' · ')}
-                                title={item.title}
+                                sub={namesLine([item.artist, item.album])}
+                                title={songName(item, item.video_id)}
                                 videoId={item.video_id}
                             />
                         ))}

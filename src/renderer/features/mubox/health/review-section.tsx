@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import styles from './health.module.css';
@@ -42,6 +42,26 @@ const withoutHidden = (items: ReviewItem[], hidden: Hidden): ReviewItem[] =>
         return [{ ...item, data: { ...item.data, fields } }];
     });
 
+// the cards Recheck is looking at: kept outside the tab, so its buttons stay greyed out after a tab change
+let checkingIds: ReadonlySet<number> = new Set();
+const checkingListeners = new Set<() => void>();
+const subscribeChecking = (listener: () => void) => {
+    checkingListeners.add(listener);
+    return () => checkingListeners.delete(listener);
+};
+// Recheck closes its card before the new one is made: until then the old card stays where it was
+const lastSeen = new Map<number, { at: number; item: ReviewItem }>();
+const setChecking = (id: number, on: boolean) => {
+    const next = new Set(checkingIds);
+    if (on) next.add(id);
+    else {
+        next.delete(id);
+        lastSeen.delete(id);
+    }
+    checkingIds = next;
+    checkingListeners.forEach((listener) => listener());
+};
+
 /** The cards' buttons: each card leaves at once and its request queues behind the others. */
 const useReviewActions = (items: ReviewItem[] | undefined) => {
     const { t } = useTranslation();
@@ -52,6 +72,7 @@ const useReviewActions = (items: ReviewItem[] | undefined) => {
     const pending = useRef(0);
     const [hidden, setHidden] = useState<Hidden>({});
     const [kept] = useState(() => new Map<string, unknown>());
+    const checking = useSyncExternalStore(subscribeChecking, () => checkingIds);
     const itemsRef = useRef(items);
     itemsRef.current = items;
 
@@ -95,6 +116,10 @@ const useReviewActions = (items: ReviewItem[] | undefined) => {
                     const item = itemsRef.current?.find((i) => i.id === id);
                     if (item) watchEditedSongs(editedByCard(item));
                     const accepted = result as AcceptResult | undefined;
+                    if (accepted?.held_fields?.length) {
+                        show(id, accepted.held_fields);
+                        toast.warn({ message: t('mubox.cleanup.titleHeld') });
+                    }
                     const failed = accepted?.failed_fields;
                     if (failed?.length) {
                         show(id, failed);
@@ -123,8 +148,8 @@ const useReviewActions = (items: ReviewItem[] | undefined) => {
     );
 
     const actions = useMemo<ReviewActions>(
-        () => ({ enqueue, hide, kept, settle }),
-        [enqueue, hide, kept, settle],
+        () => ({ checking, enqueue, hide, kept, setChecking, settle }),
+        [checking, enqueue, hide, kept, settle],
     );
     return { actions, hidden };
 };
@@ -175,10 +200,18 @@ export const ReviewSection = () => {
     const [page, setPage] = useState(0);
     const [opened, setOpened] = useState<null | string>(null);
 
-    const items = useMemo(
-        () => withoutHidden(query.data?.items ?? [], hidden),
-        [query.data, hidden],
-    );
+    const items = useMemo(() => {
+        const data = [...(query.data?.items ?? [])];
+        data.forEach((item, at) => {
+            if (actions.checking.has(item.id)) lastSeen.set(item.id, { at, item });
+        });
+        const shown = new Set(data.map((item) => item.id));
+        for (const id of actions.checking) {
+            const seen = lastSeen.get(id);
+            if (seen && !shown.has(id)) data.splice(Math.min(seen.at, data.length), 0, seen.item);
+        }
+        return withoutHidden(data, hidden);
+    }, [query.data, hidden, actions.checking]);
     const entries = useMemo(() => reviewEntries(items), [items]);
     const pageCount = Math.ceil(entries.length / PAGE_SIZE);
     const openEntry = entries.find((entry) => entryKey(entry) === opened) ?? null;

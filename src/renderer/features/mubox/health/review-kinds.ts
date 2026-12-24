@@ -11,6 +11,21 @@ type SongField = SongReviewItem['data']['fields'][string];
 export const isIdField = (field: string) =>
     field === 'acoustid_id' || field === 'isrc' || field.startsWith('mb_');
 
+/** The fields a person can see on a song card: ids are folded away and not counted. */
+export const visibleFields = (item: SongReviewItem) =>
+    Object.keys(item.data.fields).filter((field) => !isIdField(field));
+
+/** How many changes a card shows. A move to the album's right edition only changes ids, but it is one change. */
+export const changeCount = (item: SongReviewItem) => Math.max(visibleFields(item).length, 1);
+
+/** A song card with only ids has nothing to look at, unless its match is unsure or it puts the song back on its
+ * album's edition: then it says so. */
+export const hasSomethingToShow = (item: SongReviewItem) =>
+    visibleFields(item).length > 0 ||
+    Object.values(item.data.fields).some(
+        (field) => field.why === 'weak match' || field.why === 'other edition',
+    );
+
 export interface AlbumGroup {
     album: string;
     /** The changes every song of the group gets the same way. */
@@ -49,9 +64,7 @@ const sharedFields = (items: SongReviewItem[]) => {
  * share a change become one group at the place of the first one.
  */
 export const reviewEntries = (items: ReviewItem[]): ReviewEntry[] => {
-    const shown = items.filter(
-        (item) => item.kind === 'album' || Object.keys(item.data.fields).length > 0,
-    );
+    const shown = items.filter((item) => item.kind === 'album' || hasSomethingToShow(item));
 
     const byAlbum = new Map<string, SongReviewItem[]>();
     for (const item of shown) {

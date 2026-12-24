@@ -28,10 +28,17 @@ export const usePictureFile = (onPick: (file: File) => void) => {
     return useFileDialog({
         accept: TYPES.join(','),
         multiple: false,
-        onChange: (files) => {
+        onChange: async (files) => {
             const file = files?.[0];
             if (!file) return;
             if (!TYPES.includes(file.type) || file.size > MAX_BYTES) {
+                toast.error({ message: t('mubox.cleanup.cover.wrongFile') });
+                return;
+            }
+            // the name and type say picture; only a picture that opens is one
+            try {
+                (await createImageBitmap(file)).close();
+            } catch {
                 toast.error({ message: t('mubox.cleanup.cover.wrongFile') });
                 return;
             }

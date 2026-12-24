@@ -41,12 +41,20 @@ import {
 import {
     fieldLabel,
     formatValue,
+    namesLine,
     plainValue,
+    songName,
     sourceLabel,
 } from '/@/renderer/features/mubox/health/format';
 import { formatLength, SongLine } from '/@/renderer/features/mubox/health/lists';
 import { RELEASE_FIELDS, ReleaseChoice } from '/@/renderer/features/mubox/health/release-choice';
-import { AlbumGroup, isIdField, ReviewEntry } from '/@/renderer/features/mubox/health/review-kinds';
+import {
+    AlbumGroup,
+    changeCount,
+    hasSomethingToShow,
+    isIdField,
+    ReviewEntry,
+} from '/@/renderer/features/mubox/health/review-kinds';
 import { SongLink } from '/@/renderer/features/mubox/health/song-link';
 import { useFileUrl, usePictureFile } from '/@/renderer/features/mubox/health/use-picture-file';
 import { useMuboxCoverSrc } from '/@/renderer/features/mubox/hooks/use-mubox-cover';
@@ -97,12 +105,15 @@ const byOrder = (a: string, b: string) => {
  * comes back with a message.
  */
 export interface ReviewActions {
+    /** The cards a Recheck is looking at: their buttons wait until it is done. */
+    checking: ReadonlySet<number>;
     /** Runs one request after the ones before it; the lists are read again once none is left. */
     enqueue: <T>(task: () => Promise<T>) => Promise<T>;
     /** Takes the fields off the card (all of them: the card goes); null for a whole album card. */
     hide: (id: number, fields: null | string[]) => void;
     /** Each card's own choices (open, picks), kept while the card is out of view and not drawn. */
     kept: Map<string, unknown>;
+    setChecking: (id: number, on: boolean) => void;
     settle: (id: number, fields: null | string[], task: () => Promise<unknown>) => void;
 }
 
@@ -488,6 +499,7 @@ const CoverRow = ({ entry, onPick, pick, videoId }: CoverRowProps) => {
             {pick.kind === 'own' && (
                 <TextInput
                     aria-label={t('mubox.cleanup.cover.link')}
+                    autoFocus
                     className={styles.ownInput}
                     onChange={(event) => onPick({ kind: 'own', value: event.currentTarget.value })}
                     placeholder={t('mubox.cleanup.cover.linkPlaceholder')}
@@ -528,11 +540,11 @@ const AcoustidNote = ({ answer }: { answer?: AcoustidAnswer | null }) => {
 /** Look the card's songs up again; the new card (if any) takes this one's place. */
 const useRecheck = (id: number) => {
     const { t } = useTranslation();
-    const { enqueue, hide } = useReview();
-    const [checking, setChecking] = useState(false);
+    const { checking: busy, enqueue, hide, setChecking } = useReview();
+    const checking = busy.has(id);
 
     const recheck = async () => {
-        setChecking(true);
+        setChecking(id, true);
         try {
             const result = await enqueue(() => recheckReview(id));
             hide(id, null);
@@ -544,7 +556,7 @@ const useRecheck = (id: number) => {
         } catch (error) {
             toast.error({ message: getMuboxErrorMessage(error) });
         } finally {
-            setChecking(false);
+            setChecking(id, false);
         }
     };
 
@@ -572,6 +584,8 @@ const NOTES = [
     'title reading',
     'unsure track',
     'other album',
+    'other edition',
+    'other script',
     'weak match',
 ] as const;
 
@@ -611,9 +625,11 @@ const settleSong = (actions: ReviewActions, item: SongReviewItem, how: 'apply' |
     });
 };
 
+/** The track number the card would write, else the one the file has now. */
 const trackOf = (item: SongReviewItem) => {
     const value = item.data.fields.track?.options[0]?.value;
-    return typeof value === 'number' ? value : null;
+    if (typeof value === 'number') return value;
+    return typeof item.song.track === 'number' ? item.song.track : null;
 };
 
 const firstText = (entry: SongField | undefined) => {
@@ -623,9 +639,11 @@ const firstText = (entry: SongField | undefined) => {
 
 /** Album artist, year and how many songs, for an album's card and panel. */
 const albumLine = (artist: null | string, year: null | string, count?: number) =>
-    [artist, year?.slice(0, 4), count ? i18n.t('mubox.cleanup.card.songs', { count }) : null]
-        .filter(Boolean)
-        .join(' · ');
+    namesLine([
+        artist,
+        year?.slice(0, 4),
+        count ? i18n.t('mubox.cleanup.card.songs', { count }) : null,
+    ]);
 
 const groupInfo = (group: AlbumGroup) => {
     const fieldOf = (name: string) =>
@@ -728,7 +746,13 @@ const GridCard = ({
             if (!(event.target as HTMLElement).closest('a, button, input')) onOpen();
         }}
         onKeyDown={(event) => {
-            if (event.key === 'Enter' && event.target === event.currentTarget) onOpen();
+            if (
+                (event.key === 'Enter' || event.key === ' ') &&
+                event.target === event.currentTarget
+            ) {
+                event.preventDefault();
+                onOpen();
+            }
         }}
         role="button"
         tabIndex={0}
@@ -759,16 +783,19 @@ const GridCard = ({
 );
 
 const CardAction = ({
+    disabled,
     icon,
     label,
     onClick,
 }: {
+    disabled?: boolean;
     icon: 'check' | 'x';
     label: string;
     onClick: () => void;
 }) => (
     <ActionIcon
         aria-label={label}
+        disabled={disabled}
         icon={icon}
         iconProps={{ size: 'lg' }}
         onClick={onClick}
@@ -784,31 +811,33 @@ interface OpenProps {
 export const SongGridCard = memo(({ item, onOpen }: OpenProps & { item: SongReviewItem }) => {
     const { t } = useTranslation();
     const actions = useReview();
-    const shown = Object.keys(item.data.fields);
-    if (shown.length === 0) return null;
+    const count = changeCount(item);
+    if (!hasSomethingToShow(item)) return null;
     return (
         <GridCard
             actions={
                 <>
                     <CardAction
+                        disabled={actions.checking.has(item.id)}
                         icon="x"
                         label={t('mubox.cleanup.reject')}
                         onClick={() => settleSong(actions, item, 'reject')}
                     />
                     <CardAction
+                        disabled={actions.checking.has(item.id)}
                         icon="check"
                         label={t('mubox.cleanup.apply')}
                         onClick={() => settleSong(actions, item, 'apply')}
                     />
                 </>
             }
-            badge={t('mubox.cleanup.card.changes', { count: shown.length })}
+            badge={t('mubox.cleanup.card.changes', { count })}
             badgeIcon={RiPencilLine}
-            count={shown.length}
+            count={count}
             cover={<SongCardImage videoId={item.video_id} />}
             onOpen={onOpen}
             sub={item.song.artist ?? ''}
-            title={item.song.title || item.video_id}
+            title={songName(item.song, item.video_id)}
             type="track"
         />
     );
@@ -850,7 +879,7 @@ export const GroupGridCard = memo(({ group, onOpen }: OpenProps & { group: Album
 
 export const AlbumGridCard = memo(({ item, onOpen }: OpenProps & { item: AlbumReviewItem }) => {
     const { t } = useTranslation();
-    const { settle } = useReview();
+    const { checking, settle } = useReview();
     const act = (action: 'apply' | 'keep') =>
         settle(item.id, null, () => acceptAlbumReview(item.id, action));
     return (
@@ -858,11 +887,13 @@ export const AlbumGridCard = memo(({ item, onOpen }: OpenProps & { item: AlbumRe
             actions={
                 <>
                     <CardAction
+                        disabled={checking.has(item.id)}
                         icon="x"
                         label={t('mubox.cleanup.album.keep')}
                         onClick={() => act('keep')}
                     />
                     <CardAction
+                        disabled={checking.has(item.id)}
                         icon="check"
                         label={t('mubox.cleanup.album.apply')}
                         onClick={() => act('apply')}
@@ -961,11 +992,11 @@ const SongPanel = ({ item, nested }: SongPanelProps) => {
                             names={(all.title?.options ?? []).map((o) =>
                                 typeof o.value === 'string' ? o.value : null,
                             )}
-                            title={item.song.title || item.video_id}
+                            title={songName(item.song, item.video_id)}
                             videoId={item.video_id}
                         >
                             <Text component="span" fw={500}>
-                                {item.song.title || item.video_id}
+                                {songName(item.song, item.video_id)}
                             </Text>
                         </SongLink>
                     }
@@ -976,7 +1007,9 @@ const SongPanel = ({ item, nested }: SongPanelProps) => {
                 <AcoustidNote answer={item.data.acoustid} />
                 {notes.map((why) => (
                     <Text isMuted key={why} size="sm">
-                        {t(`mubox.cleanup.whyNote.${why.replace(' ', '_')}`)}
+                        {why === 'title reading' && item.data.musicbrainz === 'off'
+                            ? t('mubox.cleanup.whyNote.musicbrainz_off')
+                            : t(`mubox.cleanup.whyNote.${why.replace(' ', '_')}`)}
                     </Text>
                 ))}
             </section>
@@ -997,6 +1030,7 @@ const SongPanel = ({ item, nested }: SongPanelProps) => {
 
             <Accordion className={styles.fold} multiple>
                 <ReleaseChoice
+                    artist={item.song.artist}
                     id={item.id}
                     onChoose={(task) =>
                         settle(
@@ -1033,16 +1067,25 @@ const SongPanel = ({ item, nested }: SongPanelProps) => {
             <div className={styles.actions}>
                 <RecheckButton checking={checking} onClick={recheck} />
                 <Button
+                    disabled={checking}
                     leftSection={<Icon icon="lock" />}
                     onClick={() => settle(item.id, every, () => rejectReview(item.id, true))}
                     variant="subtle"
                 >
                     {t('mubox.cleanup.neverTouch')}
                 </Button>
-                <Button onClick={() => settleSong(actions, item, 'reject')} variant="default">
+                <Button
+                    disabled={checking}
+                    onClick={() => settleSong(actions, item, 'reject')}
+                    variant="default"
+                >
                     {t('mubox.cleanup.reject')}
                 </Button>
-                <Button onClick={() => settleSong(actions, item, 'apply')} variant="filled">
+                <Button
+                    disabled={checking}
+                    onClick={() => settleSong(actions, item, 'apply')}
+                    variant="filled"
+                >
                     {t('mubox.cleanup.apply')}
                 </Button>
             </div>
@@ -1093,11 +1136,11 @@ const GroupPanel = ({ group }: { group: AlbumGroup }) => {
                                 </span>
                                 <div className={styles.headText}>
                                     <Text fw={500} truncate>
-                                        {item.song.title || item.video_id}
+                                        {songName(item.song, item.video_id)}
                                     </Text>
                                     <Text isMuted size="sm" truncate>
                                         {t('mubox.cleanup.card.changes', {
-                                            count: Object.keys(item.data.fields).length,
+                                            count: changeCount(item),
                                         })}
                                     </Text>
                                 </div>
@@ -1121,7 +1164,16 @@ const AlbumPanel = ({ item }: { item: AlbumReviewItem }) => {
     const { blocked, by, current, proposed, songs, split, tracks, values } = item.data;
     const { artist, year } = albumInfo(item);
     const act = (action: 'apply' | 'keep' | 'unlock') =>
-        settle(item.id, null, () => acceptAlbumReview(item.id, action));
+        settle(item.id, null, async () => {
+            const result = (await acceptAlbumReview(item.id, action)) as { looking_again?: number };
+            // the album's songs are looked at again in the background: their cards come back when it is done
+            if (action === 'unlock' && result?.looking_again) {
+                toast.info({
+                    message: t('mubox.cleanup.album.lookingAgain', { count: result.looking_again }),
+                });
+            }
+            return result;
+        });
     const songValues = (id: string) =>
         Object.entries(values?.[id] ?? {})
             .filter(([field]) => field !== 'album')
@@ -1189,8 +1241,8 @@ const AlbumPanel = ({ item }: { item: AlbumReviewItem }) => {
                                 </>
                             }
                             key={id}
-                            sub={[becomes, ...songValues(id)].filter(Boolean).join(' · ')}
-                            title={track?.song ?? id}
+                            sub={namesLine([becomes, ...songValues(id)])}
+                            title={songName(item.data.names?.[id], track?.song ?? id)}
                             videoId={id}
                         />
                     );
@@ -1200,6 +1252,7 @@ const AlbumPanel = ({ item }: { item: AlbumReviewItem }) => {
                 <RecheckButton checking={checking} onClick={recheck} />
                 {blocked.length > 0 && (
                     <Button
+                        disabled={checking}
                         leftSection={<Icon icon="lockOpen" />}
                         onClick={() => act('unlock')}
                         variant="default"
@@ -1207,10 +1260,10 @@ const AlbumPanel = ({ item }: { item: AlbumReviewItem }) => {
                         {t('mubox.cleanup.album.unlock')}
                     </Button>
                 )}
-                <Button onClick={() => act('keep')} variant="default">
+                <Button disabled={checking} onClick={() => act('keep')} variant="default">
                     {t('mubox.cleanup.album.keep')}
                 </Button>
-                <Button onClick={() => act('apply')} variant="filled">
+                <Button disabled={checking} onClick={() => act('apply')} variant="filled">
                     {t('mubox.cleanup.album.apply')}
                 </Button>
             </div>

@@ -103,6 +103,8 @@ export const muboxEn = {
     },
     cleanup: {
         acceptAll: 'Accept all sure fixes',
+        acceptAllApply: 'Apply',
+        acceptAllAsk: 'Apply all sure fixes? You can undo them in History.',
         acceptAllCovers_one: "{{count}} cover couldn't be downloaded, so it stays on its card.",
         acceptAllCovers_other:
             "{{count}} covers couldn't be downloaded, so they stay on their cards.",
@@ -112,6 +114,7 @@ export const muboxEn = {
         acceptAllFailed_other:
             '{{count}} songs could not be changed and keep their cards. The first said: {{error}}',
         acceptAllNone: 'No suggestion is sure enough to apply without a look.',
+        acceptAllSame: 'Everything was already right.',
         acoustid: {
             bad_key:
                 'AcoustID refused the key, so it did not look at this song. Check the key in Settings.',
@@ -138,6 +141,10 @@ export const muboxEn = {
             byLength:
                 'Only the song lengths fit this release, no title does. Check each song against its track before you apply it.',
             keep: 'Keep the old name',
+            lookingAgain_one:
+                'Unlocked. Its song is looked at again, and its card comes back when that is done.',
+            lookingAgain_other:
+                'Unlocked. Its {{count}} songs are looked at again, and their cards come back when that is done.',
             otherRelease: 'On another release',
             split_one: '{{count}} song belongs to another release.',
             split_other: '{{count}} songs belong to another release.',
@@ -161,6 +168,10 @@ export const muboxEn = {
             pickTitle: 'Which song is “{{title}}”?',
             reset_one: 'Undo {{count}} answer',
             reset_other: 'Undo {{count}} answers',
+            resetConfirm_one:
+                'List again the {{count}} song you matched yourself or hid? Your answer goes.',
+            resetConfirm_other:
+                'List again the {{count}} songs you matched yourself or hid? Your answers go.',
             resetHelp: 'Lists again every song you matched yourself or hid',
             search: 'Search on YouTube',
             thisOne: 'Yes, this is it',
@@ -205,12 +216,14 @@ export const muboxEn = {
             emptyHelp:
                 'Check artists compares the picture and biography Navidrome shows with MusicBrainz, Wikidata and Deezer.',
             fixed: 'Picture and biography updated',
+            fixedOwnWhy: 'You uploaded this picture.',
             fixedWhy: 'You chose this picture and biography.',
             help: "Navidrome finds artist pictures and biographies on Deezer by name, so an artist who shares a name can get someone else's.",
             keep: "Keep Navidrome's",
             kept: 'Left as Navidrome shows it',
             missingWhy: 'Navidrome found no picture for this artist.',
             navidromeShows: 'Navidrome shows',
+            notChecked: 'Not checked yet. Press Check artists.',
             pick: 'Upload a picture',
             pickOther: 'Your picture. Click to pick another',
             pickOwn: 'Click to upload your own',
@@ -321,17 +334,24 @@ export const muboxEn = {
         },
         guess: 'guess',
         history: {
+            accepted_one: '{{date}}: {{count}} change you accepted',
+            accepted_other: '{{date}}: {{count}} changes you accepted',
             confirm: {
                 cancel: 'Cancel',
                 field: '{{field}} on {{title}} goes back to what it was before.',
-                note: 'Fields changed again since the cleanup are left as they are now.',
+                note: 'Fields changed again since the cleanup are left as they are now. The cleanup will not change these values again. You can unlock them under Locked.',
                 run_one: 'The {{count}} change from this run goes back to what it was before.',
                 run_other: 'All {{count}} changes from this run go back to what they were before.',
+                runHidden_one:
+                    'This undoes the whole run, also the songs your search hides: {{count}} change.',
+                runHidden_other:
+                    'This undoes the whole run, also the songs your search hides: {{count}} changes.',
                 song_one: 'The {{count}} change on {{title}} goes back to what it was before.',
                 song_other: 'The {{count}} changes on {{title}} go back to what they were before.',
                 title: 'Undo changes?',
             },
-            downloads: '{{date}}: {{count}} changes from downloads',
+            downloads_one: '{{date}}: {{count}} change from downloads',
+            downloads_other: '{{date}}: {{count}} changes from downloads',
             empty: 'No changes yet.',
             invisible: {
                 padded: 'a space added at an end',
@@ -339,9 +359,12 @@ export const muboxEn = {
                 trimmed: 'spaces at the ends removed',
                 width: 'full-width {{pairs}}',
             },
-            join: '{{date}}: {{count}} changes from joining an album',
+            join_one: '{{date}}: {{count}} change from joining an album',
+            join_other: '{{date}}: {{count}} changes from joining an album',
+            left: '{{count}} left',
             noMatch: 'No changes match "{{search}}".',
-            run: '{{date}}: {{count}} changes',
+            run_one: '{{date}}: {{count}} change',
+            run_other: '{{date}}: {{count}} changes',
             search: 'Song, artist or field',
             source: 'from {{source}}',
             undo: 'Undo',
@@ -351,7 +374,7 @@ export const muboxEn = {
         },
         keep: 'Keep',
         lastRun: {
-            done: 'Last run finished {{date}}. Songs checked: {{done}}, changes made: {{applied}}, new cards to review: {{reviewed}}.',
+            done: 'Last run finished {{date}}. Songs checked: {{done}}, changes made: {{applied}}, songs with something to review: {{reviewed}}.',
             errors: '{{errors}} could not be checked and will be tried again.',
             failed: 'Last run stopped with an error ({{date}}): {{error}}. The next run carries on.',
             failedNoDetail: 'Last run stopped with an error ({{date}}). The next run carries on.',
@@ -370,9 +393,12 @@ export const muboxEn = {
             sourcesDown_other:
                 '{{sources}} did not answer, so {{count}} songs will be looked at again on the next run.',
             stopped: 'Last run was stopped at {{done}} / {{total}}. Run now carries on from there.',
+            unreadable_one: 'Could not read {{count}} file.',
+            unreadable_other: 'Could not read {{count}} files.',
         },
         locks: {
             empty: 'Nothing is locked.',
+            noMatch: 'No locks match "{{search}}".',
             reason: {
                 edit: 'edited by hand',
                 manual: "marked don't change",
@@ -388,7 +414,13 @@ export const muboxEn = {
             },
             show: 'Locked: the cleanup leaves this song alone. Click to see the lock',
             unlock: 'Unlock',
+            unlockAll: 'Unlock all {{count}}',
+            unlockAllConfirm:
+                '{{title}} has values you set or locked yourself. Once unlocked, the cleanup can suggest or make other changes to them.',
+            unlockAllTitle: 'Unlock everything on this song?',
             unlocked: 'Unlocked. The next run looks at it again.',
+            unlockedNow:
+                'Unlocked. It is looked at again now, and its card comes back when that is done.',
         },
         missing: {
             cover: 'no cover',
@@ -412,7 +444,6 @@ export const muboxEn = {
         reject: 'Turn down',
         release: {
             artist: 'Artist',
-            artistReleases: 'Their releases',
             cancel: 'Cancel',
             find: 'Find',
             findArtist: 'Find artist',
@@ -428,6 +459,9 @@ export const muboxEn = {
             tooMany:
                 'This artist has too many releases to list. Search for the release by its name.',
             track: 'track {{track}}',
+            trackCount_one: '{{count}} track',
+            trackCount_other: '{{count}} tracks',
+            trackPick: 'No track fits by itself. Which track is this song?',
             use: 'Use this one',
             used: 'Moved to {{release}}, track {{track}}. The album is now yours: later runs leave it alone.',
             wrong: 'Wrong album? Choose another',
@@ -450,6 +484,7 @@ export const muboxEn = {
             'Looks at every song again, also the ones already checked, so they get what the cleanup does now.',
         runStarted: 'Cleanup started. You can keep listening.',
         runStarting: 'Getting ready',
+        runStopped: 'Stopped {{time}}',
         samples: {
             bar: 'Sample data: made-up songs in the state you pick. Nothing you do here is saved.',
             description:
@@ -525,6 +560,8 @@ export const muboxEn = {
             lastfmKeyDescription: 'Optional. Better genres from Last.fm tags.',
             listening: 'Keep listening history',
             listeningClear: 'Clear',
+            listeningClearConfirm_one: "Delete {{count}} saved play? This can't be undone.",
+            listeningClearConfirm_other: "Delete all {{count}} saved plays? This can't be undone.",
             listeningCleared_one: '{{count}} event cleared.',
             listeningCleared_other: '{{count}} events cleared.',
             listeningDescription:
@@ -560,6 +597,9 @@ export const muboxEn = {
         sourcePaused: '{{source}} did not answer and was skipped this run.',
         staysEmpty: 'stays empty',
         stop: 'Stop',
+        stopping: 'Stopping...',
+        titleHeld:
+            'The title was not changed: it would lose the guest it names. Apply All artists with it, or turn the title down.',
         typedCheck: {
             date: 'Year must be YYYY or YYYY-MM-DD',
             disc: 'Disc must be a whole number from 1',
@@ -598,17 +638,24 @@ export const muboxEn = {
                 title: 'Read the artist from the title',
                 uploader: 'The uploader is the artist',
             },
+            noSongs:
+                'Saved, but no song of yours is from a channel with this name. Check the spelling.',
             remove: 'Remove',
             removeConfirm:
                 'Remove the rule for {{uploader}}? Its songs are looked at again with the next check.',
             removed_one: 'Rule removed. {{count}} song is looked at again.',
             removed_other: 'Rule removed. {{count}} songs are looked at again.',
+            replaced: 'Replaced the rule for {{uploader}}. Before: {{rule}}.',
             rule: 'Rule',
             save: 'Save',
             saved_one:
                 'Rule saved. {{count}} song is looked at again; what changes waits in To review.',
             saved_other:
                 'Rule saved. {{count}} songs are looked at again; what changes waits in To review.',
+            savedNextCheck_one:
+                'Rule saved. {{count}} song is looked at again with the next check; what changes waits in To review.',
+            savedNextCheck_other:
+                'Rule saved. {{count}} songs are looked at again with the next check; what changes waits in To review.',
             songs_one: '{{count}} song',
             songs_other: '{{count}} songs',
             suggestion_one:
@@ -627,8 +674,14 @@ export const muboxEn = {
             artist_genre:
                 'This song could not be identified, so the genre suggested is the one MusicBrainz gives its artist.',
             has_genre: 'This song already has a different genre, so the new one waits for you.',
+            musicbrainz_off:
+                'MusicBrainz is switched off in Settings, so these values are read from the YouTube title.',
             other_album:
                 'The album found has a name in another script than the one your file has. Check that it is the same album.',
+            other_edition:
+                'Your other songs of this album are on another edition of it. Accept to put this song on the same one, so the album shows once.',
+            other_script:
+                'The title found is in Latin letters and your file has it in another script. It is never changed on its own.',
             single: 'This song is tagged as a single. The album below is on MusicBrainz, but no other song of yours confirms it.',
             title_reading:
                 'MusicBrainz didn’t confirm this song, so these values are read from its YouTube title. They are only a guess.',
