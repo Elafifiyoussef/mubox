@@ -32,6 +32,7 @@
 
 .description {
     font-size: var(--theme-font-size-md);
+    white-space: pre-line;
 }
 
 .close-button {

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo, useState } from 'react';
+import { FocusEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import styles from './downloader.module.css';
@@ -9,75 +9,90 @@ import { getMuboxErrorMessage } from '/@/renderer/features/mubox/api/client';
 import {
     muboxKeys,
     muboxQueries,
+    useAddFinds,
     useCheckLinks,
     useDownload,
 } from '/@/renderer/features/mubox/api/mubox-api';
 import { CheckPlaylistOptions } from '/@/renderer/features/mubox/api/types';
 import {
     ActivityPanel,
+    FoundActions,
     RecentDownloads,
 } from '/@/renderer/features/mubox/downloader/activity-panel';
-import { CheckResults, PlaylistActions } from '/@/renderer/features/mubox/downloader/check-results';
+import {
+    isInvalidChip,
+    linksText,
+    useDownloaderStore,
+} from '/@/renderer/features/mubox/downloader/downloader-state.store';
+import { useDownloaderViewStore } from '/@/renderer/features/mubox/downloader/downloader-view.store';
 import { LinkComposer } from '/@/renderer/features/mubox/downloader/link-composer';
-import { PauseBanner } from '/@/renderer/features/mubox/downloader/pause-banner';
 import { CheckedItem, toCheckedItem } from '/@/renderer/features/mubox/downloader/types';
 import { useAddFiles } from '/@/renderer/features/mubox/downloader/use-add-files';
 import { useEta } from '/@/renderer/features/mubox/downloader/use-eta';
-import { appendEntries, reverseEntries } from '/@/renderer/features/mubox/lib/playlist-options';
-import { buildSelection, countOf } from '/@/renderer/features/mubox/lib/queue';
+import { linkError } from '/@/renderer/features/mubox/lib/activity-items';
+import { linkKind, parseLink, rangeOf } from '/@/renderer/features/mubox/lib/links';
+import { appendEntries } from '/@/renderer/features/mubox/lib/playlist-options';
+import {
+    batchCounts,
+    buildFinds,
+    buildSelection,
+    countOf,
+} from '/@/renderer/features/mubox/lib/queue';
+import { SegmentedControl } from '/@/shared/components/segmented-control/segmented-control';
 import { toast } from '/@/shared/components/toast/toast';
 
+const FAILED_LINES = 3;
+
+const shortId = (raw: string) => {
+    const id = parseLink(raw)?.id ?? raw;
+    return id.length > 8 ? `${id.slice(0, 6)}…` : id;
+};
+
 /**
- * How a check's results land: `new` replaces all results; `replace` puts them in one row's place (a video's
- * whole playlist, or a playlist read again with other options, which keeps that row's order and choices);
- * `append` adds the next part of a playlist to its row.
+ * `new` replaces all results; `replace` puts them in one row's place (a video's whole playlist); `append` adds the next
+ * part of a playlist to its row.
  */
 type CheckMode =
     | { item: CheckedItem; kind: 'append' }
     | { item: CheckedItem; kind: 'replace' }
-    | { kind: 'new' };
+    | { kind: 'new'; quiet?: boolean };
 
-/** The same row: the very item, or the same playlist (the row may have changed while it was read). */
+/** The row may have changed while it was read. */
 const sameRow = (a: CheckedItem, b: CheckedItem) =>
     a === b || (a.kind === 'playlist' && b.kind === 'playlist' && a.playlist_id === b.playlist_id);
 
-/** A playlist read again keeps the row open and in the person's order (picks start over). */
-const keepRowOptions = (old: CheckedItem, next: CheckedItem): CheckedItem => {
-    if (old.kind !== 'playlist' || next.kind !== 'playlist') return next;
-    const entries = next.entries ?? [];
-    return {
-        ...next,
-        entries: old.reversed ? reverseEntries(entries) : entries,
-        open: true,
-        reversed: old.reversed,
-    };
-};
-
-/** The Downloader: paste links, Check, choose, Download, and watch the queue. */
 export const DownloaderPage = () => {
     const { t } = useTranslation();
     const queryClient = useQueryClient();
     const addFiles = useAddFiles();
     const { data: jobsData } = useQuery(muboxQueries.jobs());
+    const { data: findsData } = useQuery(muboxQueries.finds());
     const { etaText } = useEta();
 
-    const [text, setText] = useState('');
-    const [checked, setChecked] = useState<CheckedItem[]>([]);
-    const [status, setStatus] = useState('');
-    // the playlist being read again (Reload or Load more), for that button's spinner
-    const [busy, setBusy] = useState<PlaylistActions['busy']>(null);
+    const text = useDownloaderStore((state) => linksText(state.chips, state.rest));
+    const checked = useDownloaderStore((state) => state.checked);
+    const chips = useDownloaderStore((state) => state.chips);
+    const checking = useDownloaderStore((state) => state.checking);
+    const setChecked = useDownloaderStore((state) => state.setChecked);
+    const setChecking = useDownloaderStore((state) => state.setChecking);
+    const setLinkErrors = useDownloaderStore((state) => state.setLinkErrors);
+    const clearDownloader = useDownloaderStore((state) => state.clear);
+    const setSince = useDownloaderStore((state) => state.setSince);
 
     const checkMutation = useCheckLinks();
     const downloadMutation = useDownload();
+    const findsMutation = useAddFinds();
 
     const selection = useMemo(() => buildSelection(checked), [checked]);
+    const finds = useMemo(() => buildFinds(checked), [checked]);
+    const selectedCount = selection.length + finds.length;
     const waiting = jobsData ? countOf(jobsData.counts, 'queued', 'running') : 0;
 
-    const downloadEta = etaText(selection.length);
+    const downloadEta = etaText(selectedCount);
     const downloadHint =
-        selection.length > 0 && downloadEta && waiting
+        selectedCount > 0 && downloadEta && waiting
             ? t('mubox.downloader.results.downloadHint', {
-                  allEta: etaText(waiting + selection.length),
+                  allEta: etaText(waiting + selectedCount),
                   eta: downloadEta,
                   waiting,
               })
@@ -88,47 +103,71 @@ export const DownloaderPage = () => {
         [queryClient],
     );
 
+    const plain = useCallback(
+        (item: CheckedItem) => {
+            const link = parseLink(item.raw);
+            const reason = linkError(item.error, link ? linkKind(link) : undefined);
+            return reason
+                ? t(`mubox.downloader.activity.failMessage.${reason}`)
+                : (item.error ?? '');
+        },
+        [t],
+    );
+
     const runCheck = useCallback(
-        (input: string, mode: CheckMode = { kind: 'new' }, playlist?: CheckPlaylistOptions) => {
-            setStatus(t('mubox.downloader.check.checking'));
-            setBusy(
-                mode.kind === 'new'
-                    ? null
-                    : {
-                          id: mode.item.playlist_id,
-                          kind: mode.kind === 'append' ? 'more' : 'reload',
-                      },
-            );
-            checkMutation.mutate(
-                { playlist, text: input },
-                {
-                    onError: (error) => setStatus(getMuboxErrorMessage(error)),
-                    onSettled: () => setBusy(null),
-                    onSuccess: (data) => {
+        (
+            input: string,
+            mode: CheckMode = { kind: 'new' },
+            playlist?: CheckPlaylistOptions,
+            links?: Record<string, CheckPlaylistOptions>,
+        ) => {
+            const quiet = mode.kind === 'new' && !!mode.quiet;
+            if (!quiet) setChecking(true);
+            // mutateAsync, so the answer still lands after the page was left.
+            void checkMutation
+                .mutateAsync({ links, playlist, text: input })
+                .then(
+                    (data) => {
                         const all = data.items.map(toCheckedItem);
                         const items = all.filter((item) => item.status === 'ok');
                         const failed = all.filter((item) => item.status !== 'ok');
 
-                        // a link that could not be checked is a toast, not a row in the results
-                        if (failed.length === 1) {
+                        setLinkErrors(
+                            Object.fromEntries(failed.map((item) => [item.raw, plain(item)])),
+                        );
+                        if (failed.length > 0) {
+                            const lines = failed
+                                .slice(0, FAILED_LINES)
+                                .map((item) => `${shortId(item.raw)}: ${plain(item)}`);
+                            if (failed.length > FAILED_LINES) {
+                                lines.push(
+                                    t('mubox.downloader.check.andMore', {
+                                        count: failed.length - FAILED_LINES,
+                                    }),
+                                );
+                            }
                             toast.error({
-                                message: failed[0].error ?? failed[0].status,
-                                title: failed[0].raw,
+                                message: lines.join('\n'),
+                                title:
+                                    items.length === 0
+                                        ? t('mubox.downloader.check.noneRead', {
+                                              count: failed.length,
+                                          })
+                                        : t('mubox.downloader.check.someNotRead', {
+                                              failed: failed.length,
+                                              total: all.length,
+                                          }),
                             });
-                        } else if (failed.length > 1) {
-                            toast.error({
-                                message: [
-                                    ...new Set(failed.map((item) => item.error ?? item.status)),
-                                ].join(' · '),
-                                title: t('mubox.downloader.check.failedMany', {
-                                    count: failed.length,
+                        } else if (mode.kind === 'new' && items.length > 0) {
+                            toast.success({
+                                message: t('mubox.downloader.check.ready', {
+                                    count: items.length,
                                 }),
                             });
                         }
 
                         setChecked((current) => {
                             if (mode.kind === 'new') return items;
-                            // a read that failed leaves the row it came from in place
                             if (items.length === 0) return current;
                             if (mode.kind === 'append') {
                                 const [next] = items;
@@ -148,91 +187,124 @@ export const DownloaderPage = () => {
                                     };
                                 });
                             }
-                            return current.flatMap((i) =>
-                                sameRow(i, mode.item)
-                                    ? items.map((next) => keepRowOptions(i, next))
-                                    : [i],
-                            );
+                            return current.flatMap((i) => (sameRow(i, mode.item) ? items : [i]));
                         });
-
-                        setStatus(
-                            items.length === 0
-                                ? ''
-                                : items.length === all.length
-                                  ? t('mubox.downloader.check.okAll', { count: items.length })
-                                  : t('mubox.downloader.check.okSome', {
-                                        ok: items.length,
-                                        total: all.length,
-                                    }),
-                        );
                         refreshJobs();
                     },
-                },
-            );
+                    (error) =>
+                        toast.error({
+                            message: getMuboxErrorMessage(error),
+                            title: t('mubox.downloader.check.failed'),
+                        }),
+                )
+                .finally(() => setChecking(false));
         },
-        [checkMutation, refreshJobs, t],
+        [checkMutation, plain, refreshJobs, setChecked, setChecking, setLinkErrors, t],
     );
 
+    const open = useMemo(() => {
+        const counts = batchCounts(jobsData?.jobs ?? [], findsData?.finds ?? []);
+        return counts.waiting + counts.failed + counts.toCheck;
+    }, [findsData, jobsData]);
+    const since = useDownloaderStore((state) => state.since);
+    const cleared = useDownloaderStore((state) => state.cleared);
+    const finished = useMemo(
+        () => batchCounts(jobsData?.jobs ?? [], findsData?.finds ?? [], since, cleared).done,
+        [cleared, findsData, jobsData, since],
+    );
+    const recentOpen = useDownloaderViewStore((state) => state.recentOpen);
+    const setRecentOpen = useDownloaderViewStore((state) => state.setRecentOpen);
+    const setView = useDownloaderViewStore((state) => state.setView);
+    const docked = checked.length > 0 || checking || open > 0 || finished > 0 || recentOpen;
+    const [expanded, setExpanded] = useState(false);
+    const compact = docked && !expanded;
+
+    // No glide before the queue is known: a page opened with downloads going starts with the box at the top.
+    const known = jobsData !== undefined && findsData !== undefined;
+    const [animate, setAnimate] = useState(false);
+    useEffect(() => {
+        if (!known) return undefined;
+        const frame = window.requestAnimationFrame(() => setAnimate(true));
+        return () => window.cancelAnimationFrame(frame);
+    }, [known]);
+
+    const collapse = (event: FocusEvent<HTMLDivElement>) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setExpanded(false);
+    };
+
     const handleCheck = () => {
-        if (text.trim()) runCheck(text.trim());
+        if (!text.trim()) return;
+        const hasLink = text.split(/\s+/).some((word) => parseLink(word) !== null);
+        const links: Record<string, CheckPlaylistOptions> = {};
+        for (const chip of chips) {
+            const range = isInvalidChip(chip) ? null : rangeOf(chip);
+            if (range && !isInvalidChip(chip)) {
+                links[chip.url] = { limit: range.limit, start: range.start };
+            }
+        }
+        runCheck(text.trim(), { kind: 'new', quiet: !hasLink }, undefined, links);
+        if (!hasLink) return;
+        setExpanded(false);
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     };
 
-    const handleWholePlaylist = (item: CheckedItem) => {
-        if (item.playlist_url) runCheck(item.playlist_url, { item, kind: 'replace' });
-    };
-
-    const playlistActions: PlaylistActions = {
-        busy,
-        isChecking: checkMutation.isPending,
-        onLoadMore: (item) => {
+    // A found song's menu names its search result by index.
+    const foundActions: FoundActions = {
+        onLoadMore: (index) => {
+            const item = checked[index];
+            if (!item?.canonical) return;
             const last = Math.max(0, ...(item.entries ?? []).map((e) => e.position));
-            if (item.canonical)
-                runCheck(
-                    item.canonical,
-                    { item, kind: 'append' },
-                    { limit: item.limit, start: last + 1 },
-                );
+            runCheck(
+                item.canonical,
+                { item, kind: 'append' },
+                { limit: item.limit, start: last + 1 },
+            );
         },
-        onReload: (item, options) => {
-            if (item.canonical) runCheck(item.canonical, { item, kind: 'replace' }, options);
+        onWholePlaylist: (index) => {
+            const item = checked[index];
+            if (item?.playlist_url) runCheck(item.playlist_url, { item, kind: 'replace' });
         },
     };
 
-    const handleDownload = () => {
-        if (!selection.length) return;
-        downloadMutation.mutate(selection, {
-            onError: (error) => toast.error({ message: getMuboxErrorMessage(error) }),
-            onSuccess: (data) => {
-                const counts: Record<string, number> = {};
-                for (const job of data.jobs) counts[job.state] = (counts[job.state] ?? 0) + 1;
+    const handleDownload = async () => {
+        if (!selectedCount) return;
+        if (open === 0) setSince(Date.now() / 1000);
+        setView('activity', { statuses: [] });
+        setRecentOpen(false);
+        try {
+            const [data, found] = await Promise.all([
+                selection.length ? downloadMutation.mutateAsync(selection) : null,
+                finds.length ? findsMutation.mutateAsync(finds) : null,
+            ]);
 
-                const parts = [
-                    counts.queued && t('mubox.downloader.toast.queued', { count: counts.queued }),
-                    counts.skipped &&
-                        t('mubox.downloader.toast.skipped', { count: counts.skipped }),
-                    counts['over the limit'] &&
-                        t('mubox.downloader.toast.overLimit', {
-                            count: counts['over the limit'],
-                        }),
-                    counts['already queued'] &&
-                        t('mubox.downloader.toast.alreadyQueued', {
-                            count: counts['already queued'],
-                        }),
-                ].filter(Boolean);
+            const counts: Record<string, number> = {};
+            for (const job of [...(data?.jobs ?? []), ...(found?.jobs ?? [])])
+                counts[job.state] = (counts[job.state] ?? 0) + 1;
+            const toFind = (found?.added ?? 0) + (found?.already ?? 0);
 
-                toast.success({
-                    message: parts.join(', '),
-                    title: t('mubox.downloader.toast.title'),
-                });
-                setChecked([]);
-                setText('');
-                setStatus('');
-            },
-        });
+            const parts = [
+                toFind && t('mubox.downloader.toast.toFind', { count: toFind }),
+                counts.queued && t('mubox.downloader.toast.queued', { count: counts.queued }),
+                counts.skipped && t('mubox.downloader.toast.skipped', { count: counts.skipped }),
+                counts['over the limit'] &&
+                    t('mubox.downloader.toast.overLimit', {
+                        count: counts['over the limit'],
+                    }),
+                counts['already queued'] &&
+                    t('mubox.downloader.toast.alreadyQueued', {
+                        count: counts['already queued'],
+                    }),
+            ].filter(Boolean);
+
+            toast.success({
+                message: parts.join(', '),
+                title: t('mubox.downloader.toast.title'),
+            });
+            clearDownloader();
+        } catch (error) {
+            toast.error({ message: getMuboxErrorMessage(error) });
+        }
     };
-
-    // recent downloads take the results' place once they clear (right after Download)
-    const showRecent = checked.length === 0;
 
     return (
         <div
@@ -240,40 +312,62 @@ export const DownloaderPage = () => {
             data-dragging={addFiles.isDragging || undefined}
             {...(isLocalApp ? addFiles.dropProps : {})}
         >
-            <PauseBanner />
-            {/* stacked (narrow): link box, results or activity, then recent downloads; wide: activity on the right */}
-            <div className={styles.layout} data-recent={showRecent}>
-                <div className={styles.main}>
+            <div
+                className={styles.stage}
+                data-animate={animate || undefined}
+                data-open={docked || undefined}
+            >
+                <div aria-hidden="true" className={styles.space} />
+                <div
+                    className={styles.dock}
+                    data-animate={animate || undefined}
+                    data-checking={checking || undefined}
+                    data-compact={compact || undefined}
+                    data-known={known || undefined}
+                    onBlur={collapse}
+                    onFocus={() => setExpanded(true)}
+                >
                     <LinkComposer
                         addFiles={
                             isLocalApp
                                 ? { isAdding: addFiles.isAdding, onAdd: addFiles.choose }
                                 : undefined
                         }
-                        isChecking={checkMutation.isPending}
-                        onChange={setText}
+                        isChecking={checking}
                         onCheck={handleCheck}
-                        status={status}
-                        value={text}
-                    />
-                    <CheckResults
-                        actions={playlistActions}
-                        downloadEta={downloadEta}
-                        downloadHint={downloadHint}
-                        isDownloading={downloadMutation.isPending}
-                        items={checked}
-                        onChange={setChecked}
-                        onDownload={handleDownload}
-                        onWholePlaylist={handleWholePlaylist}
-                        selectedCount={selection.length}
                     />
                 </div>
-                <ActivityPanel />
-                {showRecent && (
-                    <div className={styles.recentArea}>
-                        <RecentDownloads />
-                    </div>
-                )}
+                <div aria-hidden="true" className={styles.space} />
+                <SegmentedControl
+                    className={styles.tabs}
+                    data={[
+                        { label: t('mubox.downloader.activity.title'), value: 'activity' },
+                        { label: t('mubox.downloader.activity.recent'), value: 'recent' },
+                    ]}
+                    onChange={(value) => setRecentOpen(value === 'recent')}
+                    size="md"
+                    value={recentOpen ? 'recent' : 'activity'}
+                />
+                <div className={styles.panel}>
+                    {docked && (
+                        <div className={styles.layout}>
+                            {recentOpen ? (
+                                <RecentDownloads />
+                            ) : (
+                                <ActivityPanel
+                                    download={{
+                                        count: selectedCount,
+                                        hint: downloadHint || downloadEta,
+                                        loading:
+                                            downloadMutation.isPending || findsMutation.isPending,
+                                        onDownload: () => void handleDownload(),
+                                    }}
+                                    foundActions={foundActions}
+                                />
+                            )}
+                        </div>
+                    )}
+                </div>
             </div>
         </div>
     );

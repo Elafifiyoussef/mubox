@@ -57,7 +57,7 @@ import {
 } from '/@/renderer/features/mubox/health/review-kinds';
 import { SongLink } from '/@/renderer/features/mubox/health/song-link';
 import { useFileUrl, usePictureFile } from '/@/renderer/features/mubox/health/use-picture-file';
-import { useMuboxCoverSrc } from '/@/renderer/features/mubox/hooks/use-mubox-cover';
+import { COVER_THUMB, useMuboxCoverSrc } from '/@/renderer/features/mubox/hooks/use-mubox-cover';
 import { bumpCoverVersion } from '/@/renderer/features/mubox/lib/cover-version';
 import { Accordion } from '/@/shared/components/accordion/accordion';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
@@ -691,7 +691,7 @@ const CardImage = ({ src }: { src: null | string | undefined }) => {
 };
 
 const SongCardImage = ({ videoId }: { videoId: string }) => {
-    const { failed, src } = useMuboxCoverSrc(videoId, { full: true });
+    const { failed, src } = useMuboxCoverSrc(videoId, COVER_THUMB);
     return <CardImage src={failed ? null : src} />;
 };
 

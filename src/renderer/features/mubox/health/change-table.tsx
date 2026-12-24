@@ -6,7 +6,7 @@ import styles from './health.module.css';
 
 import { CleanupCover } from '/@/renderer/features/mubox/api/cleanup-api';
 import { fieldLabel } from '/@/renderer/features/mubox/health/format';
-import { useMuboxCoverSrc } from '/@/renderer/features/mubox/hooks/use-mubox-cover';
+import { COVER_TILE, useMuboxCoverSrc } from '/@/renderer/features/mubox/hooks/use-mubox-cover';
 import { diffText } from '/@/renderer/features/mubox/lib/text-diff';
 import { Icon } from '/@/shared/components/icon/icon';
 import { Table } from '/@/shared/components/table/table';
@@ -93,7 +93,7 @@ export const CoverThumb = ({
     videoId: string;
 }) => {
     const { t } = useTranslation();
-    const { failed, src } = useMuboxCoverSrc(videoId);
+    const { failed, src } = useMuboxCoverSrc(videoId, COVER_TILE);
     const Size = change ? (change === 'added' ? 'ins' : 'del') : 'span';
     return (
         <span className={clsx(styles.thumb, undone && styles.changeUndone)}>

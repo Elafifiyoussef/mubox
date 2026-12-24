@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { generatePath, useNavigate } from 'react-router';
 
 import { api } from '/@/renderer/api';
-import { getMuboxErrorMessage } from '/@/renderer/features/mubox/api/client';
+import { getMuboxErrorMessage, muboxFetch } from '/@/renderer/features/mubox/api/client';
 import { Job } from '/@/renderer/features/mubox/api/types';
 import { findByVideoId, titleFromPath } from '/@/renderer/features/mubox/lib/video-id';
 import { AppRoute } from '/@/renderer/router/routes';
@@ -16,9 +16,29 @@ export interface HighlightSongState {
     songId: string;
 }
 
+type ResolveResponse = { results: Record<string, { video_id: string }> };
+
+/** mubox maps each path to its video; a file named by an older version still has the id in its name. */
+const songOfVideo = async <T extends { path?: null | string }>(songs: T[], videoId: string) => {
+    const paths = [...new Set(songs.map((song) => song.path).filter((p): p is string => !!p))];
+    if (paths.length) {
+        try {
+            const { results } = await muboxFetch<ResolveResponse>('/tracks/resolve', {
+                body: { paths },
+                method: 'POST',
+            });
+            const song = songs.find((s) => s.path && results[s.path]?.video_id === videoId);
+            if (song) return song;
+        } catch {
+            // mubox unreachable: fall back to the file name
+        }
+    }
+    return findByVideoId(songs, videoId);
+};
+
 /**
- * Opens a downloaded song in the library: its album, with the song selected and in view. The song is found
- * by name in Navidrome, then by the video id in its file name, so a song with the same name is never taken.
+ * Searched by the title tag mubox wrote, then the file name and the YouTube title; the result must be the file mubox
+ * says is this video.
  */
 export const useOpenInLibrary = () => {
     const { t } = useTranslation();
@@ -30,8 +50,13 @@ export const useOpenInLibrary = () => {
         if (!server) return;
         setOpening(job.id);
         try {
-            // the name in the file first: it is the song's title tag, which is what Navidrome searches
-            const names = [titleFromPath(job.library_path), job.title, job.video_title];
+            // The title tag first: it is what Navidrome searches, and a YouTube title is often longer.
+            const names = [
+                job.tag_title,
+                titleFromPath(job.library_path),
+                job.title,
+                job.video_title,
+            ];
             let song;
             for (const searchTerm of new Set(names.filter((name): name is string => !!name))) {
                 const found = await api.controller.getSongList({
@@ -44,7 +69,7 @@ export const useOpenInLibrary = () => {
                         startIndex: 0,
                     },
                 });
-                song = findByVideoId(found?.items ?? [], job.video_id);
+                song = await songOfVideo(found?.items ?? [], job.video_id);
                 if (song) break;
             }
 

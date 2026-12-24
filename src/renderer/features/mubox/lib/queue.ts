@@ -1,7 +1,4 @@
-/**
- * Pure logic of the Downloader: what the activity panel shows, the time estimate and the download
- * selection. No imports on purpose: it is unit tested with Node's built-in runner (see queue.test.ts).
- */
+/** No imports: unit tested with Node's built-in test runner. */
 
 type Counts = Partial<Record<JobState, number>>;
 
@@ -17,28 +14,10 @@ type JobState = 'canceled' | 'done' | 'failed' | 'queued' | 'running' | 'skipped
 export const countOf = (counts: Counts, ...states: JobState[]) =>
     states.reduce((n, state) => n + (counts[state] ?? 0), 0);
 
-// --- activity: what is happening, what failed, what just finished ---------------------------------------------
-
-export const RECENT_LIMIT = 8;
-
-export interface Activity<T extends JobLike> {
-    /** running first, then waiting, in the order the queue will run them */
-    active: T[];
-    /** failed and canceled, newest first: the only group that asks for action */
-    failed: T[];
-    /** the newest finished downloads (plus songs added as a copy), at most RECENT_LIMIT */
-    recent: T[];
-}
-
-/** A skipped job is only interesting when it created a copy in another album, or moved the song into an album
- * that ranks higher (ADR-0013). */
-export const isCopyJob = (job: { error?: null | string; state: JobState }) =>
-    job.state === 'skipped' &&
-    ((job.error ?? '').includes('as a copy') || (job.error ?? '').includes('· moved to'));
-
-export interface ActivitySummary {
+export interface BatchCounts {
+    done: number;
     failed: number;
-    running: number;
+    toCheck: number;
     waiting: number;
 }
 
@@ -47,13 +26,21 @@ export type Eta =
     | { minutes: number; unit: 'minutes' }
     | { unit: 'under-a-minute' };
 
+export interface FindSelectionItem {
+    artists: string[];
+    duration?: number;
+    position: number;
+    source_title?: string;
+    source_type?: string;
+    source_url?: string;
+    spotify_id?: string;
+    title: string;
+}
+
 export interface SelectableItem<E extends EntryLike> extends CheckedLike<E> {
-    /** playlist only: a YouTube Music album link */
     album?: boolean;
     selected: boolean;
 }
-
-// --- time estimate -------------------------------------------------------------------------------------------
 
 export interface SelectionItem {
     playlist_id?: string;
@@ -64,32 +51,59 @@ export interface SelectionItem {
 }
 
 interface CheckedLike<E extends EntryLike> {
+    canonical?: null | string;
     entries?: E[];
-    kind: 'invalid' | 'playlist' | 'video';
+    kind: 'invalid' | 'playlist' | 'spotify' | 'video';
     playlist_id: null | string;
+    spotify_type?: null | string;
     status: string;
     title?: string;
     video_id: null | string;
 }
 
 interface EntryLike {
+    artists?: string[];
+    duration?: null | number;
     id: null | string;
     in_library?: boolean;
     position: number;
     skip?: null | string;
+    spotify_id?: null | string;
     title: string;
 }
 
-// --- check results and the selection that becomes a download request ----------------------------------------
+export function buildFinds<E extends EntryLike & { selected: boolean }>(
+    items: (SelectableItem<E> & { entries?: E[] })[],
+): FindSelectionItem[] {
+    const out: FindSelectionItem[] = [];
 
-/** What POST /download takes: one item per selected video, playlist context on playlist entries. */
+    for (const item of items) {
+        if (item.status !== 'ok' || !item.selected || item.kind !== 'spotify') continue;
+
+        for (const entry of entriesToDownload(item.entries ?? [])) {
+            out.push({
+                artists: entry.artists ?? [],
+                duration: entry.duration ?? undefined,
+                position: entry.position,
+                source_title: item.title,
+                source_type: item.spotify_type ?? undefined,
+                source_url: item.canonical ?? undefined,
+                spotify_id: entry.spotify_id ?? undefined,
+                title: entry.title,
+            });
+        }
+    }
+
+    return out;
+}
+
 export function buildSelection<E extends EntryLike & { selected: boolean }>(
     items: (SelectableItem<E> & { entries?: E[] })[],
 ): SelectionItem[] {
     const out: SelectionItem[] = [];
 
     for (const item of items) {
-        if (item.status !== 'ok' || !item.selected) continue;
+        if (item.status !== 'ok' || !item.selected || item.kind === 'spotify') continue;
 
         if (item.kind === 'video') {
             if (item.video_id) out.push({ title: item.title, video_id: item.video_id });
@@ -99,8 +113,8 @@ export function buildSelection<E extends EntryLike & { selected: boolean }>(
         const entries = item.entries ?? [];
         const chosen = new Set(entriesToDownload(entries));
         for (const entry of entries) {
-            // an album link also sends the songs already in the library: mubox does not download them again,
-            // it gives them the album's track number (or a copy) once the album is done
+            // An album link also sends the songs already in the library: mubox gives them the album's track number (or
+            // a copy) instead of downloading them again.
             const owned = Boolean(item.album && entry.in_library && !entry.skip);
             if (!entry.id || !(chosen.has(entry) || owned)) continue;
             out.push({
@@ -116,17 +130,15 @@ export function buildSelection<E extends EntryLike & { selected: boolean }>(
     return out;
 }
 
-/**
- * The songs of a playlist that a download takes: the picked ones, or when none is picked the whole list. A song
- * already in the library, or one that can not be downloaded, never is (delete a song to get it again).
- */
+/** A Spotify song has no YouTube id yet; its Spotify id stands in. */
 export function entriesToDownload<E extends EntryLike & { selected: boolean }>(entries: E[]): E[] {
-    const usable = entries.filter((entry) => entry.id && !entry.skip && !entry.in_library);
+    const usable = entries.filter(
+        (entry) => (entry.id || entry.spotify_id) && !entry.skip && !entry.in_library,
+    );
     const picked = usable.filter((entry) => entry.selected);
     return picked.length ? picked : usable;
 }
 
-/** Time left for `tracks` tracks, or null when it can not be estimated. */
 export function estimateEta(tracks: number, secondsPerTrack: null | number): Eta | null {
     if (!secondsPerTrack || !tracks) return null;
 
@@ -139,11 +151,7 @@ export function estimateEta(tracks: number, secondsPerTrack: null | number): Eta
     return { hours: Math.floor(minutes / 60), minutes: minutes % 60, unit: 'hours' };
 }
 
-/**
- * Seconds per track from how fast recent downloads finished: the median gap between the newest
- * completions (it already includes the parallel workers and the pause between runs). A long gap is
- * idle time between batches, not speed. Returns null when there is not enough data: no guess.
- */
+/** The median gap between the newest completions; a long gap is idle time between batches, not speed. */
 export function estimateSecondsPerTrack(jobs: JobLike[]): null | number {
     const done = jobs
         .filter((job) => job.state === 'done')
@@ -163,47 +171,64 @@ export function estimateSecondsPerTrack(jobs: JobLike[]): null | number {
     return Math.max(1, gaps[Math.floor(gaps.length / 2)]);
 }
 
-/**
- * The "Clear list" mark for the recent strip: the newest finish time among the jobs that strip can show.
- * Jobs that finished at or before the mark stay hidden; anything that finishes later shows again. It is
- * taken from the jobs themselves (not the clock) so it is in the same units as `updated`. Returns 0 when
- * there is nothing to clear.
- */
+/** mubox queues the download before it marks a song found, so a downloads list read after that already has it. */
+export function lookupsMovedOn(
+    before: Partial<Record<string, number>> | undefined,
+    now: Partial<Record<string, number>>,
+): boolean {
+    const found = (counts: typeof before) => counts?.found ?? 0;
+    const waiting = (counts: typeof before) => (counts?.queued ?? 0) + (counts?.running ?? 0);
+    return found(now) !== found(before) || waiting(now) < waiting(before);
+}
+
+/** Taken from the jobs, not the clock, so it is in the same units as `updated`. */
 export function recentClearMark(jobs: JobLike[]): number {
     return jobs
-        .filter((job) => job.state === 'done' || isCopyJob(job))
+        .filter((job) => job.state === 'done' || job.state === 'skipped')
         .reduce((mark, job) => Math.max(mark, job.updated), 0);
 }
 
-/**
- * What the Downloader shows: what is happening now, what failed, and a short recent strip. Finished
- * history is not listed (it lives in the library tools) and plain "already in library" skips are
- * dropped: the Check step already showed that.
- */
-export function splitActivity<T extends JobLike>(jobs: T[], limit = RECENT_LIMIT): Activity<T> {
-    const of = (...states: JobState[]) => jobs.filter((job) => states.includes(job.state));
-    const oldestFirst = (a: T, b: T) => a.id - b.id;
-    const newestFirst = (a: T, b: T) => b.updated - a.updated || b.id - a.id;
+const FIND_WAITING = ['queued', 'running'];
+const FIND_FAILED = ['canceled', 'failed', 'not_found'];
 
+/** Open songs, plus what finished since batchStart and after `cleared` (Clear finished). */
+export function batchCounts(
+    jobs: { created: number; state: JobState; updated?: number }[],
+    finds: { created: number; state: string }[],
+    since = 0,
+    cleared = 0,
+): BatchCounts {
+    const openJobs = jobs.filter((job) => !['done', 'skipped'].includes(job.state));
+    const openFinds = finds.filter((find) => find.state !== 'found');
+    const start = batchStart(jobs, finds, since);
     return {
-        active: [...of('running').sort(oldestFirst), ...of('queued').sort(oldestFirst)],
-        failed: of('failed', 'canceled').sort(newestFirst),
-        recent: jobs
-            .filter((job) => job.state === 'done' || isCopyJob(job))
-            .sort(newestFirst)
-            .slice(0, limit),
+        done: Number.isFinite(start)
+            ? jobs.filter(
+                  (job) =>
+                      ['done', 'skipped'].includes(job.state) &&
+                      job.created >= start &&
+                      (job.updated ?? job.created) > cleared,
+              ).length
+            : 0,
+        failed: countStates(openJobs, ['canceled', 'failed']) + countStates(openFinds, FIND_FAILED),
+        toCheck: countStates(openFinds, ['needs_check']),
+        waiting:
+            countStates(openJobs, ['queued', 'running']) + countStates(openFinds, FIND_WAITING),
     };
 }
 
-/** The jobs the recent strip may show after a "Clear list": only those that finished after the mark. */
-export const afterClearMark = <T extends JobLike>(jobs: T[], mark: number) =>
-    mark > 0 ? jobs.filter((job) => job.updated > mark) : jobs;
-
-/** Counts for the one-line summary, from mubox's totals (not only the loaded jobs). */
-export function summarize(counts: Counts): ActivitySummary {
-    return {
-        failed: countOf(counts, 'failed', 'canceled'),
-        running: countOf(counts, 'running'),
-        waiting: countOf(counts, 'queued'),
-    };
+/** Download (`since`), or the oldest open song when that is earlier. Infinity when there is no batch. */
+export function batchStart(
+    jobs: { created: number; state: JobState }[],
+    finds: { created: number; state: string }[],
+    since = 0,
+): number {
+    const oldestOpen = Math.min(
+        ...jobs.filter((job) => !['done', 'skipped'].includes(job.state)).map((job) => job.created),
+        ...finds.filter((find) => find.state !== 'found').map((find) => find.created),
+    );
+    return since > 0 ? Math.min(since, oldestOpen) : oldestOpen;
 }
+
+const countStates = (items: { state: string }[], states: string[]) =>
+    items.filter((item) => states.includes(item.state)).length;
