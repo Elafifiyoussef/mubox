@@ -1033,16 +1033,25 @@ const SongPanel = ({ item, nested }: SongPanelProps) => {
             <div className={styles.actions}>
                 <RecheckButton checking={checking} onClick={recheck} />
                 <Button
+                    disabled={checking}
                     leftSection={<Icon icon="lock" />}
                     onClick={() => settle(item.id, every, () => rejectReview(item.id, true))}
                     variant="subtle"
                 >
                     {t('mubox.cleanup.neverTouch')}
                 </Button>
-                <Button onClick={() => settleSong(actions, item, 'reject')} variant="default">
+                <Button
+                    disabled={checking}
+                    onClick={() => settleSong(actions, item, 'reject')}
+                    variant="default"
+                >
                     {t('mubox.cleanup.reject')}
                 </Button>
-                <Button onClick={() => settleSong(actions, item, 'apply')} variant="filled">
+                <Button
+                    disabled={checking}
+                    onClick={() => settleSong(actions, item, 'apply')}
+                    variant="filled"
+                >
                     {t('mubox.cleanup.apply')}
                 </Button>
             </div>
@@ -1200,6 +1209,7 @@ const AlbumPanel = ({ item }: { item: AlbumReviewItem }) => {
                 <RecheckButton checking={checking} onClick={recheck} />
                 {blocked.length > 0 && (
                     <Button
+                        disabled={checking}
                         leftSection={<Icon icon="lockOpen" />}
                         onClick={() => act('unlock')}
                         variant="default"
@@ -1207,10 +1217,10 @@ const AlbumPanel = ({ item }: { item: AlbumReviewItem }) => {
                         {t('mubox.cleanup.album.unlock')}
                     </Button>
                 )}
-                <Button onClick={() => act('keep')} variant="default">
+                <Button disabled={checking} onClick={() => act('keep')} variant="default">
                     {t('mubox.cleanup.album.keep')}
                 </Button>
-                <Button onClick={() => act('apply')} variant="filled">
+                <Button disabled={checking} onClick={() => act('apply')} variant="filled">
                     {t('mubox.cleanup.album.apply')}
                 </Button>
             </div>

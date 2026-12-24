@@ -158,14 +158,14 @@ export const formatLength = (seconds?: null | number) =>
 /** The file's folder and name, which tell two copies with the same title apart. */
 const fileOf = (path: string) => path.split(/[\\/]/).slice(-2).join('/');
 
-/** Format, quality, length, size and file of one copy. */
+/** File, size, format, quality and length of one copy: what tells copies apart comes first. */
 const copyLine = (song: DuplicateSong) =>
     [
+        fileOf(song.path),
+        song.size ? formatSizeString(song.size) : null,
         song.codec,
         song.bitrate ? `${song.bitrate} kbps` : null,
         formatLength(song.duration),
-        song.size ? formatSizeString(song.size) : null,
-        fileOf(song.path),
     ]
         .filter(Boolean)
         .join(' · ');
@@ -271,7 +271,7 @@ const DuplicateCard = ({ canSplit, group }: { canSplit: boolean; group: Duplicat
                         </>
                     }
                     key={song.video_id}
-                    sub={[song.artist, song.album, copyLine(song)].filter(Boolean).join(' · ')}
+                    sub={[copyLine(song), song.artist, song.album].filter(Boolean).join(' · ')}
                     title={song.title}
                     videoId={song.video_id}
                 />
@@ -866,10 +866,20 @@ const LockList = ({
     }, [focused]);
 
     const [busy, setBusy] = useState(false);
+    // after an unlock the keyboard goes on with the row that takes its place
+    const list = useRef<HTMLUListElement>(null);
+    const refocus = useRef<null | number>(null);
+    useEffect(() => {
+        if (refocus.current === null) return;
+        const buttons = list.current?.querySelectorAll<HTMLButtonElement>('button[data-unlock]');
+        buttons?.[Math.min(refocus.current, buttons.length - 1)]?.focus();
+        refocus.current = null;
+    }, [locks]);
     const unlock = async (id: number) => {
         setBusy(true);
         try {
             await removeCleanupLock(id);
+            refocus.current = locks.findIndex((l) => l.id === id);
             toast.success({ message: t('mubox.cleanup.locks.unlocked') });
             invalidate();
         } catch (error) {
@@ -898,7 +908,7 @@ const LockList = ({
                 emptyTitle="mubox.cleanup.locks.empty"
                 query={query}
             >
-                <ul className={styles.list}>
+                <ul className={styles.list} ref={list}>
                     {locks.map((lock) => {
                         const song = lock.scope === 'song' || lock.scope === 'field';
                         const name = song
@@ -951,6 +961,7 @@ const LockList = ({
                                     <div className={listStyles.sub}>{sub}</div>
                                 </div>
                                 <Button
+                                    data-unlock
                                     disabled={busy}
                                     leftSection={<Icon icon="lockOpen" />}
                                     onClick={() => unlock(lock.id)}
