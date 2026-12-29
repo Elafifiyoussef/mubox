@@ -11,7 +11,7 @@ import { isSampleMode } from '/@/renderer/features/mubox/health/samples/sample-m
  * writes what it is sure about and keeps the rest for review on the Library Health page.
  */
 
-/** What AcoustID answered for a song: matched, weak, unknown, no_recording, bad_key, error, off, no_key, no_fpcalc or unreadable. */
+/** What AcoustID answered for a song: matched, weak, unknown, no_recording, bad_key, bad_user_key, no_user_key, error, off, no_key, no_fpcalc or unreadable. */
 export interface AcoustidAnswer {
     detail?: string;
     score?: number;
@@ -246,7 +246,12 @@ export interface CleanupSettings {
     download_albums: boolean;
     keep_feat: boolean;
     /** Which keys are set; the keys themselves never come back from the backend. */
-    keys: { acoustid_key: boolean; discogs_token: boolean; lastfm_key: boolean };
+    keys: {
+        acoustid_key: boolean;
+        acoustid_user_key: boolean;
+        discogs_token: boolean;
+        lastfm_key: boolean;
+    };
     listening: boolean;
     review_at: number;
     sources: Record<string, boolean>;
@@ -255,6 +260,7 @@ export interface CleanupSettings {
 export type CleanupSettingsChange = Partial<
     Omit<CleanupSettings, 'auto_apply_set' | 'keys'> & {
         acoustid_key: string;
+        acoustid_user_key: string;
         discogs_token: string;
         lastfm_key: string;
     }

@@ -65,6 +65,7 @@ test('what mubox refuses is not a link here either', () => {
         'https://vimeo.com/123',
         'https://www.youtube.com/watch?v=short',
         'https://www.youtube.com/playlist?list=LL', // liked, private
+        'https://www.youtube.com/playlist?list=PL!!', // not a list id
         'https://www.youtube.com/playlist?list=RDMM', // your own mix, needs sign-in
         'https://music.youtube.com/playlist?list=RDTMAK5uy_mbMKa8dmOr8Fz8ZbsCt6pWRCFl0cIDu5c',
         'https://www.youtube.com/@channel',

@@ -305,3 +305,65 @@ test('files added from this PC count for neither the batch nor the speed', () =>
     ];
     assert.equal(batchCounts(jobs, []).done, 1);
 });
+
+test('buildSelection: an album link never sends an owned song that is private or deleted', () => {
+    const album = {
+        album: true,
+        entries: [
+            { id: 'aaaaaaaaaaa', in_library: true, position: 1, selected: false, title: 'A' },
+            {
+                id: 'bbbbbbbbbbb',
+                in_library: true,
+                position: 2,
+                selected: false,
+                skip: 'Deleted video',
+                title: 'B',
+            },
+        ],
+        kind: 'playlist' as const,
+        playlist_id: 'OLAK5uy_x',
+        selected: true,
+        status: 'ok',
+        title: 'Album',
+        video_id: null,
+    };
+    assert.deepEqual(
+        buildSelection([album]).map((s) => s.video_id),
+        ['aaaaaaaaaaa'],
+    );
+});
+
+test('buildFinds: the songs of a YouTube list are downloads, never Spotify lookups', () => {
+    const list = {
+        entries: [{ id: 'ccccccccccc', position: 1, selected: true, title: 'One' }],
+        kind: 'playlist' as const,
+        playlist_id: 'PLx',
+        selected: true,
+        status: 'ok',
+        title: 'List',
+        video_id: null,
+    };
+    assert.deepEqual(buildFinds([list]), []);
+    assert.deepEqual(
+        buildSelection([list]).map((s) => s.video_id),
+        ['ccccccccccc'],
+    );
+});
+
+test('batchCounts: a song that finished at the moment of Clear finished stays cleared', () => {
+    const jobs = [
+        { created: 100, state: 'done' as const, updated: 120 },
+        { created: 101, state: 'done' as const, updated: 140 },
+    ];
+    // the clear mark is the newest finish (recentClearMark)
+    assert.equal(batchCounts(jobs, [], 90, 140).done, 0);
+});
+
+test('estimateSecondsPerTrack: idle gaps are left out even when there are more of them', () => {
+    const times = [3000, 2990, 2980, 2970, 2670, 2370, 2070, 1770]; // gaps 10, 10, 10, then 300 four times
+    assert.equal(estimateSecondsPerTrack(times.map((t, i) => job(i, 'done', t))), 10);
+});
+
+test('estimateEta: one minute exactly is a minute', () => {
+    assert.deepEqual(estimateEta(6, 10), { minutes: 1, unit: 'minutes' });
+});

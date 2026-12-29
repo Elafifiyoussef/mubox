@@ -32,7 +32,7 @@ import { toast } from '/@/shared/components/toast/toast';
 
 const SELFTEST_MODAL = 'mubox-cleanup-selftest';
 
-type KeyName = 'acoustid_key' | 'discogs_token' | 'lastfm_key';
+type KeyName = 'acoustid_key' | 'acoustid_user_key' | 'discogs_token' | 'lastfm_key';
 
 const showSelfTest = (checks: SelfTestCheck[]) =>
     openModal({
@@ -245,6 +245,17 @@ const CleanupOptions = ({ settings }: { settings: CleanupSettingsData }) => {
             ),
             description: t('mubox.cleanup.settings.acoustidKeyDescription'),
             title: t('mubox.cleanup.settings.acoustidKey'),
+        },
+        {
+            control: (
+                <KeyField
+                    isSet={settings.keys.acoustid_user_key}
+                    name="acoustid_user_key"
+                    onSave={save}
+                />
+            ),
+            description: t('mubox.cleanup.settings.acoustidUserKeyDescription'),
+            title: t('mubox.cleanup.settings.acoustidUserKey'),
         },
         {
             control: <KeyField isSet={settings.keys.lastfm_key} name="lastfm_key" onSave={save} />,

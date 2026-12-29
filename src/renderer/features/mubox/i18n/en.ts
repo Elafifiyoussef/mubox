@@ -119,6 +119,8 @@ export const muboxEn = {
         acoustid: {
             bad_key:
                 'AcoustID refused the key, so it did not look at this song. Check the key in Settings.',
+            bad_user_key:
+                'AcoustID refused your user key, so it did not look at this song. Check it in Settings.',
             error: 'AcoustID did not answer.',
             matched: 'AcoustID matched its sound ({{score}}%).',
             no_fpcalc:
@@ -126,6 +128,7 @@ export const muboxEn = {
             no_key: 'AcoustID did not run: no key is set in Settings.',
             no_recording:
                 'AcoustID knows this sound, but it is not linked to any song on MusicBrainz.',
+            no_user_key: 'AcoustID did not run: it needs your user key. Add it in Settings.',
             notRecorded: 'This card does not say what AcoustID answered. Recheck to find out.',
             off: 'AcoustID is turned off in Settings.',
             unknown: "AcoustID doesn't know this song's sound.",
@@ -538,6 +541,9 @@ export const muboxEn = {
             acoustidKey: 'AcoustID key',
             acoustidKeyDescription:
                 'Lets the cleanup recognise songs by their sound. Get a free application key at acoustid.org and paste it here. It is kept on this PC only.',
+            acoustidUserKey: 'AcoustID user key',
+            acoustidUserKeyDescription:
+                'Your own key from your account at acoustid.org. AcoustID needs it with the application key from 1 January 2027. It is kept on this PC only.',
             albumNames: 'Album names',
             albumNamesDescription:
                 'The name albums get in your files. Romanized uses an official Latin name, or the YouTube album’s Latin name, never a guess. The other name still finds the album in search. Songs change at their next look.',

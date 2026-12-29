@@ -1,9 +1,11 @@
 import { closeModal, openModal } from '@mantine/modals';
+import { useQueryClient } from '@tanstack/react-query';
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import { getMuboxErrorMessage } from '/@/renderer/features/mubox/api/client';
 import { useWrongSong } from '/@/renderer/features/mubox/api/mubox-api';
+import { afterMuboxChange } from '/@/renderer/features/mubox/batch/after-change';
 import '/@/renderer/features/mubox/i18n/register';
 import { ConfirmModal } from '/@/shared/components/modal/modal';
 import { Text } from '/@/shared/components/text/text';
@@ -19,12 +21,14 @@ const WrongSongBody = ({
     title: string;
 }) => {
     const { t } = useTranslation();
+    const queryClient = useQueryClient();
     const wrongSong = useWrongSong();
 
     const run = () =>
         wrongSong.mutate(jobId, {
             onError: (error) => toast.error({ message: getMuboxErrorMessage(error) }),
             onSuccess: (result) => {
+                afterMuboxChange(queryClient, { fast: true });
                 toast.success({
                     message: t(
                         result.state === 'needs_check'

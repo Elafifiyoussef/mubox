@@ -474,3 +474,30 @@ test('startPicksAfterMore: later songs start like the first ones, until you chan
     const after = more(changed, ...next);
     assert.equal(startPicksAfterMore(changed, after), after);
 });
+
+test('removeFound: taking out the only picked song leaves the list unpicked, not the whole list picked', () => {
+    const noted = startPicks(listed({}, entry(1), entry(2, { similar }), entry(3, { similar })));
+    assert.deepEqual(pickedIn(noted), [true, false, false]);
+    const [first] = foundItems([noted]);
+    const [left] = removeFound([noted], first.found as Ref);
+    assert.deepEqual(pickedIn(left), [false, false]);
+
+    const [, a] = refs(results());
+    const one = pickFound(pickFound(results(), a, false), refs(results())[2], false);
+    const [, b] = refs(one);
+    const only = pickFound(one, b, true);
+    assert.deepEqual(selected(only), [true, false, false, false]);
+    const after = removeFound(only, refs(only)[1]);
+    assert.deepEqual(
+        foundItems(after).map((item) => item.found?.picked),
+        [true, false, false],
+    );
+});
+
+test('activityItems: a song that finished at the moment of Clear finished stays cleared', () => {
+    const jobs = [job(5, 'done'), job(6, 'skipped', { updated: 9 }), job(7, 'running')];
+    const keys = activityItems(jobs, [], { cleared: 9, start: 5 }).map(
+        (item: { key: string }) => item.key,
+    );
+    assert.deepEqual(keys, ['job-7']);
+});

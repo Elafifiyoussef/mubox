@@ -53,7 +53,8 @@ export const NEW_WATCH: Watch = {
 
 export const STUCK_MS = 3 * 60_000;
 /** One late answer (the computer slept) counts no more than this. */
-const LONGEST_STEP_MS = 10_000;
+// more than the idle read of IDLE_MS (use-sidebar-status.ts), which is all there is while only lookups wait
+const LONGEST_STEP_MS = 65_000;
 const LOST_AFTER = 2;
 
 const move = (watch: Watch, { active, at, paused, progress }: Answer): Watch => {

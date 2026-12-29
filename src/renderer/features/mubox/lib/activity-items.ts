@@ -498,7 +498,11 @@ export function removeFound<C extends CheckedLike>(
     return checked.flatMap((item, index) => {
         if (index !== ref.item) return [item];
         const entries = (item.entries ?? []).filter((_, at) => at !== ref.entry);
-        return entries.some((entry) => !entry.skip) ? [{ ...item, entries }] : [];
+        if (!entries.some((entry) => !entry.skip)) return [];
+        // the last song picked one by one is gone: none picked would mean the whole list
+        const oneByOne = (list: typeof entries) => list.some((e) => e.selected && usable(e));
+        const emptied = oneByOne(item.entries ?? []) && !oneByOne(entries);
+        return [{ ...item, entries, selected: item.selected && !emptied }];
     });
 }
 

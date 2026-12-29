@@ -516,11 +516,13 @@ const CoverRow = ({ entry, onPick, pick, videoId }: CoverRowProps) => {
 
 const ACOUSTID_STATES = [
     'bad_key',
+    'bad_user_key',
     'error',
     'matched',
     'no_fpcalc',
     'no_key',
     'no_recording',
+    'no_user_key',
     'off',
     'unknown',
     'unreadable',

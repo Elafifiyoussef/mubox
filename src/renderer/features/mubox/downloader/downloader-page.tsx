@@ -170,6 +170,9 @@ export const DownloaderPage = () => {
                                 }),
                             });
                         }
+                        if (items.some((item) => item.maybe_more)) {
+                            toast.warn({ message: t('mubox.downloader.spotify.maybeMore') });
+                        }
 
                         setChecked((current) => {
                             if (mode.kind === 'new') return items;

@@ -81,3 +81,8 @@ test('Japanese is split where it changes, and the parts add up to both texts', (
         assert.equal(join('removed'), after);
     }
 });
+
+test('a text found inside a word is not taken as cut from it', () => {
+    assert.equal(marked('Hello World', 'lo World'), '[-Hello-]{+lo+} World');
+    assert.equal(marked('lo World', 'Hello World'), '[-lo-]{+Hello+} World');
+});

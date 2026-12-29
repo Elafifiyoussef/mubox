@@ -84,6 +84,14 @@ test('stuck: a computer that slept for an hour is not stuck', () => {
     assert.equal(downloaderKind(watch, 0, false), 'working');
 });
 
+test('stuck: only Spotify lookups waiting, read once a minute, are stuck after about 3 minutes', () => {
+    let watch = watchDownloads(NEW_WATCH, downloads(1000));
+    for (let at = 61_000; at <= 1000 + STUCK_MS + 60_000; at += 60_000) {
+        watch = watchDownloads(watch, downloads(at));
+    }
+    assert.equal(downloaderKind(watch, 0, false), 'stuck');
+});
+
 test('lost: two failed requests in a row, and only after mubox answered once', () => {
     assert.equal(downloaderKind(watchMiss(watchMiss(NEW_WATCH)), 0, false), 'idle');
     const once = watchMiss(watchDownloads(NEW_WATCH, downloads(1000, { active: false })));
@@ -119,4 +127,17 @@ test('health: a run with nothing to check ends without a word, unless it failed'
     const empty = (state: string) => run(2000, 'r2', state, { run: { id: 'r2', state, total: 0 } });
     assert.equal(healthKind(watchRun(old, empty('done')), 'done'), 'idle');
     assert.equal(healthKind(watchRun(old, empty('failed')), 'failed'), 'failed');
+});
+
+test('downloads: songs that finished while it was working make it done', () => {
+    let watch = watchDownloads(NEW_WATCH, downloads(1000, { finished: 5 }));
+    watch = watchDownloads(watch, downloads(4000, { finished: 8, progress: 'b' }));
+    watch = watchDownloads(watch, downloads(7000, { active: false, finished: 8 }));
+    assert.equal(downloaderKind(watch, 0, false), 'done');
+});
+
+test('health: a running check that stopped answering is stuck', () => {
+    const running = watchRun(NEW_WATCH, run(1000, 'r1', 'running'));
+    assert.equal(healthKind(running, 'running'), 'working');
+    assert.equal(healthKind(watchMiss(watchMiss(running)), 'running'), 'stuck');
 });

@@ -45,6 +45,21 @@ test('batchLabel', () => {
     assert.equal(batchLabel('Move to trash', 'delete', '', null), 'Move to trash');
 });
 
+test('batchLabel fits the 120 characters mubox takes, counted as it counts them', () => {
+    const long = batchLabel(
+        'Album from a playlist',
+        'playlist',
+        'u',
+        'A very long playlist title '.repeat(6),
+    );
+    assert.ok(Array.from(long).length <= 120, `${Array.from(long).length} characters`);
+    assert.ok(long.startsWith('Album from a playlist: A very long playlist title'));
+    const kana = batchLabel('Set album', 'album', 'ぼくのりりっくのぼうよみ'.repeat(10), null);
+    assert.ok(Array.from(kana).length <= 120);
+    const emoji = batchLabel('Set album', 'album', '🎵'.repeat(200), null);
+    assert.ok(Array.from(emoji).length <= 120 && !emoji.includes('\uFFFD'));
+});
+
 test('summarizeSkipped groups reasons', () => {
     assert.deepEqual(
         summarizeSkipped([

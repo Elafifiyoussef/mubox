@@ -1,6 +1,11 @@
 import { persist } from 'zustand/middleware';
 import { createWithEqualityFn } from 'zustand/traditional';
 
+import {
+    defaultSampleMode,
+    migrateSampleMode,
+    SAMPLE_MODE_VERSION,
+} from '/@/renderer/features/mubox/health/samples/sample-mode-saved';
 import { isTourRunning } from '/@/renderer/features/tours/store/tour.store';
 
 /**
@@ -32,16 +37,14 @@ interface SampleModeState {
 export const useSampleModeStore = createWithEqualityFn<SampleModeState>()(
     persist(
         (set) => ({
-            enabled: true,
-            scenario: 'done',
+            ...defaultSampleMode(),
             setEnabled: (enabled) => set({ enabled }),
             setScenario: (scenario) => set({ scenario }),
         }),
         {
-            // a switch saved off before it started on is turned on again once
-            migrate: (saved) => ({ ...(saved as SampleModeState), enabled: true }),
+            migrate: (saved, version) => migrateSampleMode(saved as SampleModeState, version),
             name: 'store_mubox_samples',
-            version: 2,
+            version: SAMPLE_MODE_VERSION,
         },
     ),
 );
