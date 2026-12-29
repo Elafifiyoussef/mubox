@@ -163,15 +163,6 @@
     font-weight: 500;
 }
 
-.card-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--theme-spacing-md);
-    padding: 0;
-    margin: 0;
-    list-style: none;
-}
-
 .group {
     display: flex;
     flex-direction: column;

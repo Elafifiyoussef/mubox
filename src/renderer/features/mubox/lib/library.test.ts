@@ -5,18 +5,9 @@ import { test } from 'node:test';
 // @ts-expect-error Node's test runner needs the explicit .ts extension; the app tsconfig does not allow it
 import * as library from './library.ts';
 
-const { directionOf, flipDirection, loadedSelectionState, rangeIds, toggleSelection } = library;
+const { rangeIds, toggleSelection } = library;
 
 const ids = ['a', 'b', 'c', 'd', 'e'];
-
-test('directionOf: natural direction per sort, an explicit order wins', () => {
-    assert.equal(directionOf('added', null), 'desc');
-    assert.equal(directionOf('date', null), 'desc');
-    assert.equal(directionOf('title', null), 'asc');
-    assert.equal(directionOf('artist', null), 'asc');
-    assert.equal(directionOf('title', 'desc'), 'desc');
-    assert.equal(flipDirection('asc'), 'desc');
-});
 
 test('rangeIds is inclusive in both directions and tolerates a missing anchor', () => {
     assert.deepEqual(rangeIds(ids, 1, 3), ['b', 'c', 'd']);
@@ -42,15 +33,4 @@ test('toggleSelection: shift selects a range, shift on a selected row clears it'
     // anchored on a different row, over an already partly selected range
     const merged = toggleSelection(new Set(['c']), ids, 4, 2, true);
     assert.deepEqual([...merged].sort(), ['c', 'd', 'e']);
-});
-
-test('loadedSelectionState', () => {
-    assert.deepEqual(loadedSelectionState(new Set(), ids), { all: false, partial: false });
-    assert.deepEqual(loadedSelectionState(new Set(['a']), ids), { all: false, partial: true });
-    assert.deepEqual(loadedSelectionState(new Set(ids), ids), { all: true, partial: false });
-    assert.deepEqual(loadedSelectionState(new Set(ids), []), { all: false, partial: false });
-    assert.deepEqual(loadedSelectionState(new Set(['zzz', ...ids]), ids), {
-        all: true,
-        partial: false,
-    });
 });

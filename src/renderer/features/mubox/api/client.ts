@@ -32,8 +32,6 @@ export class MuboxError extends Error {
     }
 }
 
-export const isMuboxError = (error: unknown): error is MuboxError => error instanceof MuboxError;
-
 export const getMuboxErrorMessage = (error: unknown): string =>
     error instanceof Error ? error.message : String(error);
 

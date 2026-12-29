@@ -14,9 +14,6 @@ export const MuboxPath = {
     TRASH: '/mubox/trash',
 } as const;
 
-/** Splat route registered once in the app router. */
-export const MUBOX_ROUTE_PATTERN = `${MuboxPath.ROOT}/*`;
-
 declare global {
     interface Window {
         /** Optional override of the mubox proxy prefix (settings.js), for non-root deployments. */

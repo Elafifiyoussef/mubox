@@ -25,10 +25,8 @@ import {
     LastBatch,
     MuboxTrackDetail,
     PauseState,
-    TagField,
     TrackIdsResponse,
     TrackSort,
-    TracksResponse,
     TrashPurgeResult,
     TrashResponse,
     TrashRestoreResult,
@@ -44,8 +42,6 @@ export const muboxKeys = {
     jobs: () => [...muboxKeys.all, 'jobs'] as const,
     lastBatch: () => [...muboxKeys.all, 'last-batch'] as const,
     me: () => [...muboxKeys.all, 'me'] as const,
-    session: () => [...muboxKeys.all, 'session'] as const,
-    tracks: (filter: TrackFilter) => [...muboxKeys.all, 'tracks', filter] as const,
     tracksAll: () => [...muboxKeys.all, 'tracks'] as const,
     trash: () => [...muboxKeys.all, 'trash'] as const,
 };
@@ -85,21 +81,6 @@ const trackPath = (videoId: string) => `/tracks/${encodeURIComponent(videoId)}`;
 export const uploadTrackCover = (videoId: string, image: Blob) =>
     muboxFetch<{ ok: boolean }>(`${trackPath(videoId)}/cover`, { method: 'PUT', upload: image });
 
-/** Back to the original YouTube cover mubox kept. */
-export const resetTrackCover = (videoId: string) =>
-    muboxFetch<{ ok: boolean }>(`${trackPath(videoId)}/cover/reset`, { method: 'POST' });
-
-/** PUT /albums/cover: one image for every file tagged with that album. */
-export const uploadAlbumCover = (album: string, image: Blob) =>
-    muboxFetch<{ files: number }>('/albums/cover', {
-        method: 'PUT',
-        query: { album },
-        upload: image,
-    });
-
-export const resetAlbumCover = (album: string) =>
-    muboxFetch<{ files: number }>('/albums/cover/reset', { body: { album }, method: 'POST' });
-
 export interface AddFilesResult {
     added: { path: string; title: string; video_id: string }[];
     skipped: { path: string; reason: string }[];
@@ -119,20 +100,6 @@ export const addLocalFiles = (paths: string[]) =>
 export const fetchTrackDetail = (videoId: string) =>
     muboxFetch<MuboxTrackDetail>(`/tracks/${encodeURIComponent(videoId)}`);
 
-/** PATCH /tracks/{id}: set some tags by hand (only the ones that changed). */
-export const patchTrack = (videoId: string, changes: Partial<Record<TagField, string>>) =>
-    muboxFetch<MuboxTrackDetail>(`/tracks/${encodeURIComponent(videoId)}`, {
-        body: changes,
-        method: 'PATCH',
-    });
-
-/** POST /tracks/{id}/revert: put these tags back to what the download came with. */
-export const revertTrack = (videoId: string, fields: TagField[]) =>
-    muboxFetch<MuboxTrackDetail>(`/tracks/${encodeURIComponent(videoId)}/revert`, {
-        body: { fields },
-        method: 'POST',
-    });
-
 /** POST /trash/purge: erases the trash folders for good. Name the tracks, or `all`. */
 export const purgeTrash = (target: { all: true } | { video_ids: string[] }) =>
     muboxFetch<TrashPurgeResult>('/trash/purge', { body: target, method: 'POST' });
@@ -142,8 +109,6 @@ export const restoreFromTrash = (ids: string[]) =>
         body: { video_ids: ids },
         method: 'POST',
     });
-
-export const TRACKS_PAGE_SIZE = 60;
 
 /** What the library list is showing. `album`: undefined = any, '' = no album, else that album. */
 export interface TrackFilter {
@@ -385,29 +350,6 @@ export const muboxLibraryQueries = {
             queryFn: async ({ signal }) =>
                 (await muboxFetch<{ last: LastBatch | null }>('/batch/last', { signal })).last,
             queryKey: muboxKeys.lastBatch(),
-            retry: false,
-        }),
-
-    /** GET /tracks, 60 at a time. */
-    tracks: (filter: TrackFilter) =>
-        infiniteQueryOptions<
-            TracksResponse,
-            Error,
-            InfiniteData<TracksResponse, number>,
-            ReturnType<typeof muboxKeys.tracks>,
-            number
-        >({
-            getNextPageParam: (last, pages) => {
-                const loaded = pages.reduce((n, page) => n + page.items.length, 0);
-                return loaded < last.total ? loaded : undefined;
-            },
-            initialPageParam: 0,
-            queryFn: ({ pageParam, signal }) =>
-                muboxFetch<TracksResponse>('/tracks', {
-                    query: { ...trackQuery(filter), limit: TRACKS_PAGE_SIZE, offset: pageParam },
-                    signal,
-                }),
-            queryKey: muboxKeys.tracks(filter),
             retry: false,
         }),
 };

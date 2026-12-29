@@ -55,9 +55,6 @@ export const sourceLabel = (source: null | string | undefined) =>
         ? i18n.t(`mubox.cleanup.sourceNames.${source}`)
         : (source ?? '');
 
-export const sameValue = (a: unknown, b: unknown) =>
-    JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-
 export const formatDate = (seconds: null | number | undefined) =>
     seconds ? new Date(seconds * 1000).toLocaleString() : '';
 

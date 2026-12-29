@@ -6,28 +6,15 @@ export const muboxEn = {
     addFiles: {
         added_one: '{{count}} file added to the library.',
         added_other: '{{count}} files added to the library.',
-        button: 'Add files...',
         hint: 'Add audio files from this PC',
         skipped_one: '{{name}} was not added: {{reason}}.',
         skipped_other: '{{count}} files were not added ({{name}}: {{reason}}).',
     },
     batch: {
         actions: {
-            album: 'Album',
-            albumEdit: 'Edit album…',
-            artist: 'Artist…',
-            date: 'Date…',
             trash: 'Move to trash…',
         },
-        albumModes: {
-            album: 'Name',
-            clear: 'Clear',
-            playlist: 'From playlist',
-            single: 'Track title',
-        },
         dialog: {
-            albumTitle: 'Edit album · {{count}} tracks',
-            albumTitleOne: 'Edit album · 1 track',
             apply: 'Apply to {{count}} tracks',
             applyOne: 'Apply to 1 track',
             cancel: 'Cancel',
@@ -87,11 +74,7 @@ export const muboxEn = {
             undoHint: 'You can undo this. Navidrome updates in about a minute.',
             undoThis: 'Undo this batch',
         },
-        toast: {
-            planFailed: 'Could not read the preview',
-        },
         undo: {
-            button: 'Undo last batch ({{count}})',
             confirm: 'Undo',
             editHint:
                 'Those tracks go back to the tags they had before. Only the last batch can be undone.',
@@ -250,8 +233,6 @@ export const muboxEn = {
         card: {
             changes_one: '{{count}} change',
             changes_other: '{{count}} changes',
-            collapse: 'Hide details',
-            expand: 'Show details',
             guess: 'a guess',
             ids: 'Song IDs',
             idsHelp:
@@ -275,7 +256,6 @@ export const muboxEn = {
             undone: 'Taken back. It is listed again.',
         },
         cover: {
-            current: 'Now',
             downloadFailed: "The cover couldn't be downloaded, so it stays on its card.",
             downloadFailedFrom:
                 "The cover from {{source}} couldn't be downloaded, so it stays on its card.",
@@ -351,7 +331,6 @@ export const muboxEn = {
             apply_other: 'Apply to the {{count}} songs',
             cards: 'Each song has its own card below. Applying to all of them uses what each card shows.',
         },
-        guess: 'guess',
         history: {
             accepted_one: '{{date}}: {{count}} change you accepted',
             accepted_other: '{{date}}: {{count}} changes you accepted',
@@ -720,27 +699,10 @@ export const muboxEn = {
             'If this is a mubox server, the app could not ask it who it is. Check the address, and on the desktop app turn on Ignore CORS and restart.',
     },
     cover: {
-        albumNote: 'The new cover goes on every song in "{{album}}", including copies made for it.',
-        cancel: 'Cancel',
-        changed: 'Cover changed',
-        choose: 'Choose image',
         crop: 'Crop artwork',
         cropApply: 'Use this crop',
         cropHint: 'Cover crop: drag to move, scroll or use the slider to zoom',
-        edit: 'Edit cover…',
         noImage: 'No cover to start from. Choose an image.',
-        reset: 'Reset to original',
-        resetHint: 'Put back the original YouTube cover',
-        save: 'Save',
-        saved: 'Navidrome shows it after its next scan, in about a minute.',
-        savedAlbum_one: '{{count}} file updated. Navidrome shows it after its next scan.',
-        savedAlbum_other: '{{count}} files updated. Navidrome shows it after its next scan.',
-        title: 'Edit cover',
-        titleAlbum: 'Edit album cover',
-        tooBig: 'This image is over 10 MB. Choose a smaller one.',
-        trackNote: 'Drag to move, zoom to fit. Copies of this song get the same cover.',
-        wasReset: 'Cover reset to the original',
-        wrongType: 'Choose a JPEG, PNG or WebP image.',
         zoom: 'Zoom',
     },
     downloader: {
@@ -857,7 +819,6 @@ export const muboxEn = {
             summary: {
                 failed: '{{count}} failed',
                 needsCheck: '{{count}} to check',
-                timeLeft: '{{eta}} left',
                 timeLeftHint:
                     'Time left, estimated from how fast recent downloads finished: {{eta}}',
                 waiting: '{{count}} waiting',
@@ -930,12 +891,10 @@ export const muboxEn = {
             underAMinute: 'under a minute',
         },
         results: {
-            download: 'Download',
             downloadCount: 'Download {{count}}',
             downloadHint:
                 '{{eta}} for these. {{waiting}} already in the queue: {{allEta}} until all are done.',
             inLibrary: 'In library',
-            loadMore: 'Load {{count}} more',
             loadMoreSongs: 'Load more songs',
             pick: 'Pick',
             pickAll: 'Pick all',
@@ -998,65 +957,9 @@ export const muboxEn = {
             title: 'Wrong song?',
         },
     },
-    editTags: {
-        cancel: 'Cancel',
-        fields: {
-            album: 'Album',
-            artist: 'Artist',
-            date: 'Date',
-            title: 'Title',
-            track: 'Track number',
-        },
-        notFound: 'This song is not in the library tools',
-        revert: 'Revert to download',
-        save: 'Save',
-        saved: 'Saved. Navidrome shows the new tags after its next scan.',
-        title: 'Edit tags',
-    },
     library: {
-        album: {
-            all: 'All albums',
-            label: 'Album',
-            none: 'No album ({{count}})',
-            noneShort: 'No album',
-            option: '{{album}} ({{count}})',
-        },
-        badge: {
-            albums: 'In {{count}} albums',
-            edited: 'Edited',
-            missing: 'File missing',
-        },
-        empty: {
-            filtered: 'No tracks match these filters.',
-            none: 'No tracks yet.',
-            noneAction: 'Download something',
-            search: 'No tracks match “{{q}}”.',
-        },
-        loading: 'Loading tracks',
-        loadMore: 'Load more',
-        search: 'Search title, artist or album',
         select: {
             all: 'Select all loaded tracks',
-            allMatching: 'Select all {{count}} matching',
-            allSelected: 'All {{count}} selected',
-            clear: 'Clear',
-            count_one: '{{count}} selected',
-            count_other: '{{count}} selected',
-            limit: '{{count}} selected (the limit)',
-            none: 'None selected',
-            toggle: 'Select',
-        },
-        sort: {
-            added: 'Recently added',
-            album: 'Album',
-            artist: 'Artist',
-            date: 'Upload date',
-            label: 'Sort by',
-            title: 'Title',
-        },
-        view: {
-            cards: 'Cards',
-            list: 'List',
         },
     },
     localApp: {
@@ -1122,10 +1025,7 @@ export const muboxEn = {
             'mubox keeps your music on this PC and plays it with no internet. Choose where the music goes and you are ready.',
     },
     menu: {
-        notMubox_one: '{{count}} selected song cannot be edited here and is left out',
-        notMubox_other: '{{count}} selected songs cannot be edited here and are left out',
         noTracks: 'No editable tracks found in this album',
-        title: 'Edit tracks',
     },
     nav: {
         download: 'Downloader',
@@ -1205,10 +1105,7 @@ export const muboxEn = {
         toChoose: '{{count}} to choose',
     },
     status: {
-        comingSoon: 'This page is being built.',
-        reachable: 'The library tools are reachable.',
         retry: 'Retry',
-        unauthorized: 'Sign in again to use the library tools.',
         unreachable: 'The library tools are not reachable right now.',
     },
     tours: {
@@ -1357,7 +1254,6 @@ export const muboxEn = {
         selected_one: '{{count}} track selected',
         selected_other: '{{count}} tracks selected',
         selectNone: 'Select tracks to restore them',
-        trashed: 'Deleted',
         undo: 'Undo last change',
     },
     update: {
