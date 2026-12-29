@@ -5,6 +5,7 @@ import {
     sampleBlob,
     SampleResult,
 } from '/@/renderer/features/mubox/health/samples/sample-api';
+import { errorDetail } from '/@/renderer/features/mubox/lib/error-detail';
 import { useAuthStore } from '/@/renderer/store/auth.store';
 
 export type MuboxErrorKind =
@@ -115,7 +116,7 @@ export async function muboxFetch<T>(path: string, options: MuboxRequestOptions =
     let fields: Record<string, unknown> | undefined;
     try {
         const json = await response.json();
-        if (typeof json?.detail === 'string') detail = json.detail;
+        detail = errorDetail(json, detail);
         if (json?.fields && typeof json.fields === 'object') fields = json.fields;
     } catch {
         // non-JSON body (for example an nginx error page)

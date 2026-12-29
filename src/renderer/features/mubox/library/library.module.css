@@ -84,6 +84,11 @@
     white-space: nowrap;
 }
 
+/* the title gives way, never a badge beside it */
+.title-line > :not(.title-text) {
+    flex-shrink: 0;
+}
+
 .sub {
     min-width: 0;
     overflow: hidden;

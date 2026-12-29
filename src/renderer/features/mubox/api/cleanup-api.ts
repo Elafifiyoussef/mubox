@@ -708,7 +708,7 @@ export const stopCleanupRun = () =>
 
 /** At app start: the backend runs only if the daily run is on and the last one is more than a day old. */
 export const startDailyCleanup = () =>
-    muboxFetch<{ started: boolean }>('/cleanup/auto', { method: 'POST' });
+    muboxFetch<{ started: CleanupRun | null }>('/cleanup/auto', { method: 'POST' });
 
 export interface AcceptResult {
     /** The cover that would not download (tried 3 times): its source, the link's host and why. */

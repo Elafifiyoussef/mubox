@@ -5,6 +5,10 @@ import { userInfo } from 'os';
 import { join, resolve } from 'path';
 
 import {
+    createDownloadCheck,
+    keepWaiting,
+} from '/@/main/features/core/local-library/download-check';
+import {
     gatewayOrigin,
     startGateway,
     stopGateway,
@@ -496,25 +500,26 @@ const rescan = async () => {
 
 // --- closing the window while a download runs ---
 
-/** True while the backend has downloads waiting or running. */
+const downloadCheck = createDownloadCheck(async (session: Session) => {
+    const body = await call(`${backend.url}/jobs`, { headers: bearer(session.token) });
+    return Array.isArray(body) ? body : (body?.jobs ?? []);
+});
+
+/** True while the backend has downloads waiting or running, null when it could not be asked. */
 const hasActiveDownloads = async () => {
     const account = getStoredAccount();
     const password = account && readPassword(account);
-    if (!account || !password || state !== 'running' || !backend.running) return false;
-    try {
-        const session = await login(account.username, password);
-        const body = await call(`${backend.url}/jobs`, { headers: bearer(session.token) });
-        const jobs: { state: string }[] = Array.isArray(body) ? body : (body?.jobs ?? []);
-        return jobs.some((job) => job.state === 'queued' || job.state === 'running');
-    } catch {
+    if (!account || !password || state !== 'running' || !backend.running) {
+        downloadCheck.forget();
         return false;
     }
+    return downloadCheck.run(() => login(account.username, password));
 };
 
 let quitTimer: NodeJS.Timeout | null = null;
 setInterval(() => {
     hasActiveDownloads().then((active) => {
-        if (active === downloading) return;
+        if (active === null || active === downloading) return;
         downloading = active;
         broadcast(); // Settings greys out "Change..." for the music folder while this is true
     });
@@ -527,8 +532,9 @@ export const isDownloading = () => downloading;
 export const quitAfterDownloads = (quit: () => void) => {
     if (quitTimer) return;
     log.info('Local app: staying in the tray until the downloads finish');
+    const waiting = keepWaiting(hasActiveDownloads);
     quitTimer = setInterval(async () => {
-        if (await hasActiveDownloads()) return;
+        if (await waiting()) return;
         cancelQuitAfterDownloads();
         quit();
     }, 5000);
@@ -555,9 +561,9 @@ const moveNow = async (wanted: string): Promise<LocalAppMoveResult> => {
     if (!from || !account || !password || state !== 'running') {
         return { error: 'mubox is not running' };
     }
-    if (await hasActiveDownloads()) {
-        return { error: 'Wait for the downloads to finish, then try again' };
-    }
+    const active = await hasActiveDownloads();
+    if (active === null) return { error: 'Could not check for running downloads, try again' };
+    if (active) return { error: 'Wait for the downloads to finish, then try again' };
     const to = resolve(wanted);
     let plan: MovePlan;
     try {

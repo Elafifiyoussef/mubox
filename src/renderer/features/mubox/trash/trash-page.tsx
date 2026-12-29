@@ -20,7 +20,7 @@ import { MuboxStateMessage } from '/@/renderer/features/mubox/components/mubox-s
 import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
 import { useLibrarySelection } from '/@/renderer/features/mubox/library/use-library-selection';
 import { openPurgeDialog } from '/@/renderer/features/mubox/trash/purge-dialog';
-import { trashProblem } from '/@/renderer/features/mubox/trash/trash-problem';
+import { restoreReasons, trashProblem } from '/@/renderer/features/mubox/trash/trash-problem';
 import { Badge } from '/@/shared/components/badge/badge';
 import { Button } from '/@/shared/components/button/button';
 import { Checkbox } from '/@/shared/components/checkbox/checkbox';
@@ -133,7 +133,7 @@ export const TrashPage = () => {
             }
             if (result.failed.length > 0) {
                 toast.error({
-                    message: result.failed[0].error,
+                    message: restoreReasons(result.failed),
                     title: t('mubox.trash.failed', { count: result.failed.length }),
                 });
             }
