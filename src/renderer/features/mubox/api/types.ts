@@ -117,8 +117,6 @@ export interface DownloadItem {
     video_id: string;
 }
 
-// --- library ------------------------------------------------------------------------------------------------
-
 export interface DownloadResponse {
     jobs: { job_id: number; state: string; video_id: string }[];
 }
@@ -165,7 +163,6 @@ export interface FindsAddResponse {
 export interface FindsResponse {
     counts: Partial<Record<FindState, number>>;
     finds: Find[];
-    /** Absent from older mubox. */
     pause?: PauseState;
 }
 
@@ -278,7 +275,6 @@ export interface TracksResponse {
     total: number;
 }
 
-/** A track moved to mubox's trash. Shape proposed to mubox, to be confirmed. */
 export interface TrashItem {
     album: null | string;
     artist: null | string;

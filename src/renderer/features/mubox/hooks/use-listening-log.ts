@@ -13,11 +13,6 @@ const send = (event: Parameters<typeof logListening>[0]) => {
     });
 };
 
-/**
- * Listening data, stage 1 of the roadmap: a "play" when a song starts, then a "complete" or a
- * "skip" (with where it stopped) when the next one starts. Saved by mubox on this PC only; the
- * backend drops events while the setting is off, and nothing is sent in private mode.
- */
 /** null: no song, or one that isn't logged (a podcast, private mode). */
 const logged = (song: QueueSong | undefined): ListenedSong | null =>
     !song?.id || !song._itemType.includes('song') || useAppStore.getState().privateMode
@@ -29,6 +24,11 @@ const logged = (song: QueueSong | undefined): ListenedSong | null =>
               title: song.name || null,
           };
 
+/**
+ * Listening data, stage 1 of the roadmap: a "play" when a song starts, then a "complete" or a
+ * "skip" (with where it stopped) when the next one starts. Saved by mubox on this PC only; the
+ * backend drops events while the setting is off, and nothing is sent in private mode.
+ */
 const useListeningLog = () => {
     // a song that plays without a change before it (restored at app start) is read from the player
     const [tracker] = useState(() =>
@@ -65,7 +65,7 @@ const ListeningLogInner = () => {
     return null;
 };
 
-/** Mounted next to the scrobble hook; does nothing unless this server has mubox. */
+/** Not mounted in 2.0 (listening data comes in 2.1); does nothing unless this server has mubox. */
 export const ListeningLogHook = () => {
     const { isSupported } = useMuboxAccess();
     if (!isSupported) return null;

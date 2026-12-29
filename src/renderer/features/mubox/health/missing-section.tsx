@@ -127,7 +127,6 @@ const AlbumCover = ({ album }: { album: AlbumMissing }) => {
 
 interface MissingTrackProps {
     album: AlbumMissing;
-    /** The backend keeps answers; an older one only lists. */
     canAnswer: boolean;
     track: AlbumMissingTrack;
 }

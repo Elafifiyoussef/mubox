@@ -8,7 +8,7 @@ import { ServerType } from '/@/shared/types/domain-types';
 // ids asked this session, so a server that is not a mubox server is asked only once
 const asked = new Set<string>();
 
-/** The gateway port of a mubox server (ADR-0013) for servers saved as the plain Navidrome address. */
+/** The gateway port of a mubox server for servers saved as the plain Navidrome address. */
 const GATEWAY_PORT = '9190';
 
 const candidateAddresses = (url: string): string[] => {
@@ -28,7 +28,7 @@ const candidateAddresses = (url: string): string[] => {
 
 /**
  * Desktop app: a server saved before the connect flow has no mubox address, so the mubox pages
- * (Downloader, Trash, Accounts) would never show. When such a server is selected, ask whether a
+ * (Downloader, Library Health, Trash) would never show. When such a server is selected, ask whether a
  * mubox server answers next to it and keep its address on the entry.
  */
 export const useMuboxServerProbe = () => {

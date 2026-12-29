@@ -93,7 +93,6 @@ const PurgeDialogBody = ({
 
 let counter = 0;
 
-/** Asks before erasing trashed tracks for good. Nothing is deleted until the user confirms. */
 export function openPurgeDialog(target: PurgeTarget, onDone?: () => void) {
     const modalId = `mubox-purge-${(counter += 1)}`;
     openModal({

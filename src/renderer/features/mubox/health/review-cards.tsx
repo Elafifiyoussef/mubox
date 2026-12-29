@@ -425,7 +425,6 @@ interface CoverRowProps {
     videoId: string;
 }
 
-/** What the backend takes as a cover (PUT /tracks/{id}/cover). */
 /**
  * The cover, as a row like the others: the cover now, then the picked one: a suggestion, a picture from
  * the PC, or a link to one.

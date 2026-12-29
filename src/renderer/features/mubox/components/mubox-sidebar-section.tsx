@@ -37,7 +37,7 @@ let autoFixAsked = false;
 
 /**
  * The library cleanup's daily run starts here, in the background, once per app start (the backend
- * skips it when it is off or already ran today), the question about auto-fix is asked here after a
+ * skips it when it is off or ran in the last day), the question about auto-fix is asked here after a
  * library's first run, and the summary behind the Library Health entry is kept fresh.
  */
 const useDailyCleanup = (isAdmin: boolean) => {
@@ -91,7 +91,6 @@ export const MuboxSidebarSection = ({ variant = 'expanded' }: MuboxSidebarSectio
     };
     // servers saved before the connect flow have no mubox address yet: find it (desktop app)
     useMuboxServerProbe();
-    // the mubox pages talk to the server: grey them out while it cannot be reached
 
     if (items.length === 0) return null;
 

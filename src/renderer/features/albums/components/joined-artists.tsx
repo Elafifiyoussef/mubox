@@ -13,7 +13,7 @@ export const JOINED_ARTISTS_MUTED_PROPS = {
 interface JoinedArtistsProps {
     artistName: string;
     artists: AlbumArtist[] | RelatedAlbumArtist[] | RelatedArtist[];
-    /** A name to show in small grey text right after the artist (the romanized one). */
+    /** By artist name: a second name shown after it (the romanized one). */
     artistSubs?: Record<string, null | string>;
     linkProps?: Partial<Omit<TextProps, 'children' | 'component' | 'to'>>;
     readOnly?: boolean;

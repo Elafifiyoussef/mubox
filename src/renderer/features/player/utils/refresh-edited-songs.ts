@@ -7,9 +7,7 @@ import { QueueSong, Song, SongDetailQuery } from '/@/shared/types/domain-types';
 
 /**
  * Songs whose tags were just written. The play queue keeps its own copy of each song, so once the
- * server has read the files again, the edited songs in the queue are loaded again: the player bar
- * then shows the new title and album, and its album link opens the album the song is on now. Only
- * those songs are loaded, never the whole queue.
+ * server has read the files again, only these songs of the queue are loaded again.
  */
 export interface EditedSongs {
     /** Album names as they were (an album card renames every song of the album). */
@@ -45,10 +43,8 @@ const wasEdited = (song: QueueSong) =>
     pending.songs.has(songKey(song.name, song.artistName)) ||
     (!!song.album && pending.albums.has(norm(song.album)));
 
-/** At most this many songs are asked for at once. */
 const PARALLEL = 4;
 
-/** The queue's songs that match, one per song id. */
 const queueSongs = (serverId: string, match: (song: QueueSong) => boolean) => {
     const found = new Map<string, QueueSong>();
     for (const song of Object.values(usePlayerStoreBase.getState().queue.songs)) {
@@ -57,7 +53,6 @@ const queueSongs = (serverId: string, match: (song: QueueSong) => boolean) => {
     return [...found.values()];
 };
 
-/** Reads the songs again from the server and puts them in the queue; returns them as they are now. */
 const reloadSongs = async (queryClient: QueryClient, serverId: string, songs: QueueSong[]) => {
     const fresh = new Map<string, Song>();
     for (let i = 0; i < songs.length; i += PARALLEL) {
@@ -87,7 +82,6 @@ const reloadSongs = async (queryClient: QueryClient, serverId: string, songs: Qu
     return fresh;
 };
 
-/** Loads the edited songs of the queue again from the server, then forgets them. */
 export const refreshEditedQueueSongs = async (queryClient: QueryClient, serverId: string) => {
     if (!hasEditedSongs()) return 0;
     const songs = queueSongs(serverId, wasEdited);

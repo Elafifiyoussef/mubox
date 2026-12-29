@@ -129,7 +129,7 @@ export async function muboxFetch<T>(path: string, options: MuboxRequestOptions =
     throw new MuboxError('http', response.status, detail, fields);
 }
 
-/** GET a file (an image) with the sign-in header. Throws a MuboxError like muboxFetch does. */
+/** GET a file with the sign-in header. Throws a MuboxError like muboxFetch does. */
 export async function muboxFetchBlob(
     path: string,
     query?: MuboxRequestOptions['query'],

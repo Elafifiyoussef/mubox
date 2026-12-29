@@ -49,7 +49,7 @@ export interface AlbumReviewItem {
         by?: 'length';
         current: null | string;
         folder: string;
-        /** Each song's title, artist and file as they are now (older backends don't send it). */
+        /** Each song's title, artist and file as they are now. */
         names?: Record<
             string,
             { artist: null | string; file?: null | string; title: null | string }
@@ -269,7 +269,7 @@ export type CleanupSettingsChange = Partial<
 export interface CleanupSong {
     album?: null | string;
     artist: null | string;
-    /** The file's name, for a song with no title (older backends don't send it). */
+    /** The file's name, for a song with no title. */
     file?: null | string;
     title: null | string;
     /** The track number the file has now. */
@@ -282,7 +282,7 @@ export interface CleanupStatus {
     last_finished: null | number;
     run: CleanupRun | null;
     running: boolean;
-    /** Stop was asked and the run ends after the song it is on (older backends don't send it). */
+    /** Stop was asked and the run ends after the song it is on. */
     stopping?: boolean;
 }
 
@@ -324,7 +324,7 @@ export interface DuplicateSong {
     artist: null | string;
     bitrate: null | number;
     codec: null | string;
-    /** false: the file has much less data than its length needs (cut off). Missing from an older backend. */
+    /** false: the file has much less data than its length needs (cut off). */
     complete?: boolean;
     duration: null | number;
     locked: boolean;
@@ -334,7 +334,6 @@ export interface DuplicateSong {
     video_id: string;
 }
 
-/** A song of your library, as a search finds it. */
 export type FoundSong = Pick<MuboxTrack, 'album' | 'artist' | 'duration' | 'title' | 'video_id'>;
 
 export interface HistoryChange {
@@ -415,7 +414,7 @@ export interface SelfTestCheck {
 export interface SongReviewItem {
     created: number;
     data: {
-        /** What fingerprinting answered; older cards don't have it. */
+        /** What fingerprinting answered. */
         acoustid?: AcoustidAnswer | null;
         fields: Record<string, { current: CleanupValue; options: CleanupOption[]; why: string }>;
         match?: null | {
@@ -527,7 +526,6 @@ export const cleanupQueries = {
             queryKey: cleanupKeys.artists(),
             refetchInterval: (query) => (query.state.data?.status.running ? RUN_POLL_MS : false),
         }),
-    /** The latest runs that changed something; `all`: every one of them (kept 90 days), for the search. */
     choices: () =>
         queryOptions({
             queryFn: ({ signal }) =>
@@ -545,6 +543,7 @@ export const cleanupQueries = {
             queryKey: cleanupKeys.duplicates(),
             retry: false,
         }),
+    /** The latest runs that changed something; `all`: every one of them (kept 90 days), for the search. */
     history: (all = false) =>
         queryOptions({
             placeholderData: keepPreviousData,
@@ -604,7 +603,6 @@ export const cleanupQueries = {
             queryKey: cleanupKeys.settings(),
             retry: false,
         }),
-    /** Polls every 2 s while a run is going, so the page shows its progress. */
     /** Songs of your library by name, to say which one a missing track is. */
     songSearch: (q: string) =>
         queryOptions({
@@ -645,8 +643,7 @@ export const useInvalidateCleanup = () => {
     };
 };
 
-/** `all`: look at every song again, also the ones already checked. */
-/** The run that started (or carries on). */
+/** `all`: look at every song again, also the ones already checked. Carries on a stopped run. */
 export const startCleanupRun = (all = false) =>
     muboxFetch<CleanupRun>(all ? '/cleanup/run?all=true' : '/cleanup/run', { method: 'POST' });
 
@@ -687,7 +684,6 @@ export const answerMissing = (body: {
     video_id?: string;
 }) => muboxFetch<{ ok: boolean }>('/cleanup/albums/missing/answer', { body, method: 'POST' });
 
-/** Forgets every answer about missing tracks, so they are listed again. */
 export const resetMissingAnswers = () =>
     muboxFetch<{ count: number; ok: boolean }>('/cleanup/albums/missing/reset', { method: 'POST' });
 
@@ -708,7 +704,7 @@ export const setNotSameAlbum = (videoIds: string[], undo = false) =>
 export const stopCleanupRun = () =>
     muboxFetch<{ stopping: boolean }>('/cleanup/stop', { method: 'POST' });
 
-/** At app start: the backend runs only if the daily run is on and none ran today. */
+/** At app start: the backend runs only if the daily run is on and the last one is more than a day old. */
 export const startDailyCleanup = () =>
     muboxFetch<{ started: boolean }>('/cleanup/auto', { method: 'POST' });
 
@@ -821,7 +817,6 @@ export const logListening = (event: {
 export const clearListening = () =>
     muboxFetch<{ deleted: number }>('/listening', { method: 'DELETE' });
 
-/** Saves the listening data as a file through the browser's download. */
 export const exportListening = async (format: 'csv' | 'json') => {
     const blob = await muboxFetchBlob('/listening/export', { format });
     const url = URL.createObjectURL(blob);
@@ -862,7 +857,6 @@ export const removeUploaderRule = (uploader: string) =>
 export const dismissUploaderSuggestion = (uploader: string) =>
     muboxFetch<unknown>('/cleanup/uploaders/dismiss', { body: { uploader }, method: 'POST' });
 
-/** Put a card's song on this release: album, track, date, cover and ids change together. */
 /** A track of a release, offered when none of them fits the song by itself. */
 export interface ReleaseTrack {
     disc: null | number;
@@ -873,8 +867,8 @@ export interface ReleaseTrack {
 }
 
 /**
- * Put the card's song on a release. `recording`: that track of it. `pick`: when no track fits, write nothing
- * and answer the release's tracks to choose from (older backends refuse instead).
+ * Put the card's song on a release: album, track, date, cover and ids change together. `recording`: that
+ * track of it. `pick`: when no track fits, write nothing and answer the release's tracks to choose from.
  */
 export const chooseRelease = (
     id: number,

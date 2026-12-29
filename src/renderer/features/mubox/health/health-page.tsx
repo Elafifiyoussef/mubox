@@ -275,7 +275,7 @@ export const HealthPage = () => {
         }
     }, [countsKey, queryClient, running]);
 
-    // the run's circle counts its songs from these two, so what the run changed reads them again too
+    // the run's circle counts its songs from the review and the history, so what the run changed reads them again too
     const applied = run?.applied;
     // the second click of a double-click would hit whatever slid under the mouse: it is ignored
     const lastClick = useRef({ at: 0, x: 0, y: 0 });

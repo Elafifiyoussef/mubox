@@ -5,14 +5,12 @@ import { CleanupCover, CleanupValue } from '/@/renderer/features/mubox/api/clean
 const isCover = (value: unknown): value is CleanupCover =>
     !!value && typeof value === 'object' && !Array.isArray(value) && 'sha1' in value;
 
-/** A tag value as text: lists joined, a cover as its size, an album source by its name, nothing as "empty". */
 /** A song without a title is shown by its file name, never by its id alone. */
 export const songName = (
     song: null | undefined | { file?: null | string; title?: null | string },
     id: string,
 ) => song?.title || song?.file || id;
 
-/** The last part of a file's path, for either kind of slash. */
 /** Parts of a line joined with " · ", each kept in its own direction, so a Hebrew or Arabic name keeps its place. */
 export const namesLine = (parts: (false | null | number | string | undefined)[]) =>
     parts
@@ -22,6 +20,7 @@ export const namesLine = (parts: (false | null | number | string | undefined)[])
 
 export const fileName = (path: null | string | undefined) => path?.split(/[\\/]/).pop() || null;
 
+/** A tag value as text: lists joined, a cover as its size, an album source by its name, nothing as "empty". */
 export const formatValue = (value: CleanupValue | { url: string }, field?: string): string => {
     if (value === null || value === undefined || value === '')
         return i18n.t('mubox.cleanup.noValue');

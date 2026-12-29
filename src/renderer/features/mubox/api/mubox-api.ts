@@ -48,7 +48,7 @@ export const muboxKeys = {
 
 export const TRASH_PAGE_SIZE = 60;
 
-/** GET /trash, newest first, 60 at a time. */
+/** Newest first. */
 export const muboxTrashQueries = {
     list: () =>
         infiniteQueryOptions<

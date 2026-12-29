@@ -173,7 +173,6 @@ const copyLine = (song: DuplicateSong) =>
         formatLength(song.duration),
     ]);
 
-/** How long the toast with Undo stays. */
 const UNDO_TOAST_MS = 15_000;
 
 /** One group of copies: its songs, best first, then Not a duplicate and Move the others to trash. */
@@ -665,7 +664,6 @@ const UndoConfirmBody = ({
 
 let undoCounter = 0;
 
-/** Asks before an undo writes anything; nothing changes until the user confirms. */
 const confirmUndo = (message: string, onConfirm: () => Promise<void>) => {
     const modalId = `mubox-cleanup-undo-${(undoCounter += 1)}`;
     openModal({

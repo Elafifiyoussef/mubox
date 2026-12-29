@@ -168,9 +168,9 @@ export const LinkComposer = ({ addFiles, isChecking, onCheck }: LinkComposerProp
     const input = useRef<HTMLInputElement>(null);
     // My Mix links already warned about, so a link left in the box warns once.
     const warned = useRef(new Set<string>());
-    // The ref also stops a second finish.
     const [editing, setEditing] = useState<null | number>(null);
     const [draft, setDraft] = useState('');
+    // The ref also stops a second finish.
     const editingRef = useRef<null | number>(null);
 
     useEffect(() => {

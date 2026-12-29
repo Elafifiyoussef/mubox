@@ -19,7 +19,7 @@ interface MuboxCoverProps {
     wide?: boolean;
 }
 
-/** Square cover tile: the 16:9 thumbnail is cropped to fill, a muted note shows when there is none. */
+/** Cover tile: the 16:9 thumbnail is cropped to fill, a muted note shows when there is none. */
 export const MuboxCover = ({ fill, videoId, wide }: MuboxCoverProps) => {
     const { failed, src } = useMuboxCoverSrc(videoId, fill || wide ? COVER_THUMB : COVER_TILE);
 
@@ -38,7 +38,7 @@ export const MuboxCover = ({ fill, videoId, wide }: MuboxCoverProps) => {
 };
 
 /**
- * The same square tile for a video that is not in the library yet: YouTube's own thumbnail (the medium one,
+ * The same tile for a video that is not in the library yet: YouTube's own thumbnail (the medium one,
  * cropped to fill), the muted note when there is none.
  */
 export const YoutubeCover = ({ fill, videoId }: { fill?: boolean; videoId: null | string }) => {

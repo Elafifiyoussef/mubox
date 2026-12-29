@@ -1,6 +1,6 @@
 import isElectron from 'is-electron';
 
-/** What a mubox server says about itself at `<address>/mubox/info` (ADR-0013, no sign-in needed). */
+/** What a mubox server says about itself at `<address>/mubox/info` (no sign-in needed). */
 export interface MuboxInfo {
     api: number;
     app: string;

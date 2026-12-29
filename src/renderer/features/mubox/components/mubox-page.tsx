@@ -11,9 +11,7 @@ import { PageErrorBoundary } from '/@/renderer/features/shared/components/page-e
 import { ScrollArea } from '/@/shared/components/scroll-area/scroll-area';
 
 interface MuboxPageProps {
-    /** Only mubox admins may use the page (trash). Every other page is for any signed-in user. */
     adminOnly?: boolean;
-    /** Content shown to users who may use the page. */
     children: ReactNode;
     /** Number shown as a badge next to the title (undefined while loading). */
     count?: number;

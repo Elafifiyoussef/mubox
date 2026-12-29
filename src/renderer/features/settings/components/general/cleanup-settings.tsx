@@ -318,6 +318,5 @@ export const CleanupSettings = memo(() => {
     const { isAdmin } = useMuboxAccess();
     const { data: settings } = useQuery({ ...cleanupQueries.settings(), enabled: isAdmin });
 
-    // the section only shows for mubox admins (General tab), and waits for the backend's settings
     return isAdmin && settings ? <CleanupOptions settings={settings} /> : <></>;
 });
