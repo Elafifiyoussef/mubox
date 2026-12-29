@@ -1,6 +1,8 @@
 import { persist } from 'zustand/middleware';
 import { createWithEqualityFn } from 'zustand/traditional';
 
+import { isTourRunning } from '/@/renderer/features/tours/store/tour.store';
+
 /**
  * Sample mode: Library Health shows made-up data in a chosen state instead of asking the backend, to look
  * at every screen with real-looking values. Nothing is sent to the backend while it is on.
@@ -47,8 +49,15 @@ export const useSampleModeStore = createWithEqualityFn<SampleModeState>()(
 /** `VITE_MUBOX_SAMPLES=true` keeps it on whatever the switch says. */
 const forcedOn = import.meta.env.VITE_MUBOX_SAMPLES === 'true';
 
-export const isSampleMode = () => forcedOn || useSampleModeStore.getState().enabled;
+const switchedOn = () => forcedOn || useSampleModeStore.getState().enabled;
+
+/** The tour shows the samples too, so each step has something to point at, also in a new library. */
+export const isSampleMode = () => switchedOn() || isTourRunning('health');
+
+/** Only the tour shows samples: nothing can be clicked, so a change on its way is a real one. */
+export const isTourSampleOnly = () => isTourRunning('health') && !switchedOn();
 
 export const useIsSampleMode = () => useSampleModeStore((state) => forcedOn || state.enabled);
 
-export const sampleScenario = () => useSampleModeStore.getState().scenario;
+export const sampleScenario = (): SampleScenario =>
+    isTourRunning('health') ? 'done' : useSampleModeStore.getState().scenario;

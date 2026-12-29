@@ -332,3 +332,21 @@ test('Restart all with the setting on lets feature tours start again', () => {
     const saved = restartAll(markFinished(defaultTourState(), feature, 1));
     assert.equal(shouldAutoStart(saved, feature, false), true);
 });
+
+test('a screen tour waits longer for its first step, because Help may still be opening the screen', () => {
+    const steps = [
+        { bodyKey: '', id: 'a', placement: 'top' as const, target: ['a'], titleKey: '' },
+    ];
+    const tour: Tour = { id: 't', kind: 'feature', screen: '/x', steps, titleKey: '', version: 1 };
+    assert.equal(logic.targetWait(tour, 0), logic.SCREEN_WAIT_MS);
+    assert.equal(logic.targetWait(tour, 1), logic.TARGET_WAIT_MS);
+    assert.equal(logic.targetWait({ ...tour, screen: undefined }, 0), logic.TARGET_WAIT_MS);
+});
+
+test('the highlight stays inside the list its target scrolls in', () => {
+    const box = { height: 290, left: 10, top: 340, width: 200 };
+    const list = { height: 80, left: 0, top: 330, width: 500 };
+    assert.deepEqual(logic.visiblePart(box, []), box);
+    assert.deepEqual(logic.visiblePart(box, [list]), { ...box, height: 70 });
+    assert.deepEqual(logic.visiblePart(box, [{ ...list, top: 900 }]), box);
+});

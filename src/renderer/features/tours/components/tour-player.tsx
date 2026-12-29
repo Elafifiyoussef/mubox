@@ -9,8 +9,11 @@ import { useTourActions, useTourStore } from '/@/renderer/features/tours/store/t
 import {
     isFirstStep,
     isLastStep,
+    Rect,
     stepPosition,
+    targetWait,
     tourKeyAction,
+    visiblePart,
     waitForTarget,
 } from '/@/renderer/features/tours/tour-logic';
 import { getTour } from '/@/renderer/features/tours/tour-registry';
@@ -23,14 +26,21 @@ import { Text } from '/@/shared/components/text/text';
 
 const HIGHLIGHT_PADDING = 4;
 
-interface Rect {
-    height: number;
-    left: number;
-    top: number;
-    width: number;
-}
-
 const query = (selector: string) => document.querySelector<HTMLElement>(selector);
+
+const toRect = (element: HTMLElement): Rect => {
+    const { height, left, top, width } = element.getBoundingClientRect();
+    return { height, left, top, width };
+};
+
+/** The lists an element scrolls in: what sticks out of them is not on screen. */
+const listsAround = (element: HTMLElement) => {
+    const lists: HTMLElement[] = [];
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+        if (/auto|scroll/.test(getComputedStyle(parent).overflowY)) lists.push(parent);
+    }
+    return lists;
+};
 
 export const TourPlayer = () => {
     const { t } = useTranslation();
@@ -38,6 +48,7 @@ export const TourPlayer = () => {
     const actions = useTourActions();
     const tour = run ? getTour(run.tourId) : undefined;
     const step = run && tour ? tour.steps[run.index] : undefined;
+    const timeout = run && tour ? targetWait(tour, run.index) : undefined;
     const [target, setTarget] = useState<HTMLElement | null>(null);
     const [rect, setRect] = useState<null | Rect>(null);
     const [lookup, setLookup] = useState(0);
@@ -46,36 +57,42 @@ export const TourPlayer = () => {
         setTarget(null);
         if (!step) return;
         let cancelled = false;
-        waitForTarget(step, query, { isCancelled: () => cancelled }).then((element) => {
+        waitForTarget(step, query, { isCancelled: () => cancelled, timeout }).then((element) => {
             if (cancelled) return;
             if (!element) {
                 actions.targetMissing();
                 return;
             }
-            element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
             setTarget(element);
         });
         return () => {
             cancelled = true;
         };
-    }, [actions, step, lookup]);
+    }, [actions, step, lookup, timeout]);
 
     useEffect(() => {
         setRect(null);
         if (!target) return;
         let frame = 0;
         let last = '';
+        const lists = listsAround(target);
         const track = () => {
             // the screen re-rendered the element: find it again
             if (!target.isConnected) {
                 setLookup((value) => value + 1);
                 return;
             }
-            const box = target.getBoundingClientRect();
-            const key = `${box.top}|${box.left}|${box.width}|${box.height}`;
+            const box = toRect(target);
+            const shown = visiblePart(box, lists.map(toRect));
+            const key = [box, shown].map((r) => [r.top, r.left, r.width, r.height]).join('|');
             if (key !== last) {
+                // again when the layout around it moved; the start of what is taller than its list
+                target.scrollIntoView({
+                    block: last && shown.height < box.height ? 'start' : 'nearest',
+                    inline: 'nearest',
+                });
                 last = key;
-                setRect({ height: box.height, left: box.left, top: box.top, width: box.width });
+                setRect(shown);
             }
             frame = requestAnimationFrame(track);
         };

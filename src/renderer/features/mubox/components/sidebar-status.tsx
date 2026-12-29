@@ -55,7 +55,7 @@ const useStatusText = ({ counts, done, kind, lost, run, total }: SidebarStatus) 
     }
     if (kind === 'working') {
         return {
-            hint: [run?.current, summary].filter(Boolean).join('\n'),
+            hint: summary,
             text: total > 0 ? `${done} / ${total}` : t('mubox.cleanup.runStarting'),
         };
     }

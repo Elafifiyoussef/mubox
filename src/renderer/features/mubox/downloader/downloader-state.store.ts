@@ -1,7 +1,9 @@
 import { createWithEqualityFn } from 'zustand/traditional';
 
+import { TOUR_CHECKED } from '/@/renderer/features/mubox/downloader/tour-sample';
 import { CheckedItem } from '/@/renderer/features/mubox/downloader/types';
 import { ParsedLink } from '/@/renderer/features/mubox/lib/links';
+import { useTourSample } from '/@/renderer/features/tours/hooks/use-feature-tour';
 
 /** An edited chip that is no valid link stays in place, marked, so it can be edited again; it is never checked. */
 export type LinkChip = InvalidChip | ParsedLink;
@@ -56,3 +58,9 @@ export const useDownloaderStore = createWithEqualityFn<DownloaderState>()((set) 
     setSince: (since) => set({ since }),
     since: 0,
 }));
+
+/** The songs found: the tour's own while it runs. */
+export const useCheckedItems = () => {
+    const checked = useDownloaderStore((state) => state.checked);
+    return useTourSample('downloader') ? TOUR_CHECKED : checked;
+};

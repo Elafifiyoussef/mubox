@@ -97,6 +97,9 @@ const song = (id: string) => {
     return { album, artist, seconds, title };
 };
 
+/** Also for the Downloader's tour. */
+export { song as sampleSong };
+
 // --- pictures ----------------------------------------------------------------------------------------------------
 
 const hue = (seed: string) => [...seed].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 7);

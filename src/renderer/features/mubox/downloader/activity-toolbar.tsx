@@ -133,7 +133,7 @@ export const ActivityToolbar = ({
     const filtered = list === 'activity' ? view.statuses.length > 0 : view.sources.length > 0;
 
     return (
-        <div className={styles.toolbar}>
+        <div className={styles.toolbar} data-tour="downloader-progress">
             <div className={styles.toolbarSide}>
                 {lead && (
                     <div className={styles.toolbarLead}>

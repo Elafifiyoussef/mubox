@@ -179,7 +179,7 @@ export const RunRing = ({
 
 /**
  * At the end of the tab bar: a circle of what came of the run's songs. While it runs, the circle fills up
- * next to how far it is; once it has ended, next to when. The counts are on hover (with the song it is on),
+ * next to how far it is; once it has ended, next to when. The counts are on hover,
  * and how it ended was in the toast. It follows the cards: a song moves on from "to review" once settled.
  */
 export const RunStatus = ({ className, run }: { className?: string; run: CleanupRun }) => {
@@ -228,7 +228,6 @@ export const RunStatus = ({ className, run }: { className?: string; run: Cleanup
         <Tooltip
             label={
                 <>
-                    {running && run.current && <div>{run.current}</div>}
                     {label}
                     {unreadable.names.map((name) => (
                         <div key={name}>{name}</div>

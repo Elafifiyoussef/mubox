@@ -55,22 +55,44 @@ const shrink = async (blob: Blob, width: number): Promise<Blob> => {
     }
 };
 
-const coverBlobUrl = (videoId: string, version: string, width?: number): Promise<string> => {
-    const key = `${videoId}|${version}|${width ?? 'full'}`;
+/** A picture asked for once, as a local URL. */
+const blobUrl = (key: string, load: () => Promise<Blob>): Promise<string> => {
     let promise = loaded.get(key);
     if (!promise) {
-        promise = turn(() =>
-            muboxFetchBlob(`/tracks/${encodeURIComponent(videoId)}/cover`, {
-                v: version || undefined,
-            }),
-        )
-            .then((blob) => (width ? shrink(blob, width) : blob))
-            .then((blob) => URL.createObjectURL(blob));
+        promise = turn(load).then((blob) => URL.createObjectURL(blob));
         // a failure (no cover yet, server down) is not remembered
         promise.catch(() => loaded.delete(key));
         loaded.set(key, promise);
     }
     return promise;
+};
+
+const coverBlobUrl = (videoId: string, version: string, width?: number): Promise<string> => {
+    return blobUrl(`${videoId}|${version}|${width ?? 'full'}`, async () => {
+        const blob = await muboxFetchBlob(`/tracks/${encodeURIComponent(videoId)}/cover`, {
+            v: version || undefined,
+        });
+        return width ? shrink(blob, width) : blob;
+    });
+};
+
+/** The cover a Library Health change replaced, from the copy kept for undo; null until loaded or when gone. */
+export const useOldCoverSrc = (changeId: number | undefined) => {
+    const [state, setState] = useState<{ id?: number; src: null | string }>({ src: null });
+    useEffect(() => {
+        if (changeId === undefined) return undefined;
+        let active = true;
+        blobUrl(`change|${changeId}`, () =>
+            muboxFetchBlob(`/cleanup/changes/${changeId}/cover`),
+        ).then(
+            (src) => active && setState({ id: changeId, src }),
+            () => active && setState({ id: changeId, src: null }),
+        );
+        return () => {
+            active = false;
+        };
+    }, [changeId]);
+    return state.id === changeId ? state.src : null;
 };
 
 /**

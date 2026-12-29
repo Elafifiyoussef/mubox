@@ -5,6 +5,11 @@ import styles from './health.module.css';
 import { Button } from '/@/shared/components/button/button';
 import { useElementSize } from '/@/shared/hooks/use-element-size';
 
+interface TabBarProps extends TabRowProps {
+    /** The anchor a tour points at. */
+    'data-tour'?: string;
+}
+
 interface TabRowProps {
     data: { count?: number; icon?: IconType; label: string; value: string }[];
     onChange: (value: string) => void;
@@ -42,8 +47,8 @@ export const TabRow = ({ compact, data, onChange, value }: TabsProps) => (
 );
 
 /** A page's tabs: a bar under its header, with a line below. */
-export const TabBar = (props: TabRowProps) => (
-    <div className={styles.bar}>
+export const TabBar = ({ 'data-tour': anchor, ...props }: TabBarProps) => (
+    <div className={styles.bar} data-tour={anchor}>
         <FittingTabRow {...props} />
     </div>
 );

@@ -37,6 +37,7 @@ import {
     ChangeText,
     CoverThumb,
 } from '/@/renderer/features/mubox/health/change-table';
+import { ChoicesItem, choiceTitle } from '/@/renderer/features/mubox/health/choices-list';
 import {
     fieldLabel,
     fileName,
@@ -172,6 +173,9 @@ const copyLine = (song: DuplicateSong) =>
         formatLength(song.duration),
     ]);
 
+/** How long the toast with Undo stays. */
+const UNDO_TOAST_MS = 15_000;
+
 /** One group of copies: its songs, best first, then Not a duplicate and Move the others to trash. */
 const DuplicateCard = ({ canSplit, group }: { canSplit: boolean; group: DuplicateGroup }) => {
     const { t } = useTranslation();
@@ -184,6 +188,22 @@ const DuplicateCard = ({ canSplit, group }: { canSplit: boolean; group: Duplicat
         .filter((s) => s.video_id !== group.keep && !s.locked)
         .map((s) => s.video_id);
 
+    /** Undo of Not a duplicate: the same song or group is listed again. The card may be gone by then. */
+    const listAgain = async (song?: DuplicateGroup['songs'][number]) => {
+        try {
+            if (song) {
+                await setSongApart(
+                    song.video_id,
+                    ids.filter((id) => id !== song.video_id),
+                    true,
+                );
+            } else await setNotDuplicate(ids, true);
+            invalidate();
+        } catch (error) {
+            toast.error({ message: getMuboxErrorMessage(error) });
+        }
+    };
+
     /** One song, or the whole group. */
     const notDuplicate = async (song?: DuplicateGroup['songs'][number]) => {
         setBusy(true);
@@ -195,6 +215,8 @@ const DuplicateCard = ({ canSplit, group }: { canSplit: boolean; group: Duplicat
                 );
             } else await setNotDuplicate(ids);
             toast.success({
+                action: { label: t('mubox.cleanup.history.undo'), onClick: () => listAgain(song) },
+                autoClose: UNDO_TOAST_MS,
                 message: song
                     ? t('mubox.cleanup.duplicates.oneDone', {
                           title: songName(
@@ -375,14 +397,33 @@ const AlbumSplitCard = ({ split }: { split: AlbumSplit }) => {
                     }),
                 });
             } else {
-                toast.success({ message: t('mubox.cleanup.albums.joined', { album }) });
+                toast.success({
+                    action: {
+                        label: t('mubox.cleanup.history.undo'),
+                        onClick: () =>
+                            act(async () =>
+                                showUndoResult(await undoCleanup({ run_id: result.run_id })),
+                            ),
+                    },
+                    autoClose: UNDO_TOAST_MS,
+                    message: t('mubox.cleanup.albums.joined', { album }),
+                });
             }
+        });
+
+    const listAgain = () =>
+        act(async () => {
+            await setNotSameAlbum(ids, true);
         });
 
     const notSame = () =>
         act(async () => {
             await setNotSameAlbum(ids);
-            toast.success({ message: t('mubox.cleanup.albums.notSameDone') });
+            toast.success({
+                action: { label: t('mubox.cleanup.history.undo'), onClick: listAgain },
+                autoClose: UNDO_TOAST_MS,
+                message: t('mubox.cleanup.albums.notSameDone'),
+            });
         });
 
     return (
@@ -545,6 +586,7 @@ const HistoryChangeRow = ({
                     {change.old && (
                         <CoverThumb
                             change="removed"
+                            changeId={change.id}
                             cover={change.old as CleanupCover}
                             live={undone}
                             undone={undone}
@@ -757,7 +799,7 @@ const RunItem = ({ run, songs }: { run: HistoryRun; songs: HistoryRun['songs'] }
 
     return (
         <Accordion.Item value={run.id}>
-            <div className={styles.foldLine}>
+            <div className={styles.foldLine} data-tour="health-history">
                 <Accordion.Control>
                     <div className={styles.foldLabel}>
                         {t(
@@ -822,10 +864,17 @@ export const HistorySection = () => {
     const query = useQuery(cleanupQueries.history(search.trim() !== ''));
     const runs = useMemo(() => query.data?.runs ?? [], [query.data]);
     const shown = useMemo(() => searchHistory(runs, search, fieldLabel), [runs, search]);
+    const allChoices = useQuery(cleanupQueries.choices()).data?.items ?? [];
+    const wanted = search.trim().toLowerCase();
+    const choices = allChoices.filter((c) =>
+        [choiceTitle(c), c.album, ...c.songs.flatMap((s) => [s.artist, s.album])].some((text) =>
+            (text ?? '').toLowerCase().includes(wanted),
+        ),
+    );
 
     return (
         <ListState
-            empty={runs.length === 0 && !search}
+            empty={runs.length === 0 && allChoices.length === 0 && !search}
             emptyTitle="mubox.cleanup.history.empty"
             query={query}
         >
@@ -837,7 +886,7 @@ export const HistorySection = () => {
                         value={search}
                     />
                 </div>
-                {shown.length === 0 ? (
+                {shown.length === 0 && choices.length === 0 ? (
                     <MuboxStateMessage
                         icon="search"
                         title={t('mubox.cleanup.history.noMatch', { search: search.trim() })}
@@ -849,6 +898,7 @@ export const HistorySection = () => {
                         defaultValue={shown[0]?.run.id}
                         key={search.trim()}
                     >
+                        {choices.length > 0 && <ChoicesItem choices={choices} />}
                         {shown.map(({ run, songs }) => (
                             <RunItem key={run.id} run={run} songs={songs} />
                         ))}
@@ -1007,6 +1057,7 @@ const LockList = ({
                         return (
                             <li
                                 className={clsx(styles.row, lock.id === focused && styles.rowFocus)}
+                                data-tour="health-lock"
                                 key={lock.id}
                                 ref={lock.id === focused ? focusRow : undefined}
                             >

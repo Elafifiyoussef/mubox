@@ -94,4 +94,7 @@ export const useTourStore = createWithEqualityFn<TourStore>()(
     ),
 );
 
+/** Outside React: whether this tour runs now. */
+export const isTourRunning = (tourId: string) => useTourStore.getState().run?.tourId === tourId;
+
 export const useTourActions = () => useTourStore((state) => state.actions);

@@ -5,8 +5,13 @@ import { useTranslation } from 'react-i18next';
 import styles from './health.module.css';
 
 import { CleanupCover } from '/@/renderer/features/mubox/api/cleanup-api';
+import { CoverButton } from '/@/renderer/features/mubox/health/cover-viewer';
 import { fieldLabel } from '/@/renderer/features/mubox/health/format';
-import { COVER_TILE, useMuboxCoverSrc } from '/@/renderer/features/mubox/hooks/use-mubox-cover';
+import {
+    COVER_TILE,
+    useMuboxCoverSrc,
+    useOldCoverSrc,
+} from '/@/renderer/features/mubox/hooks/use-mubox-cover';
 import { diffText } from '/@/renderer/features/mubox/lib/text-diff';
 import { Icon } from '/@/shared/components/icon/icon';
 import { Table } from '/@/shared/components/table/table';
@@ -75,30 +80,36 @@ export const ChangeTable = ({ children }: { children: ReactNode }) => (
 );
 
 /**
- * A cover as a thumbnail and its size, marked like text when it goes or comes. The song's cover file is
- * only the one it has now, so a cover that isn't on the song any more (live false) shows as an empty box
- * with its size.
+ * A cover as a thumbnail and its size, marked like text when it goes or comes; a click opens it in full.
+ * The song's cover file is only the one it has now. A cover that isn't on the song any more (live false) is
+ * the copy kept for undo when `changeId` names its change, else an empty box with its size.
  */
 export const CoverThumb = ({
     change,
+    changeId,
     cover,
     live = true,
     undone,
     videoId,
 }: {
     change?: 'added' | 'removed';
+    changeId?: number;
     cover: CleanupCover | null;
     live?: boolean;
     undone?: boolean;
     videoId: string;
 }) => {
     const { t } = useTranslation();
-    const { failed, src } = useMuboxCoverSrc(videoId, COVER_TILE);
+    const now = useMuboxCoverSrc(live ? videoId : undefined, COVER_TILE);
+    const old = useOldCoverSrc(live ? undefined : changeId);
+    const src = live ? !now.failed && now.src : old;
     const Size = change ? (change === 'added' ? 'ins' : 'del') : 'span';
     return (
         <span className={clsx(styles.thumb, undone && styles.changeUndone)}>
-            {live && cover && !failed && src ? (
-                <img alt="" decoding="async" loading="lazy" src={src} />
+            {cover && src ? (
+                <CoverButton src={live ? undefined : src} videoId={live ? videoId : undefined}>
+                    <img alt="" decoding="async" loading="lazy" src={src} />
+                </CoverButton>
             ) : (
                 <span className={styles.thumbEmpty}>
                     <Icon color="muted" icon="emptySongImage" size="lg" />

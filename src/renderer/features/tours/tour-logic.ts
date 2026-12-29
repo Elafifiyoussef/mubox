@@ -7,12 +7,21 @@ import type {
     TourStep,
 } from './tour-types';
 
+export interface Rect {
+    height: number;
+    left: number;
+    top: number;
+    width: number;
+}
+
 export type TourDirection = -1 | 1;
 
 export type TourKeyAction = 'back' | 'next' | 'skip';
 
 export const TARGET_WAIT_MS = 1500;
 export const TARGET_POLL_MS = 100;
+/** A feature tour's first step, when Help opens the tour's screen: that may still have to load. */
+export const SCREEN_WAIT_MS = 5000;
 
 export const defaultTourState = (): TourSavedState => ({
     autoOffer: true,
@@ -134,6 +143,21 @@ export const tourKeyAction = (key: string): null | TourKeyAction => {
     return null;
 };
 
+/** The part of a target its scrolling lists leave visible; all of it when they hide it completely. */
+export const visiblePart = (box: Rect, lists: Rect[]): Rect => {
+    let { left, top } = box;
+    let right = box.left + box.width;
+    let bottom = box.top + box.height;
+    for (const list of lists) {
+        left = Math.max(left, list.left);
+        top = Math.max(top, list.top);
+        right = Math.min(right, list.left + list.width);
+        bottom = Math.min(bottom, list.top + list.height);
+    }
+    if (right <= left || bottom <= top) return box;
+    return { height: bottom - top, left, top, width: right - left };
+};
+
 export const anchorSelector = (anchor: string) => `[data-tour="${anchor}"]`;
 
 export const findTarget = <T>(step: TourStep, query: (selector: string) => null | T) => {
@@ -143,6 +167,9 @@ export const findTarget = <T>(step: TourStep, query: (selector: string) => null 
     }
     return null;
 };
+
+export const targetWait = (tour: Tour, index: number) =>
+    tour.screen && index === 0 ? SCREEN_WAIT_MS : TARGET_WAIT_MS;
 
 export const waitForTarget = async <T>(
     step: TourStep,

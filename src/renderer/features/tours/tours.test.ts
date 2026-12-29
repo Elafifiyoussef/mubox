@@ -90,6 +90,37 @@ test('tours are well formed: version, steps, placements, unique step ids', async
     }
 });
 
+test('every feature tour starts on its own screen, which is a mubox page', async () => {
+    const constants = readFileSync(join(rendererRoot, 'features', 'mubox', 'constants.ts'), 'utf8');
+    for (const { tour } of await loadTours()) {
+        if (tour.kind !== 'feature') continue;
+        assert.ok(constants.includes(`'${tour.screen}'`), `${tour.screen} is no mubox page`);
+        const starts = appSource.filter((source) => source.includes(`useFeatureTour('${tour.id}'`));
+        assert.equal(starts.length, 1, `one screen starts ${tour.id}`);
+    }
+});
+
+test('the 2.0 screens have a tour each', async () => {
+    const ids = (await loadTours()).map(({ tour }) => tour.id);
+    assert.deepEqual(ids.sort(), ['downloader', 'health', 'navigation']);
+});
+
+test('the tabs Library Health opens for its tour belong to steps of that tour', async () => {
+    const health = (await loadTours()).find(({ tour }) => tour.id === 'health')!.tour;
+    const page = readFileSync(
+        join(rendererRoot, 'features', 'mubox', 'health', 'health-page.tsx'),
+        'utf8',
+    );
+    const map = page.match(/const TOUR_SECTIONS[^{]*\{([^}]*)\}/)?.[1] ?? '';
+    const steps = [...map.matchAll(/(\w+): '/g)].map((match) => match[1]);
+    assert.ok(steps.length > 0);
+    for (const id of steps)
+        assert.ok(
+            health.steps.some((step) => step.id === id),
+            id,
+        );
+});
+
 test('there is exactly one first-launch tour', async () => {
     const firstLaunch = (await loadTours()).filter(({ tour }) => tour.kind === 'first-launch');
     assert.equal(firstLaunch.length, 1);

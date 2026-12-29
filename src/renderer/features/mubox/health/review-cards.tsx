@@ -38,6 +38,7 @@ import {
     ChangeText,
     CoverThumb,
 } from '/@/renderer/features/mubox/health/change-table';
+import { CoverButton } from '/@/renderer/features/mubox/health/cover-viewer';
 import {
     fieldLabel,
     formatValue,
@@ -399,14 +400,16 @@ const CoverPreview = ({ url }: { url: null | string }) => {
         <span className={styles.coverPreview}>
             <span className={styles.previewBox}>
                 {url ? (
-                    <img
-                        alt=""
-                        decoding="async"
-                        key={attempt}
-                        loading="lazy"
-                        onError={() => setFailed(true)}
-                        src={previewUrl(url)}
-                    />
+                    <CoverButton src={url}>
+                        <img
+                            alt=""
+                            decoding="async"
+                            key={attempt}
+                            loading="lazy"
+                            onError={() => setFailed(true)}
+                            src={previewUrl(url)}
+                        />
+                    </CoverButton>
                 ) : (
                     <Icon color="muted" icon="emptySongImage" />
                 )}

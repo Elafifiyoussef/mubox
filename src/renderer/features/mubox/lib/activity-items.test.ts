@@ -17,6 +17,8 @@ import {
     removeFound,
     shortError,
     sortItems,
+    startPicks,
+    startPicksAfterMore,
     toggleChoice,
     // @ts-expect-error Node's test runner needs the explicit .ts extension; the app tsconfig does not allow it
 } from './activity-items.ts';
@@ -275,8 +277,12 @@ test('linkError: a list or Spotify song that is not there says so for its kind',
 
 type Checked = Parameters<typeof pickAllFound>[0][number];
 type Ref = Parameters<typeof pickFound>[1];
+type Similar = { artist: string; title: string; video_id: string };
 
-const entry = (position: number, extra: { in_library?: boolean; skip?: string } = {}) => ({
+const entry = (
+    position: number,
+    extra: { in_library?: boolean; similar?: Similar; skip?: string } = {},
+) => ({
     id: `vid${String(position).padStart(8, '0')}`,
     position,
     selected: false,
@@ -412,4 +418,59 @@ test('files added from this PC are in Recently downloaded, not in Activity', () 
         ['job-6'],
     );
     assert.equal(recentItems(jobs).length, 2);
+});
+
+const similar: Similar = { artist: 'Band', title: 'Song 2', video_id: 'otherUpload' };
+const listed = (extra: Partial<Checked>, ...entries: ReturnType<typeof entry>[]): Checked => ({
+    ...results()[1],
+    entries,
+    ...extra,
+});
+const pickedIn = (item: Checked) => foundItems([item]).map((found) => found.found?.picked);
+
+test('startPicks: a song the library has from another upload is noted and starts unpicked', () => {
+    const list = startPicks(listed({}, entry(1), entry(2, { similar }), entry(3)));
+    assert.deepEqual(pickedIn(list), [true, false, true]);
+    assert.deepEqual(foundItems([list])[1].found?.similar, similar);
+    assert.equal(foundItems([{ ...results()[0], duration: 210 }])[0].duration, 210);
+    assert.equal(foundItems([list])[1].found?.owned, false);
+    const [, second] = foundItems([list]);
+    const [on] = pickFound([list], second.found as Ref, true);
+    assert.deepEqual(pickedIn(on), [true, true, true]);
+    const video = startPicks({ ...results()[0], similar });
+    assert.deepEqual(pickedIn(video), [false]);
+});
+
+test('startPicks: nothing is picked when every song is one of those; an album keeps all its songs', () => {
+    const songs = [entry(1, { similar }), entry(2, { similar })];
+    assert.deepEqual(pickedIn(startPicks(listed({}, ...songs))), [false, false]);
+    assert.deepEqual(pickedIn(startPicks(listed({ album: true }, ...songs))), [true, true]);
+    const plain = listed({}, entry(1), entry(2));
+    assert.equal(startPicks(plain), plain);
+});
+
+test('startPicksAfterMore: later songs start like the first ones, until you change the picks', () => {
+    const more = (item: Checked, ...entries: ReturnType<typeof entry>[]): Checked => ({
+        ...item,
+        entries: [...(item.entries ?? []), ...entries],
+    });
+    const next = [entry(3), entry(4, { similar })];
+    const whole = startPicks(listed({}, entry(1), entry(2)));
+    assert.deepEqual(pickedIn(startPicksAfterMore(whole, more(whole, ...next))), [
+        true,
+        true,
+        true,
+        false,
+    ]);
+    const noted = startPicks(listed({}, entry(1), entry(2, { similar })));
+    assert.deepEqual(pickedIn(startPicksAfterMore(noted, more(noted, ...next))), [
+        true,
+        false,
+        true,
+        false,
+    ]);
+    const [, second] = foundItems([noted]);
+    const [changed] = pickFound([noted], second.found as Ref, true);
+    const after = more(changed, ...next);
+    assert.equal(startPicksAfterMore(changed, after), after);
 });

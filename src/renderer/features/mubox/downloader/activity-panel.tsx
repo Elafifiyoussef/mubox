@@ -42,7 +42,10 @@ import {
 import { BatchRing } from '/@/renderer/features/mubox/downloader/batch-ring';
 import { openChooseSongDialog } from '/@/renderer/features/mubox/downloader/choose-song-dialog';
 import { openConfirmDialog } from '/@/renderer/features/mubox/downloader/confirm-dialog';
-import { useDownloaderStore } from '/@/renderer/features/mubox/downloader/downloader-state.store';
+import {
+    useCheckedItems,
+    useDownloaderStore,
+} from '/@/renderer/features/mubox/downloader/downloader-state.store';
 import { useDownloaderViewStore } from '/@/renderer/features/mubox/downloader/downloader-view.store';
 import { formatDuration } from '/@/renderer/features/mubox/downloader/format-duration';
 import { useRecentClearStore } from '/@/renderer/features/mubox/downloader/recent-clear.store';
@@ -51,6 +54,7 @@ import { CheckedItem } from '/@/renderer/features/mubox/downloader/types';
 import { useEta } from '/@/renderer/features/mubox/downloader/use-eta';
 import { useOpenInLibrary } from '/@/renderer/features/mubox/downloader/use-open-in-library';
 import { openWrongSongDialog } from '/@/renderer/features/mubox/downloader/wrong-song-dialog';
+import { SAMPLE_PREFIX } from '/@/renderer/features/mubox/health/samples/sample-data';
 import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
 import { COVER_THUMB, useMuboxCoverSrc } from '/@/renderer/features/mubox/hooks/use-mubox-cover';
 import {
@@ -62,6 +66,7 @@ import {
     foundItems,
     isFinished,
     itemSources,
+    ItemStatus,
     keepSame,
     pickAllFound,
     pickFound,
@@ -687,6 +692,15 @@ const useCardStatus = (item: Item): null | { hint?: string; kind: MarkKind; labe
     };
 };
 
+/** The library seems to have this song from another upload; it can still be downloaded. */
+const useSimilarNote = (item: Item): null | string => {
+    const { t } = useTranslation();
+    const similar = item.found?.owned ? null : item.found?.similar;
+    return similar
+        ? t('mubox.downloader.results.similar', { title: similar.title || item.title })
+        : null;
+};
+
 const ItemMenu = ({ menu }: { menu: ToolbarAction[] }) => {
     const { t } = useTranslation();
     if (menu.length === 0) return null;
@@ -770,6 +784,8 @@ const LibraryCardCover = ({ videoId }: { videoId: string }) => {
 const CardCover = ({ item }: { item: Item }) =>
     isFinished(item.status) && item.job ? (
         <LibraryCardCover videoId={item.job.video_id} />
+    ) : item.videoId?.startsWith(SAMPLE_PREFIX) ? (
+        <LibraryCardCover videoId={item.videoId} />
     ) : (
         <CardImage
             src={
@@ -816,11 +832,17 @@ const CardTitle = ({ item }: { item: Item }) => {
 };
 
 const ActivityCard = memo(({ item, marks = true }: { item: Item; marks?: boolean }) => {
+    const { t } = useTranslation();
     const { busy, chip, menu } = useItemActions(item);
     const cardStatus = useCardStatus(item);
     const status = marks ? cardStatus : null;
     const setChecked = useDownloaderStore((state) => state.setChecked);
-    const meta = [item.artist, formatDuration(item.duration)].filter(Boolean).join(' · ');
+    const similar = useSimilarNote(item);
+    const parts = [item.artist, formatDuration(item.duration)];
+    const meta = (similar ? [t('mubox.downloader.results.similarShort')] : parts)
+        .filter(Boolean)
+        .join(' · ');
+    const hint = [similar, ...parts].filter(Boolean).join(' · ');
     const picked = Boolean(item.found?.picked);
     const { found } = item;
     const pickable = Boolean(found && !found.owned);
@@ -873,7 +895,7 @@ const ActivityCard = memo(({ item, marks = true }: { item: Item; marks?: boolean
             </div>
             <div className={cardStyles.detailContainer}>
                 <CardTitle item={item} />
-                <Text className={`${cardStyles.row} ${cardStyles.muted}`} size="sm" title={meta}>
+                <Text className={`${cardStyles.row} ${cardStyles.muted}`} size="sm" title={hint}>
                     {meta || '\u00a0'}
                 </Text>
             </div>
@@ -883,6 +905,7 @@ const ActivityCard = memo(({ item, marks = true }: { item: Item; marks?: boolean
 
 const FoundRow = memo(({ item }: { item: Item }) => {
     const { menu } = useItemActions(item);
+    const similar = useSimilarNote(item);
     return (
         <div className={styles.row}>
             <span className={styles.rowLead}>
@@ -895,7 +918,9 @@ const FoundRow = memo(({ item }: { item: Item }) => {
                         {item.title}
                     </TextScrolling>
                 </div>
-                <MetaLine parts={[item.artist, formatDuration(item.duration), item.source]} />
+                <MetaLine
+                    parts={[similar, item.artist, formatDuration(item.duration), item.source]}
+                />
             </div>
             {menu.length > 0 && (
                 <div className={styles.actions}>
@@ -960,7 +985,15 @@ const useWatch = (root: HTMLDivElement | null): Watch => {
 };
 
 /** Rendered only near the viewport; away from it a placeholder of the last measured size keeps its place. */
-const NearCell = ({ children, kind }: { children: ReactNode; kind: 'card' | 'row' }) => {
+const NearCell = ({
+    children,
+    kind,
+    status,
+}: {
+    children: ReactNode;
+    kind: 'card' | 'row';
+    status: ItemStatus;
+}) => {
     const watch = useContext(WatchContext);
     const ref = useRef<HTMLLIElement>(null);
     const [state, setState] = useState({ height: 0, near: false });
@@ -978,7 +1011,17 @@ const NearCell = ({ children, kind }: { children: ReactNode; kind: 'card' | 'row
     }, [watch]);
 
     return (
-        <li className={styles.cell} ref={ref}>
+        <li
+            className={styles.cell}
+            data-tour={
+                status === 'found'
+                    ? 'downloader-found'
+                    : status === 'check'
+                      ? 'downloader-pick'
+                      : undefined
+            }
+            ref={ref}
+        >
             {state.near ? (
                 children
             ) : (
@@ -1041,7 +1084,7 @@ const ItemList = ({
                 <WatchContext.Provider value={watch}>
                     <ul className={styles.cardGrid}>
                         {items.map((item) => (
-                            <NearCell key={item.key} kind="card">
+                            <NearCell key={item.key} kind="card" status={item.status}>
                                 <ActivityCard item={item} marks={marks} />
                             </NearCell>
                         ))}
@@ -1060,7 +1103,7 @@ const ItemList = ({
             <WatchContext.Provider value={watch}>
                 <ul className={styles.listBare}>
                     {items.map((item) => (
-                        <NearCell key={item.key} kind="row">
+                        <NearCell key={item.key} kind="row" status={item.status}>
                             {item.found ? (
                                 <FoundRow item={item} />
                             ) : isFinished(item.status) && item.job ? (
@@ -1130,7 +1173,7 @@ export const ActivityPanel = ({
     foundActions: FoundActions;
 }) => {
     const { t } = useTranslation();
-    const checked = useDownloaderStore((state) => state.checked);
+    const checked = useCheckedItems();
     const setChecked = useDownloaderStore((state) => state.setChecked);
     const { data, isLoading } = useQuery(muboxQueries.jobs());
     const { data: findsData } = useQuery(muboxQueries.finds());
@@ -1316,6 +1359,7 @@ export const ActivityPanel = ({
                     download.count > 0 && (
                         <Button
                             className={styles.button}
+                            data-tour="downloader-download"
                             leftSection={<Icon icon="download" />}
                             loading={download.loading}
                             onClick={download.onDownload}

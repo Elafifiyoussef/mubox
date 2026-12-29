@@ -1,5 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+    useSyncExternalStore,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import styles from './health.module.css';
@@ -175,7 +183,7 @@ const CardGrid = ({
             const key = entryKey(entry);
             const open = () => onOpen(key);
             return (
-                <li className={styles.cell} key={key}>
+                <li className={styles.cell} data-tour="health-card" key={key}>
                     {entry.type === 'group' ? (
                         <GroupGridCard group={entry.group} onOpen={open} />
                     ) : entry.item.kind === 'album' ? (
@@ -221,6 +229,12 @@ export const ReviewSection = () => {
         if (page > 0 && page >= pageCount) setPage(Math.max(pageCount - 1, 0));
     }, [page, pageCount]);
 
+    // another page starts at its first card
+    const top = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        top.current?.scrollIntoView({ block: 'start' });
+    }, [page]);
+
     if (query.isLoading) return <Spinner container />;
     if (query.isError) {
         return (
@@ -234,7 +248,7 @@ export const ReviewSection = () => {
 
     return (
         <ReviewContext.Provider value={actions}>
-            <div className={styles.page}>
+            <div className={styles.page} ref={top}>
                 {entries.length === 0 ? (
                     <MuboxStateMessage
                         description={t('mubox.cleanup.empty.reviewHelp')}

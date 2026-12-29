@@ -37,6 +37,7 @@ export interface FoundRef {
     more: boolean;
     owned: boolean;
     picked: boolean;
+    similar: null | SimilarSong;
     /** The playlist a video link also names (Whole playlist). */
     wholeUrl: null | string;
 }
@@ -48,9 +49,19 @@ export type LinkReason = 'albumGone' | 'playlistGone' | 'songGone';
 
 export const isFinished = (status: ItemStatus) => status === 'done' || status === 'owned';
 
+/** A library song that seems to be the same one, from another upload. */
+export interface SimilarSong {
+    artist: null | string;
+    title: null | string;
+    video_id: string;
+}
+
 export type SortKey = 'artist' | 'name' | 'newest' | 'oldest' | 'source' | 'status';
 
 interface CheckedLike {
+    /** An album link. */
+    album?: boolean;
+    duration?: null | number;
     entries?: (EntryLike & { selected: boolean })[];
     /** A video link: the song is already in the library. */
     in_library?: boolean;
@@ -58,6 +69,7 @@ interface CheckedLike {
     more?: boolean;
     playlist_url?: string;
     selected: boolean;
+    similar?: null | SimilarSong;
     status: string;
     title?: string;
     uploader?: null | string;
@@ -70,6 +82,7 @@ interface EntryLike {
     id: null | string;
     in_library?: boolean;
     position: number;
+    similar?: null | SimilarSong;
     skip?: null | string;
     spotify_id?: null | string;
     title: string;
@@ -246,6 +259,27 @@ const pickedOf = (item: CheckedLike) => {
     return new Set<EntryLike>(chosen.length ? chosen : entries);
 };
 
+/**
+ * How a read link starts: a song the library seems to have from another upload is not picked. An album keeps all its
+ * songs, or it would miss one.
+ */
+export function startPicks<C extends CheckedLike>(item: C): C {
+    if (item.kind === 'video') return item.similar ? { ...item, selected: false } : item;
+    const all = (item.entries ?? []).filter(usable);
+    if (item.album || !all.some((entry) => entry.similar)) return item;
+    const fresh = new Set(all.filter((entry) => !entry.similar));
+    return {
+        ...item,
+        entries: item.entries?.map((entry) => ({ ...entry, selected: fresh.has(entry) })),
+        selected: item.selected && fresh.size > 0,
+    };
+}
+
+const pickedAt = (item: CheckedLike) => {
+    const picked = pickedOf(item);
+    return (item.entries ?? []).map((entry) => picked.has(entry)).join();
+};
+
 /** Open items, plus the current batch's finished ones: started from `batch.start`, finished after `batch.cleared`. */
 export function activityItems<J extends JobLike, F extends FindLike>(
     jobs: J[],
@@ -298,13 +332,14 @@ export function foundItems<J, F, C extends CheckedLike>(checked: C[]): ActivityI
             out.push({
                 artist: item.uploader ?? null,
                 created: time,
-                duration: null,
+                duration: item.duration ?? null,
                 found: {
                     entry: null,
                     item: index,
                     more: false,
                     owned: Boolean(item.in_library),
                     picked: item.selected && !item.in_library,
+                    similar: item.similar ?? null,
                     wholeUrl: item.playlist_url ?? null,
                 },
                 key: `found-${index}`,
@@ -330,6 +365,7 @@ export function foundItems<J, F, C extends CheckedLike>(checked: C[]): ActivityI
                     more: Boolean(item.more),
                     owned: Boolean(entry.in_library),
                     picked: picked.has(entry),
+                    similar: entry.similar ?? null,
                     wholeUrl: null,
                 },
                 key: `found-${index}-${entry.position}`,
@@ -355,6 +391,17 @@ export function keepSame<T extends { key: string }>(previous: Map<string, T>, ne
         const old = previous.get(item.key);
         return old && sameItem(old, item) ? old : item;
     });
+}
+
+/** More songs were read (Load more): they start like the first ones, unless you changed the picks by then. */
+export function startPicksAfterMore<C extends CheckedLike>(before: C, after: C): C {
+    const anew = (item: C) =>
+        startPicks({
+            ...item,
+            entries: item.entries?.map((entry) => ({ ...entry, selected: false })),
+            selected: true,
+        });
+    return pickedAt(before) === pickedAt(anew(before)) ? anew(after) : after;
 }
 
 const sameItem = (a: object, b: object) => {

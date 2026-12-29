@@ -164,6 +164,24 @@ export interface CardRelease {
     year: null | string;
 }
 
+/** Something you said that changes no file; taking it back lists again what it hid. */
+export interface CleanupChoice {
+    /** A missing track's album, and what you said about the track. */
+    album?: null | string;
+    answer?: 'have' | 'hide';
+    created: number;
+    key: string;
+    kind: 'apart' | 'missing' | 'not_duplicate' | 'not_same_album' | 'repair' | 'uploader';
+    songs: {
+        album: null | string;
+        artist: null | string;
+        title: null | string;
+        video_id: string;
+    }[];
+    /** The missing track, the album a repair would go back to, or the uploader. */
+    title: null | string;
+}
+
 export interface CleanupCover {
     bytes?: number;
     height?: null | number;
@@ -447,6 +465,7 @@ export const cleanupKeys = {
     all: () => [...muboxKeys.all, 'cleanup'] as const,
     artistBiography: (id: string) => [...cleanupKeys.all(), 'artist-biography', id] as const,
     artists: () => [...cleanupKeys.all(), 'artists'] as const,
+    choices: () => [...cleanupKeys.all(), 'choices'] as const,
     duplicates: () => [...cleanupKeys.all(), 'duplicates'] as const,
     history: (all = false) =>
         all
@@ -502,6 +521,14 @@ export const cleanupQueries = {
             queryKey: cleanupKeys.artists(),
             refetchInterval: (query) => (query.state.data?.status.running ? RUN_POLL_MS : false),
         }),
+    /** The latest runs that changed something; `all`: every one of them (kept 90 days), for the search. */
+    choices: () =>
+        queryOptions({
+            queryFn: ({ signal }) =>
+                muboxFetch<{ items: CleanupChoice[] }>('/cleanup/choices', { signal }),
+            queryKey: cleanupKeys.choices(),
+            retry: false,
+        }),
     duplicates: () =>
         queryOptions({
             queryFn: ({ signal }) =>
@@ -512,7 +539,6 @@ export const cleanupQueries = {
             queryKey: cleanupKeys.duplicates(),
             retry: false,
         }),
-    /** The latest runs that changed something; `all`: every one of them (kept 90 days), for the search. */
     history: (all = false) =>
         queryOptions({
             placeholderData: keepPreviousData,
@@ -660,9 +686,9 @@ export const resetMissingAnswers = () =>
     muboxFetch<{ count: number; ok: boolean }>('/cleanup/albums/missing/reset', { method: 'POST' });
 
 /** One song of a group is not a duplicate of the others: it leaves the group, the others stay listed. */
-export const setSongApart = (videoId: string, others: string[]) =>
+export const setSongApart = (videoId: string, others: string[], undo = false) =>
     muboxFetch<{ ok: boolean }>('/cleanup/duplicates/not-duplicate/one', {
-        body: { others, video_id: videoId },
+        body: { others, undo, video_id: videoId },
         method: 'POST',
     });
 
@@ -732,6 +758,9 @@ export const acceptAllReview = () =>
             method: 'POST',
         },
     );
+
+export const undoChoice = ({ key, kind }: Pick<CleanupChoice, 'key' | 'kind'>) =>
+    muboxFetch<{ ok: boolean }>('/cleanup/choices/undo', { body: { key, kind }, method: 'POST' });
 
 export const undoCleanup = (target: { field?: string; run_id?: string; video_id?: string }) =>
     muboxFetch<UndoResult>('/cleanup/undo', { body: target, method: 'POST' });

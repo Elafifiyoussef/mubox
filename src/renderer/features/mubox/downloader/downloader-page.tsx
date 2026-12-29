@@ -22,6 +22,7 @@ import {
 import {
     isInvalidChip,
     linksText,
+    useCheckedItems,
     useDownloaderStore,
 } from '/@/renderer/features/mubox/downloader/downloader-state.store';
 import { DownloaderTabs } from '/@/renderer/features/mubox/downloader/downloader-tabs';
@@ -30,7 +31,7 @@ import { LinkComposer } from '/@/renderer/features/mubox/downloader/link-compose
 import { CheckedItem, toCheckedItem } from '/@/renderer/features/mubox/downloader/types';
 import { useAddFiles } from '/@/renderer/features/mubox/downloader/use-add-files';
 import { useEta } from '/@/renderer/features/mubox/downloader/use-eta';
-import { linkError } from '/@/renderer/features/mubox/lib/activity-items';
+import { linkError, startPicksAfterMore } from '/@/renderer/features/mubox/lib/activity-items';
 import { linkKind, parseLink, rangeOf } from '/@/renderer/features/mubox/lib/links';
 import { appendEntries } from '/@/renderer/features/mubox/lib/playlist-options';
 import {
@@ -39,6 +40,7 @@ import {
     buildSelection,
     countOf,
 } from '/@/renderer/features/mubox/lib/queue';
+import { useFeatureTour, useTourStep } from '/@/renderer/features/tours/hooks/use-feature-tour';
 import { toast } from '/@/shared/components/toast/toast';
 
 const FAILED_LINES = 3;
@@ -68,9 +70,12 @@ export const DownloaderPage = () => {
     const { data: jobsData } = useQuery(muboxQueries.jobs());
     const { data: findsData } = useQuery(muboxQueries.finds());
     const { etaText } = useEta();
+    useFeatureTour('downloader');
+    const tourStep = useTourStep('downloader');
+    const touring = tourStep !== undefined;
 
     const text = useDownloaderStore((state) => linksText(state.chips, state.rest));
-    const checked = useDownloaderStore((state) => state.checked);
+    const checked = useCheckedItems();
     const chips = useDownloaderStore((state) => state.chips);
     const checking = useDownloaderStore((state) => state.checking);
     const setChecked = useDownloaderStore((state) => state.setChecked);
@@ -178,13 +183,13 @@ export const DownloaderPage = () => {
                                         next.entries ?? [],
                                         i,
                                     );
-                                    return {
+                                    return startPicksAfterMore(i, {
                                         ...i,
                                         count: entries.filter((e) => !e.skip).length,
                                         entries,
                                         more: next.more,
                                         total: next.total ?? i.total,
-                                    };
+                                    });
                                 });
                             }
                             return current.flatMap((i) => (sameRow(i, mode.item) ? items : [i]));
@@ -215,9 +220,23 @@ export const DownloaderPage = () => {
     const recentOpen = useDownloaderViewStore((state) => state.recentOpen);
     const setRecentOpen = useDownloaderViewStore((state) => state.setRecentOpen);
     const setView = useDownloaderViewStore((state) => state.setView);
+    // the tour shows its own songs in Activity: the queue is read again when it starts and when it ends
+    useEffect(() => {
+        if (!touring) return undefined;
+        setRecentOpen(false);
+        setView('activity', { statuses: [] });
+        const read = () => {
+            void queryClient.resetQueries({ queryKey: muboxKeys.jobs() });
+            void queryClient.resetQueries({ queryKey: muboxKeys.finds() });
+        };
+        read();
+        return read;
+    }, [queryClient, setRecentOpen, setView, touring]);
     const docked = checked.length > 0 || checking || open > 0 || finished > 0 || recentOpen;
     const [expanded, setExpanded] = useState(false);
-    const compact = docked && !expanded;
+    // these steps are about the box's buttons, which the small box hides
+    const showsButtons = tourStep === 'links' || tourStep === 'files';
+    const compact = docked && !expanded && !showsButtons;
 
     // No glide before the queue is known: a page opened with downloads going starts with the box at the top.
     const known = jobsData !== undefined && findsData !== undefined;
@@ -338,7 +357,7 @@ export const DownloaderPage = () => {
                     />
                 </div>
                 <div aria-hidden="true" className={styles.space} />
-                <div className={styles.tabs}>
+                <div className={styles.tabs} data-tour="downloader-tabs">
                     <DownloaderTabs />
                 </div>
                 <div className={styles.panel}>

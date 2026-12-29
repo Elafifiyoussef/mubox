@@ -257,6 +257,20 @@ export const muboxEn = {
             songs_one: '{{count}} song',
             songs_other: '{{count}} songs',
         },
+        choices: {
+            kinds: {
+                apart: 'Not a duplicate of the others',
+                missing_have: 'You have this missing song',
+                missing_hide: 'Missing song hidden',
+                not_duplicate: 'Not a duplicate',
+                not_same_album: 'Not the same album',
+                repair: 'Repair turned down',
+                uploader: 'Uploader suggestion turned down',
+            },
+            title_one: '{{count}} choice you made',
+            title_other: '{{count}} choices you made',
+            undone: 'Taken back. It is listed again.',
+        },
         cover: {
             current: 'Now',
             downloadFailed: "The cover couldn't be downloaded, so it stays on its card.",
@@ -274,6 +288,7 @@ export const muboxEn = {
             size: '{{width}} x {{height}}',
             suggested: 'Suggested',
             suggestedSize: 'up to {{size}} px',
+            view: 'View cover',
             wrongFile: 'Choose a JPEG, PNG or WebP image of at most 10 MB.',
         },
         dontTouch: {
@@ -541,7 +556,7 @@ export const muboxEn = {
             coverLogDescription: 'Replaced covers are kept so an undo can bring them back (in MB).',
             daily: 'Clean up once a day',
             dailyDescription:
-                'At app start, the cleanup looks at new and changed songs in the background.',
+                'At app start and after downloads, the cleanup looks at new and changed songs in the background.',
             discogsToken: 'Discogs token',
             discogsTokenDescription: 'Optional. Needed only if the Discogs source is on.',
             display: 'Names in other scripts',
@@ -921,6 +936,8 @@ export const muboxEn = {
             pickNone: 'Pick none',
             remove: 'Remove from the list',
             removeLink: 'Remove the whole album or playlist',
+            similar: 'You may already have “{{title}}”',
+            similarShort: 'You may have this',
             wholePlaylist: 'Whole playlist instead',
         },
         ring: {
@@ -1192,6 +1209,68 @@ export const muboxEn = {
         back: 'Back',
         counter: '{{position}} of {{total}}',
         done: 'Done',
+        downloader: {
+            steps: {
+                download: {
+                    body: 'Downloads every picked song into your library. Spotify songs are found on YouTube first.\nYou can leave this screen meanwhile: the sidebar shows how it goes.',
+                    title: 'Download them',
+                },
+                files: {
+                    body: 'Already have the music? Add audio files from this PC with this button, or drop them anywhere on this screen.',
+                    title: 'Add your own files',
+                },
+                found: {
+                    body: 'The songs behind your links show up as cards, all picked. Click a card to leave that song out. Songs you already have are marked and not downloaded again.\nThe songs you see during this tour are examples.',
+                    title: 'Pick the songs',
+                },
+                links: {
+                    body: 'Paste links to songs, albums or playlists from YouTube, YouTube Music or Spotify, as many as you like. Then press the search button to find their songs.',
+                    title: 'Paste your links',
+                },
+                pick: {
+                    body: 'When mubox is not sure which YouTube video a Spotify song is, it asks you. Press the button on the cover to choose the right one.',
+                    title: 'Songs that need your pick',
+                },
+                progress: {
+                    body: 'The ring shows how the downloads are going: point at it for the numbers. The buttons sort and filter the songs, or show them as a list.',
+                    title: 'Follow the downloads',
+                },
+                recent: {
+                    body: 'Recently downloaded lists what came in before.\nIs a Spotify song the wrong one? Pick Wrong song in its menu: it goes to the Trash and you choose another.',
+                    title: 'What you downloaded',
+                },
+            },
+            title: 'Using the Downloader',
+        },
+        health: {
+            steps: {
+                acceptAll: {
+                    body: 'Applies every suggestion mubox is sure about at once. The others keep their card, so you can look at them yourself.',
+                    title: 'Accept the sure ones',
+                },
+                history: {
+                    body: 'Every change is kept here. You can undo a single value, a song or a whole run.',
+                    title: 'Undo anything',
+                },
+                locked: {
+                    body: "The cleanup leaves these alone: values you edited, undid or turned down, and what you marked with Don't change in a song's menu. Unlock one to let the cleanup look at it again.",
+                    title: 'What stays as it is',
+                },
+                review: {
+                    body: 'Fixes that need your okay wait here. Open a card to compare what the song has now with what was found, then apply it, type your own or turn it down.\nThe songs you see during this tour are examples.',
+                    title: 'Review the suggestions',
+                },
+                run: {
+                    body: 'Run now looks up your new and changed songs and suggests better names, albums, covers, years and genres. You can keep listening.\nThe first run changes no file. After it, mubox asks whether sure fixes may be applied on their own.',
+                    title: 'Check your library',
+                },
+                tabs: {
+                    body: "Duplicates: songs you have more than once.\nMissing info: songs without a cover, year or genre, and albums with missing songs.\nArtists: pictures and biographies that look wrong.\nUploaders: who a YouTube channel's songs are by.\nIn a narrow window the tabs are icons: point at one to see its name.",
+                    title: 'More to look at',
+                },
+            },
+            title: 'Using Library Health',
+        },
         menu: {
             help: 'Help',
             restartAll: 'Restart all tours',
@@ -1200,7 +1279,7 @@ export const muboxEn = {
         navigation: {
             steps: {
                 downloader: {
-                    body: 'The Downloader is where new music comes in: paste a YouTube link there. Trash, with the songs you removed, sits next to it.',
+                    body: 'The Downloader is where new music comes in: paste a YouTube or Spotify link there. Library Health finds wrong names and missing covers, and Trash holds the songs you removed.',
                     title: 'Add music',
                 },
                 history: {

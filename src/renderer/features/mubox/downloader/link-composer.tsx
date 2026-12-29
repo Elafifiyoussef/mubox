@@ -366,6 +366,7 @@ export const LinkComposer = ({ addFiles, isChecking, onCheck }: LinkComposerProp
                         <Button
                             aria-label={t('mubox.addFiles.hint')}
                             className={styles.button}
+                            data-tour="downloader-files"
                             loading={addFiles.isAdding}
                             onClick={addFiles.onAdd}
                             tooltip={{ label: t('mubox.addFiles.hint') }}

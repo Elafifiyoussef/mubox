@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 
+import { tourFinds, tourJobs } from '/@/renderer/features/mubox/downloader/tour-sample';
 import {
     SAMPLE_PREFIX,
     sampleAlbumsMissing,
@@ -23,9 +24,11 @@ import {
 } from '/@/renderer/features/mubox/health/samples/sample-data';
 import {
     isSampleMode,
+    isTourSampleOnly,
     sampleScenario,
     useSampleModeStore,
 } from '/@/renderer/features/mubox/health/samples/sample-mode';
+import { isTourRunning } from '/@/renderer/features/tours/store/tour.store';
 
 /**
  * In sample mode, the Library Health calls are answered here and never reach the backend. A change answers
@@ -53,6 +56,7 @@ const routes = (path: string, method: string, body: unknown, query: Record<strin
     const get: Record<string, () => unknown> = {
         '/cleanup/albums/missing': () => sampleAlbumsMissing(scenario, missingAnswers),
         '/cleanup/artists': () => sampleArtists(scenario),
+        '/cleanup/choices': () => ({ items: [] }),
         '/cleanup/duplicates': () => sampleDuplicates(scenario, songsApart),
         '/cleanup/history': () => sampleHistory(scenario, all),
         '/cleanup/locks': () => sampleLocks(scenario),
@@ -93,7 +97,8 @@ const routes = (path: string, method: string, body: unknown, query: Record<strin
         return { stopping: false };
     }
     if (path === '/cleanup/duplicates/not-duplicate/one') {
-        songsApart.add(String(changes.video_id));
+        if (changes.undo) songsApart.delete(String(changes.video_id));
+        else songsApart.add(String(changes.video_id));
         return { ok: true };
     }
     if (path === '/cleanup/albums/missing/answer') {
@@ -186,7 +191,11 @@ export const sampleAnswer = (
     body: unknown,
     query: Record<string, unknown> = {},
 ): null | SampleResult => {
-    if (!isSampleMode()) return null;
+    if (method === 'GET' && isTourRunning('downloader')) {
+        if (rawPath === '/jobs') return { value: tourJobs() };
+        if (rawPath === '/finds') return { value: tourFinds() };
+    }
+    if (!isSampleMode() || (method !== 'GET' && isTourSampleOnly())) return null;
     const [path, search] = rawPath.split('?');
     const fullQuery = { ...Object.fromEntries(new URLSearchParams(search ?? '')), ...query };
     if (PASS.some((pattern) => pattern.test(path))) return null;
@@ -215,7 +224,7 @@ export const sampleAnswer = (
 
 /** A sample song's cover, as the file the backend would send. */
 export const sampleBlob = (path: string): Blob | null => {
-    if (!isSampleMode()) return null;
+    if (!isSampleMode() && !isTourRunning('downloader')) return null;
     const cover = path.match(/^\/tracks\/([^/]+)\/cover$/);
     const id = cover ? decodeURIComponent(cover[1]) : null;
     if (id?.startsWith(SAMPLE_PREFIX)) {

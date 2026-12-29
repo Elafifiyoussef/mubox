@@ -13,6 +13,7 @@ import {
     LuUserPen,
     LuWrench,
 } from 'react-icons/lu';
+import { useSearchParams } from 'react-router';
 
 import styles from './health.module.css';
 
@@ -46,6 +47,8 @@ import { SampleBar } from '/@/renderer/features/mubox/health/samples/sample-bar'
 import { TabBar } from '/@/renderer/features/mubox/health/tab-row';
 import { UploadersSection } from '/@/renderer/features/mubox/health/uploaders-section';
 import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
+import { useScrollFit } from '/@/renderer/features/mubox/hooks/use-scroll-fit';
+import { useFeatureTour, useTourStep } from '/@/renderer/features/tours/hooks/use-feature-tour';
 import { Button } from '/@/shared/components/button/button';
 import { Icon } from '/@/shared/components/icon/icon';
 import { ConfirmModal } from '/@/shared/components/modal/modal';
@@ -83,6 +86,12 @@ const SECTION_ICONS: Record<Section, IconType> = {
     uploaders: LuUpload,
 };
 
+/** The tab each step of the tour is about; the other steps show To review. */
+const TOUR_SECTIONS: Record<string, Section | undefined> = {
+    history: 'history',
+    locked: 'locked',
+};
+
 /**
  * Library Health (mubox 2.0): what the cleanup found and could not decide alone. A summary, the run with
  * its progress, and one section at a time: review cards, duplicates, missing info, history with undo, and
@@ -92,12 +101,25 @@ export const HealthPage = () => {
     const { t } = useTranslation();
     const { isAdmin } = useMuboxAccess();
     const invalidate = useInvalidateCleanup();
-    const [section, setSection] = useState<Section>('review');
+    // the tab is kept in the address, so Back from a song or album opens the tab it was left on
+    const [searchParams, setSearchParams] = useSearchParams();
+    const picked = SECTIONS.find((s) => s === searchParams.get('tab')) ?? 'review';
+    const setSection = useCallback(
+        (next: Section) => setSearchParams({ tab: next }, { replace: true }),
+        [setSearchParams],
+    );
+    useFeatureTour('health', isAdmin);
+    const tourStep = useTourStep('health');
+    const touring = tourStep !== undefined;
+    const section = tourStep ? (TOUR_SECTIONS[tourStep] ?? 'review') : picked;
     const [lockFocus, setLockFocus] = useState<null | string>(null);
-    const openLock = useCallback((videoId: string) => {
-        setLockFocus(videoId);
-        setSection('locked');
-    }, []);
+    const openLock = useCallback(
+        (videoId: string) => {
+            setLockFocus(videoId);
+            setSection('locked');
+        },
+        [setSection],
+    );
     const [busy, setBusy] = useState(false);
     // also a run this page did not start (the daily one) shows within a few seconds
     const summary = useQuery({
@@ -108,6 +130,13 @@ export const HealthPage = () => {
         refetchOnMount: 'always',
     });
     const queryClient = useQueryClient();
+    // the tour shows the sample songs: every list is read again when it starts and when it ends
+    useEffect(() => {
+        if (!touring) return undefined;
+        const read = () => void queryClient.resetQueries({ queryKey: cleanupKeys.all() });
+        read();
+        return read;
+    }, [queryClient, touring]);
     const status = summary.data?.status;
     const run = status?.run;
     const running = !!status?.running;
@@ -270,6 +299,7 @@ export const HealthPage = () => {
             event.stopPropagation();
         }
     };
+    const scrollFit = useScrollFit();
     const lastLargeRead = useRef(0);
     useEffect(() => {
         const read = () => {
@@ -320,6 +350,7 @@ export const HealthPage = () => {
                                     value: s,
                                 };
                             })}
+                            data-tour="health-tabs"
                             onChange={(value) => {
                                 setLockFocus(null);
                                 setSection(value as Section);
@@ -333,6 +364,7 @@ export const HealthPage = () => {
                         {(summary.data?.review ?? 0) > 0 && (
                             <Button
                                 className={styles.footButton}
+                                data-tour="health-accept-all"
                                 disabled={busy || accepting}
                                 loading={accepting}
                                 onClick={acceptAll}
@@ -368,6 +400,7 @@ export const HealthPage = () => {
                             )}
                             <Button
                                 className={styles.footButton}
+                                data-tour="health-run"
                                 disabled={busy || running || !summary.data}
                                 leftSection={<Icon icon="refresh" />}
                                 loading={running}
@@ -389,7 +422,11 @@ export const HealthPage = () => {
                 title={t('mubox.pages.health.title')}
             >
                 <OpenLockContext.Provider value={openLock}>
-                    <div className={styles.clickGuard} onClickCapture={ignoreSecondClick}>
+                    <div
+                        className={styles.clickGuard}
+                        onClickCapture={ignoreSecondClick}
+                        ref={scrollFit}
+                    >
                         {section === 'review' && <ReviewSection />}
                         {section === 'repair' && <RepairSection />}
                         {section === 'uploaders' && <UploadersSection />}

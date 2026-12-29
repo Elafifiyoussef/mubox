@@ -1,4 +1,5 @@
 /** Response shapes of the mubox backend (app/routes.py, app/store.py, app/jobs.py). */
+import type { SimilarSong } from '/@/renderer/features/mubox/lib/activity-items';
 
 export interface AlbumsResponse {
     albums: { album: string; count: number }[];
@@ -46,6 +47,8 @@ export interface CheckEntry {
     /** A Spotify song already in the library (the same song, or matched to it before): not downloaded. */
     in_library?: boolean;
     position: number;
+    /** YouTube: a library song that seems to be the same one, from another upload. */
+    similar?: null | SimilarSong;
     /** Why the entry can not be downloaded (private, deleted, ...). */
     skip?: null | string;
     spotify_id?: null | string;
@@ -78,6 +81,8 @@ export interface CheckItem {
     /** video links that also carry a playlist: offer the whole playlist (or the song's mix) instead */
     playlist_url?: string;
     raw: string;
+    /** video links: a library song that seems to be the same one, from another upload */
+    similar?: null | SimilarSong;
     spotify_id?: null | string;
     spotify_type?: 'album' | 'playlist' | 'track' | null;
     /** playlist only: the list position of the first entry asked for */

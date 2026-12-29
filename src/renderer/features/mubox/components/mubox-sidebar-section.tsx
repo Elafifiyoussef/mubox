@@ -10,7 +10,6 @@ import {
     cleanupQueries,
     startDailyCleanup,
 } from '/@/renderer/features/mubox/api/cleanup-api';
-import { muboxNavItems } from '/@/renderer/features/mubox/components/mubox-nav-items';
 import {
     SidebarStatusDot,
     SidebarStatusMark,
@@ -21,8 +20,8 @@ import {
     useHealthStatus,
 } from '/@/renderer/features/mubox/components/use-sidebar-status';
 import { openAutoFixQuestion } from '/@/renderer/features/mubox/health/auto-fix-question';
-import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
 import { useMuboxServerProbe } from '/@/renderer/features/mubox/hooks/use-mubox-probe';
+import { useVisibleMuboxItems } from '/@/renderer/features/mubox/hooks/use-visible-mubox-items';
 import '/@/renderer/features/mubox/i18n/register';
 import { CollapsedSidebarItem } from '/@/renderer/features/sidebar/components/collapsed-sidebar-item';
 import { SidebarItem } from '/@/renderer/features/sidebar/components/sidebar-item';
@@ -31,13 +30,6 @@ import { Badge } from '/@/shared/components/badge/badge';
 import { Group } from '/@/shared/components/group/group';
 import { Icon } from '/@/shared/components/icon/icon';
 import { Text } from '/@/shared/components/text/text';
-
-const useVisibleMuboxItems = () => {
-    const { isAdmin, isSupported } = useMuboxAccess();
-
-    if (!isSupported) return [];
-    return muboxNavItems.filter((item) => !item.adminOnly || isAdmin);
-};
 
 // once per app start, whichever sidebar mounts first
 let dailyCleanupAsked = false;
