@@ -3,6 +3,11 @@ import { createServer, IncomingMessage, request, Server, ServerResponse } from '
 import { connect } from 'net';
 import { extname, join, normalize, sep } from 'path';
 
+import {
+    decodePath,
+    forwardedHeaders,
+    refusal,
+} from '/@/main/features/core/local-library/gateway-rules';
 import { rendererDir } from '/@/main/features/core/local-library/paths';
 import { isPortFree } from '/@/main/features/core/local-library/service';
 import { store } from '/@/main/features/core/settings';
@@ -42,6 +47,8 @@ export interface Upstreams {
     /** port of the mubox backend, 0 while it is not running */
     mubox: () => number;
     navidrome: () => number;
+    /** the header Navidrome takes a user name from while a password is reset */
+    resetHeader: () => null | string;
 }
 
 let server: null | Server = null;
@@ -54,13 +61,19 @@ const unavailable = (res: ServerResponse, detail: string) => {
     res.end(JSON.stringify({ detail }));
 };
 
-const forward = (req: IncomingMessage, res: ServerResponse, target: number, path: string) => {
+const forward = (
+    req: IncomingMessage,
+    res: ServerResponse,
+    target: number,
+    path: string,
+    resetHeader: null | string,
+) => {
     if (!target) return unavailable(res, 'This part of mubox is still starting');
     const upstream = request(
         // a new connection each time: a kept one the backend already closed fails the next request
         {
             agent: false,
-            headers: req.headers,
+            headers: forwardedHeaders(req.headers, resetHeader),
             host: '127.0.0.1',
             method: req.method,
             path,
@@ -78,7 +91,12 @@ const forward = (req: IncomingMessage, res: ServerResponse, target: number, path
 
 const serveFile = (req: IncomingMessage, res: ServerResponse, urlPath: string) => {
     const root = rendererDir();
-    const relative = normalize(decodeURIComponent(urlPath)).replace(/^[\\/]+/, '');
+    const decoded = decodePath(urlPath);
+    if (decoded === null) {
+        res.writeHead(400).end();
+        return;
+    }
+    const relative = normalize(decoded).replace(/^[\\/]+/, '');
     let file = join(root, relative || 'index.html');
     if (!file.startsWith(root + sep) && file !== root) {
         res.writeHead(403).end();
@@ -134,7 +152,7 @@ const forwardUpgrade = (
     head: Buffer,
 ) => {
     const dev = devServer();
-    if (!dev) return socket.destroy();
+    if (!dev || refusal(req.headers, port)) return socket.destroy();
     const target = connect(Number(dev.port), dev.hostname, () => {
         const headers = Object.entries({ ...req.headers, host: dev.host })
             .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : value}`)
@@ -148,16 +166,19 @@ const forwardUpgrade = (
 };
 
 const handle = (upstreams: Upstreams) => (req: IncomingMessage, res: ServerResponse) => {
-    // only this app's own address: a web page that points another name at 127.0.0.1 gets nothing
-    const host = req.headers.host ?? '';
-    if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) {
-        res.writeHead(403).end();
+    // only this app's own address and pages: other pages, and names pointed at 127.0.0.1, get nothing
+    const refused = refusal(req.headers, port);
+    if (refused) {
+        res.writeHead(refused).end();
         return;
     }
     const url = req.url ?? '/';
-    if (url.startsWith('/mubox/')) return forward(req, res, upstreams.mubox(), url.slice(6));
+    const resetHeader = upstreams.resetHeader();
+    if (url.startsWith('/mubox/')) {
+        return forward(req, res, upstreams.mubox(), url.slice(6), resetHeader);
+    }
     if (url.startsWith('/navidrome/')) {
-        return forward(req, res, upstreams.navidrome(), url.slice(10));
+        return forward(req, res, upstreams.navidrome(), url.slice(10), resetHeader);
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') {
         res.writeHead(405).end();

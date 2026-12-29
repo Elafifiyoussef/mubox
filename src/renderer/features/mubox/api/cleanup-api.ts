@@ -417,6 +417,8 @@ export interface SongReviewItem {
         /** What fingerprinting answered. */
         acoustid?: AcoustidAnswer | null;
         fields: Record<string, { current: CleanupValue; options: CleanupOption[]; why: string }>;
+        /** What the video's own id says about the song; `url` is its entry on the site named in `source`. */
+        identity?: null | { source?: null | string; url?: null | string };
         match?: null | {
             album?: string;
             /** The release the card's suggestions come from. */

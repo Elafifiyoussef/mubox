@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 
 import { CleanupCover, CleanupValue } from '/@/renderer/features/mubox/api/cleanup-api';
+import { sourceKey } from '/@/renderer/features/mubox/health/source-names';
 
 const isCover = (value: unknown): value is CleanupCover =>
     !!value && typeof value === 'object' && !Array.isArray(value) && 'sha1' in value;
@@ -49,10 +50,11 @@ export const plainValue = (value: Parameters<typeof formatValue>[0], field?: str
 export const fieldLabel = (field: string) =>
     i18n.exists(`mubox.cleanup.fields.${field}`) ? i18n.t(`mubox.cleanup.fields.${field}`) : field;
 
-export const sourceLabel = (source: null | string | undefined) =>
-    source && i18n.exists(`mubox.cleanup.sourceNames.${source}`)
-        ? i18n.t(`mubox.cleanup.sourceNames.${source}`)
-        : (source ?? '');
+export const sourceLabel = (source: null | string | undefined) => {
+    if (!source) return '';
+    const key = `mubox.cleanup.sourceNames.${sourceKey(source)}`;
+    return i18n.exists(key) ? i18n.t(key) : source;
+};
 
 export const formatDate = (seconds: null | number | undefined) =>
     seconds ? new Date(seconds * 1000).toLocaleString() : '';

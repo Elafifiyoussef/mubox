@@ -20,6 +20,7 @@ import { MuboxStateMessage } from '/@/renderer/features/mubox/components/mubox-s
 import { useMuboxAccess } from '/@/renderer/features/mubox/hooks/use-mubox-access';
 import { useLibrarySelection } from '/@/renderer/features/mubox/library/use-library-selection';
 import { openPurgeDialog } from '/@/renderer/features/mubox/trash/purge-dialog';
+import { trashProblem } from '/@/renderer/features/mubox/trash/trash-problem';
 import { Badge } from '/@/shared/components/badge/badge';
 import { Button } from '/@/shared/components/button/button';
 import { Checkbox } from '/@/shared/components/checkbox/checkbox';
@@ -72,9 +73,7 @@ const TrashRow = ({
                         </span>
                         {!item.restorable && (
                             <Badge title={item.reason ?? undefined} variant="outline">
-                                {item.in_library
-                                    ? t('mubox.trash.badge.again')
-                                    : t('mubox.trash.badge.gone')}
+                                {t(`mubox.trash.badge.${trashProblem(item)}`)}
                             </Badge>
                         )}
                     </div>
@@ -133,7 +132,10 @@ export const TrashPage = () => {
                 afterMuboxChange(queryClient, { fast: true });
             }
             if (result.failed.length > 0) {
-                toast.error({ message: t('mubox.trash.failed', { count: result.failed.length }) });
+                toast.error({
+                    message: result.failed[0].error,
+                    title: t('mubox.trash.failed', { count: result.failed.length }),
+                });
             }
             selection.clear();
             queryClient.invalidateQueries({ queryKey: muboxKeys.trash() });

@@ -1,7 +1,7 @@
 import { closeModal, openModal } from '@mantine/modals';
 import { useQuery } from '@tanstack/react-query';
 import i18n from 'i18next';
-import { memo, useState } from 'react';
+import { Fragment, memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -31,6 +31,16 @@ import { Text } from '/@/shared/components/text/text';
 import { toast } from '/@/shared/components/toast/toast';
 
 const SELFTEST_MODAL = 'mubox-cleanup-selftest';
+
+const ACOUSTID_APP_PAGE = 'https://acoustid.org/new-application';
+const ACOUSTID_USER_PAGE = 'https://acoustid.org/api-key';
+
+const CREDIT_LINKS: { href: string; label?: string }[] = [
+    { href: 'https://vocadb.net', label: 'VocaDB' },
+    { href: 'https://utaitedb.net', label: 'UtaiteDB' },
+    { href: 'https://touhoudb.com', label: 'TouhouDB' },
+    { href: 'https://wiki.vocadb.net/docs/license' },
+];
 
 type KeyName = 'acoustid_key' | 'acoustid_user_key' | 'discogs_token' | 'lastfm_key';
 
@@ -243,7 +253,14 @@ const CleanupOptions = ({ settings }: { settings: CleanupSettingsData }) => {
             control: (
                 <KeyField isSet={settings.keys.acoustid_key} name="acoustid_key" onSave={save} />
             ),
-            description: t('mubox.cleanup.settings.acoustidKeyDescription'),
+            description: (
+                <Text isMuted isNoSelect size="sm">
+                    {t('mubox.cleanup.settings.acoustidKeyDescription')}{' '}
+                    <a href={ACOUSTID_APP_PAGE} rel="noreferrer noopener" target="_blank">
+                        acoustid.org/new-application
+                    </a>
+                </Text>
+            ),
             title: t('mubox.cleanup.settings.acoustidKey'),
         },
         {
@@ -254,7 +271,14 @@ const CleanupOptions = ({ settings }: { settings: CleanupSettingsData }) => {
                     onSave={save}
                 />
             ),
-            description: t('mubox.cleanup.settings.acoustidUserKeyDescription'),
+            description: (
+                <Text isMuted isNoSelect size="sm">
+                    {t('mubox.cleanup.settings.acoustidUserKeyDescription')}{' '}
+                    <a href={ACOUSTID_USER_PAGE} rel="noreferrer noopener" target="_blank">
+                        acoustid.org/api-key
+                    </a>
+                </Text>
+            ),
             title: t('mubox.cleanup.settings.acoustidUserKey'),
         },
         {
@@ -286,7 +310,26 @@ const CleanupOptions = ({ settings }: { settings: CleanupSettingsData }) => {
                     ))}
                 </Stack>
             ),
-            description: t('mubox.cleanup.settings.sourcesDescription'),
+            description: (
+                <Stack gap={0}>
+                    <Text isMuted isNoSelect size="sm">
+                        {t('mubox.cleanup.settings.sourcesDescription')}
+                    </Text>
+                    <Text isMuted isNoSelect size="sm">
+                        {t('mubox.cleanup.settings.sourcesCredit')}
+                    </Text>
+                    <Text size="sm">
+                        {CREDIT_LINKS.map(({ href, label }, index) => (
+                            <Fragment key={href}>
+                                {index > 0 && ' · '}
+                                <a href={href} rel="noreferrer noopener" target="_blank">
+                                    {label ?? t('mubox.cleanup.settings.licence')}
+                                </a>
+                            </Fragment>
+                        ))}
+                    </Text>
+                </Stack>
+            ),
             title: t('mubox.cleanup.settings.sources'),
         },
         {
@@ -306,6 +349,7 @@ const CleanupOptions = ({ settings }: { settings: CleanupSettingsData }) => {
         {
             control: <SampleSwitch />,
             description: t('mubox.cleanup.samples.description'),
+            isHidden: process.env.NODE_ENV !== 'development',
             title: t('mubox.cleanup.samples.title'),
         },
     ];

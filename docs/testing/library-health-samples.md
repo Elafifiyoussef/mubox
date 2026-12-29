@@ -4,7 +4,7 @@ Library Health filled with made-up songs in every state, to look at each screen 
 
 ## Turning it on and off
 
-It starts off. Settings > General > Library cleanup > **Sample data** switches it on and off; **Turn off** in the bar above the Library Health tabs switches it off. `VITE_MUBOX_SAMPLES=true pnpm dev` keeps it on whatever the switch says.
+It starts off. In `pnpm dev`, Settings > General > Library cleanup > **Sample data** switches it on and off (a built app has no such switch); **Turn off** in the bar above the Library Health tabs switches it off. `VITE_MUBOX_SAMPLES=true pnpm dev` keeps it on whatever the switch says.
 
 Library Health then shows a bar above its tabs with a **State** list and **Turn off**.
 

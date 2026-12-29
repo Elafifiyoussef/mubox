@@ -237,6 +237,8 @@ export const muboxEn = {
             ids: 'Song IDs',
             idsHelp:
                 "These help Mubox and other apps recognize the song. You don't need to check them.",
+            nameFrom: 'Name from',
+            nameLicence: '(CC BY)',
             score: '{{score}}%',
             songs_one: '{{count}} song',
             songs_other: '{{count}} songs',
@@ -517,12 +519,12 @@ export const muboxEn = {
             uploaders: 'Uploaders',
         },
         settings: {
-            acoustidKey: 'AcoustID key',
+            acoustidKey: 'AcoustID application key',
             acoustidKeyDescription:
-                'Lets the cleanup recognise songs by their sound. Get a free application key at acoustid.org and paste it here. It is kept on this PC only.',
+                'AcoustID recognises songs by their sound. It needs two keys, both kept on this PC only: this one and the user key below. Get this one free by registering an application at',
             acoustidUserKey: 'AcoustID user key',
             acoustidUserKeyDescription:
-                'Your own key from your account at acoustid.org. AcoustID needs it with the application key from 1 January 2027. It is kept on this PC only.',
+                'The second key AcoustID needs, from 1 January 2027. Sign in at acoustid.org and copy your own key from',
             albumNames: 'Album names',
             albumNamesDescription:
                 'The name albums get in your files. Romanized uses an official Latin name, or the YouTube album’s Latin name, never a guess. The other name still finds the album in search. Songs change at their next look.',
@@ -559,6 +561,7 @@ export const muboxEn = {
             keySet: 'A key is saved. Paste a new one to replace it.',
             lastfmKey: 'Last.fm key',
             lastfmKeyDescription: 'Optional. Better genres from Last.fm tags.',
+            licence: 'Licence (CC BY)',
             listening: 'Keep listening history',
             listeningClear: 'Clear',
             listeningClearConfirm_one: "Delete {{count}} saved play? This can't be undone.",
@@ -571,6 +574,8 @@ export const muboxEn = {
             remove: 'Remove',
             save: 'Save',
             sources: 'Sources',
+            sourcesCredit:
+                'Song information from VocaDB, UtaiteDB and TouhouDB, licensed under CC BY. mubox may adapt names.',
             sourcesDescription:
                 'Where the cleanup looks. QQ Music and NetEase help with Chinese songs but are unofficial.',
             title: 'Library cleanup',
@@ -589,11 +594,22 @@ export const muboxEn = {
             fpcalc: 'Fingerprint tool',
             itunes: 'iTunes',
             lastfm: 'Last.fm',
+            library: 'a guess from the name',
             musicbrainz: 'MusicBrainz',
             netease: 'NetEase',
             qqmusic: 'QQ Music',
+            title: 'the video title',
+            touhoudb_com: 'TouhouDB',
+            utaitedb_net: 'UtaiteDB',
+            vocadb: 'VocaDB, UtaiteDB and TouhouDB',
+            vocadb_net: 'VocaDB',
             wikidata: 'Wikidata',
             wikimedia: 'Wikimedia Commons',
+            wikipedia: 'Wikipedia',
+            you: 'you',
+            youtube: 'YouTube',
+            youtube_music: 'YouTube Music',
+            ytmusic: 'YouTube Music',
         },
         sourcePaused: '{{source}} did not answer and was skipped this run.',
         staysEmpty: 'stays empty',
@@ -1228,7 +1244,7 @@ export const muboxEn = {
         skip: 'Skip tour',
     },
     trash: {
-        badge: { again: 'Downloaded again', gone: 'File gone' },
+        badge: { again: 'Downloaded again', gone: 'File gone', unsure: 'Not sure which file' },
         empty: 'Nothing in the trash',
         emptyTrash: 'Empty trash',
         failed_one: '{{count}} track could not be restored',

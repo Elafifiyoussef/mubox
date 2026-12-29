@@ -10,6 +10,12 @@ import {
     stopGateway,
 } from '/@/main/features/core/local-library/gateway';
 import {
+    LOGIN_LIMIT,
+    newResetHeader,
+    resetEnv,
+    resetUserValue,
+} from '/@/main/features/core/local-library/gateway-rules';
+import {
     checkTarget,
     Moved,
     MovePlan,
@@ -100,7 +106,8 @@ const newPassword = () => randomBytes(24).toString('base64url');
 let state: LocalAppState = 'unsupported';
 let step: LocalAppStep | undefined;
 let error: string | undefined;
-let recovery = false;
+// set only while a lost password is reset
+let resetHeader: null | string = null;
 let downloading = false;
 let moving = false;
 let progress: MoveProgress | undefined;
@@ -161,10 +168,8 @@ const navidrome = new Service(
         cwd: dataPaths.navidrome,
         env: (port) => ({
             ND_ADDRESS: '127.0.0.1',
-            // Navidrome allows 5 logins per 20 seconds from one address. Only this app talks to it, on
-            // this PC, and every start (and every restart while developing) logs in a few times: the
-            // limit only ever answered 429 and kept the app from starting. 0 switches it off.
-            ND_AUTHREQUESTLIMIT: '0',
+            // Navidrome's default of 5 logins per 20 s kept the app itself from starting
+            ...LOGIN_LIMIT,
             ND_DATAFOLDER: dataPaths.navidrome(),
             ND_ENABLEINSIGHTSCOLLECTOR: 'false',
             // the one the app ships: without it, songs Navidrome has to convert fail on a PC with no ffmpeg
@@ -175,8 +180,7 @@ const navidrome = new Service(
             ND_SCANNER_SCHEDULE: '@every 1h', // a fallback: mubox asks for a rescan after every change
             ND_SCANNER_WATCHERWAIT: '5s',
             ND_SESSIONTIMEOUT: '8760h',
-            // only while a lost password is being reset (see resetAccount)
-            ...(recovery ? { ND_REVERSEPROXYWHITELIST: '127.0.0.1/32' } : {}),
+            ...(resetHeader ? resetEnv(resetHeader) : {}),
         }),
         exe: navidromeExe,
         health: '/ping',
@@ -412,11 +416,12 @@ const setupNow = async ({ musicFolder, username }: LocalAppSetup) => {
 const resetNow = async () => {
     const account = getStoredAccount();
     if (!account) throw new Error('There is no account to reset');
-    const as = (name: string) => ({ 'Remote-User': name });
+    const header = newResetHeader();
+    const as = (name: string) => ({ [header]: resetUserValue(name) });
     try {
         setState('starting', undefined, 'account');
         stopAll();
-        recovery = true;
+        resetHeader = header;
         await startLibrary();
 
         const users: { id: string; userName: string }[] = await nd('/api/user', {
@@ -446,11 +451,11 @@ const resetNow = async () => {
         saveAccount(account.username, password);
         log.info('Local app: the account has a new password');
     } catch (err) {
-        recovery = false;
+        resetHeader = null;
         fail(err);
         return status();
     }
-    recovery = false;
+    resetHeader = null;
     stopAll();
     await startNow();
     return status();
@@ -639,6 +644,7 @@ export const getLocalAppOrigin = async (): Promise<null | string> => {
         return await startGateway({
             mubox: () => (backend.running ? backend.port : 0),
             navidrome: () => (navidrome.running ? navidrome.port : 0),
+            resetHeader: () => resetHeader,
         });
     } catch (err) {
         log.error('Local app: the address could not be opened', err);

@@ -501,3 +501,23 @@ test('activityItems: a song that finished at the moment of Clear finished stays 
     );
     assert.deepEqual(keys, ['job-7']);
 });
+
+test('PB-1: three songs found, none picked, pick one, remove it: nothing is picked', () => {
+    const three = listed({}, entry(1), entry(2), entry(3));
+    const byNone = pickAllFound([three], false);
+    const [, , third] = refs([three]);
+    const byHand = pickFound(
+        pickFound(pickFound([three], refs([three])[0], false), refs([three])[1], false),
+        third,
+        false,
+    );
+    for (const none of [byNone, byHand]) {
+        assert.deepEqual(pickedIn(none[0]), [false, false, false]);
+        const second = refs(none)[1];
+        const one = pickFound(none, second, true);
+        assert.deepEqual(pickedIn(one[0]), [false, true, false]);
+        const after = removeFound(one, refs(one)[1]);
+        assert.deepEqual(pickedIn(after[0]), [false, false]);
+        assert.equal(after[0].selected, false);
+    }
+});

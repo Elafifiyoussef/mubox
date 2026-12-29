@@ -157,8 +157,10 @@ service is free for non-commercial use only, 3 requests per second for each user
 Then one new run on the test app. The 474 cards are made again from the better answers; answers already given stay.
 
 **Limits to respect:** VocaDB asks for saved answers and bans "thousands per day". One lookup per song, kept for good, at
-most 500 a day per site, and a link to VocaDB in the app (CC BY 4.0). The licence of UtaiteDB and TouhouDB data was not
-found and must be asked before release, and so must the use of `byPv`, which their pages don't describe.
+most 500 a day per site. The data of all three sites is CC BY (https://wiki.vocadb.net/docs/license; UtaiteDB's License
+link opens the same page), and their public API may be used with saved answers, an own user agent and fewer than
+thousands of requests a day, which mubox does. The credit is shown on the review card (the site's name, linked to the
+entry) and in Settings at the sources.
 
 ## 10. Test material
 

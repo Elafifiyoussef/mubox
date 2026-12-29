@@ -57,6 +57,7 @@ import {
     ReviewEntry,
 } from '/@/renderer/features/mubox/health/review-kinds';
 import { SongLink } from '/@/renderer/features/mubox/health/song-link';
+import { nameCredit } from '/@/renderer/features/mubox/health/source-names';
 import { useFileUrl, usePictureFile } from '/@/renderer/features/mubox/health/use-picture-file';
 import { COVER_THUMB, useMuboxCoverSrc } from '/@/renderer/features/mubox/hooks/use-mubox-cover';
 import { bumpCoverVersion } from '/@/renderer/features/mubox/lib/cover-version';
@@ -541,6 +542,30 @@ const AcoustidNote = ({ answer }: { answer?: AcoustidAnswer | null }) => {
     );
 };
 
+/** Where a name on the card comes from, when that site's data asks for a credit. */
+const NameCredit = ({ item }: { item: SongReviewItem }) => {
+    const { t } = useTranslation();
+    const sources = Object.values(item.data.fields).flatMap((field) =>
+        field.options.map((option) => option.source),
+    );
+    const credit = nameCredit(sources, item.data.identity);
+    if (!credit) return null;
+    const site = sourceLabel(credit.site);
+    return (
+        <Text isMuted size="sm">
+            {t('mubox.cleanup.card.nameFrom')}{' '}
+            {credit.url ? (
+                <a href={credit.url} rel="noreferrer noopener" target="_blank">
+                    {site}
+                </a>
+            ) : (
+                site
+            )}{' '}
+            {t('mubox.cleanup.card.nameLicence')}
+        </Text>
+    );
+};
+
 /** Look the card's songs up again; the new card (if any) takes this one's place. */
 const useRecheck = (id: number) => {
     const { t } = useTranslation();
@@ -1009,6 +1034,7 @@ const SongPanel = ({ item, nested }: SongPanelProps) => {
 
             <section className={styles.group}>
                 <AcoustidNote answer={item.data.acoustid} />
+                <NameCredit item={item} />
                 {notes.map((why) => (
                     <Text isMuted key={why} size="sm">
                         {why === 'title reading' && item.data.musicbrainz === 'off'

@@ -283,6 +283,8 @@ export interface TrashItem {
     files: string[];
     /** downloaded again since: the trashed folder only holds an old file */
     in_library: boolean;
+    /** why it can not be restored: an old file, a file that is gone, or files that can't be told apart */
+    problem?: 'again' | 'gone' | 'unsure' | null;
     /** why it can not be restored (null when it can) */
     reason: null | string;
     restorable: boolean;
