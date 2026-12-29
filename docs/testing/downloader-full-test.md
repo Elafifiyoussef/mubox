@@ -1,6 +1,6 @@
 # Downloader: full manual test
 
-A step-by-step test of the whole Downloader on branch `feat/spotify-import-clean`, for a Claude session on the Windows PC driving the app with computer use. **Test only: change no code, commit nothing.** Follow the steps in order, and give each step ID a result in the report at the end.
+A step-by-step test of the whole Downloader on branch `feat/spotify-import-clean`, for someone testing the app by hand on a Windows PC. **Test only: change no code, commit nothing.** Follow the steps in order, and give each step ID a result in the report at the end.
 
 Related guides: [downloader-consistency.md](downloader-consistency.md) (setup details, `report.py`, duplicate checks) and [downloader-speed.md](downloader-speed.md) (timing snippets).
 
