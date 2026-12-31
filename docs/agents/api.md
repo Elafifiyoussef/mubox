@@ -2,6 +2,8 @@
 
 Server library data layer (Jellyfin / Navidrome / Subsonic). Read when adding or changing fetches, mutations, normalize, or query keys.
 
+mubox's own backend (downloads, Library Health) is not part of this layer: its client is `src/renderer/features/mubox/api/`.
+
 ## Layers
 
 | Layer | Path | Job |
@@ -18,8 +20,8 @@ React Query client: `src/renderer/lib/react-query.ts`.
 ## Add a query
 
 1. Prefer extending the matching `src/renderer/features/<feature>/api/*-api.ts` (or add one beside siblings).
-2. Call `api.controller.<method>(…)` — do not invent one-off axios/fetch in UI.
-3. Keys from `queryKeys` — keep `serverId` first; invalidate the same keys from mutations.
+2. Call `api.controller.<method>(…)` - do not invent one-off axios/fetch in UI.
+3. Keys from `queryKeys` - keep `serverId` first; invalidate the same keys from mutations.
 4. UI uses `useQuery(<feature>Queries.…)` like nearby features.
 
 ```ts
@@ -45,11 +47,11 @@ Fetch **only** when an endpoint, field, or auth detail is missing or contradicto
 | Navidrome native API | https://github.com/navidrome/navidrome/tree/master/server/nativeapi |
 | Jellyfin | https://api.jellyfin.org/openapi/jellyfin-openapi-stable.json |
 
-When you must open one: pull **only the path/operation/schema (or Go handler file) you need**, not the whole spec or folder into context. Then encode the result in our types/normalize/controller — do not leave features depending on the remote source.
+When you must open one: pull **only the path/operation/schema (or Go handler file) you need**, not the whole spec or folder into context. Then encode the result in our types/normalize/controller - do not leave features depending on the remote source.
 
 ## Don’t
 
 - Bypass `api.controller` from feature UI.
-- Put Jellyfin/Navidrome/Subsonic response shapes in React components — normalize first.
+- Put Jellyfin/Navidrome/Subsonic response shapes in React components - normalize first.
 - Hand-roll query key arrays when `query-keys.ts` already has a factory.
-- Open upstream OpenAPI “just in case” or to explore — in-repo code first.
+- Open upstream OpenAPI “just in case” or to explore - in-repo code first.

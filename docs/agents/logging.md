@@ -9,7 +9,7 @@ Use the process logger for diagnosable failures and meaningful state transitions
 | Renderer / remote | `import { logger } from '/@/renderer/utils/logger'` | `logger.debug\|info\|warn\|error(message, meta?)` |
 | Main | `import log from '/@/main/logger'` | `log.debug\|info\|warn\|error(...)` |
 
-Do not use bare `console.*` for new logging in app code — the loggers format, debounce (renderer), forward to electron-log / files, and respect the configured level.
+Do not use bare `console.*` for new logging in app code - the loggers format, debounce (renderer), forward to electron-log / files, and respect the configured level.
 
 ## When to log
 
@@ -30,10 +30,10 @@ Configured threshold is `debug` | `info` (`LogLevel` in `/@/shared/logger/types`
 | `error` | Failed operation; include the error in `meta` or args |
 | `warn` | Degraded / unexpected but continuing |
 | `info` | Notable lifecycle (engine chosen, reconnect, update check) |
-| `debug` | Detail useful when digging (payload shapes, step traces) — gated off unless level is `debug` |
+| `debug` | Detail useful when digging (payload shapes, step traces) - gated off unless level is `debug` |
 
 ## Message shape
 
 - First arg: short human message string.
-- Optional second arg (renderer): structured `meta` object — prefer `{ error, … }` over string-concatenating errors.
-- No secrets: passwords, tokens, full auth headers, or anything `sanitize-for-diagnostics` would strip from exports. Main diagnostic packaging uses `/@/shared/utils/sanitize-for-diagnostics` — keep ad-hoc logs equally clean.
+- Optional second arg (renderer): structured `meta` object - prefer `{ error, … }` over string-concatenating errors.
+- No secrets: passwords, tokens, full auth headers, or anything `sanitize-for-diagnostics` would strip from exports. Main diagnostic packaging uses `/@/shared/utils/sanitize-for-diagnostics` - keep ad-hoc logs equally clean.
