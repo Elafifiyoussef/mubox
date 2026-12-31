@@ -14,6 +14,11 @@ mubox is a music app for Windows. Paste YouTube or YouTube Music links, and mubo
 - **Settings > This PC:** change the password, open, rescan or move the music folder, and open the logs.
 - **Updates:** the app menu checks for a new version and installs it.
 
+> [!NOTE]
+> **Take Library Health with a grain of salt.** It isn't always right, even when it's sure. Check what it suggests, and undo anything wrong in its History.
+>
+> **Add music in small batches.** A big download can leave you a long list of songs to review, and that takes time.
+
 While a download runs, closing the window keeps mubox in the tray until the download finishes.
 
 ## Install
