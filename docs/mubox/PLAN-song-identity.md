@@ -164,5 +164,5 @@ entry) and in Settings at the sources.
 
 ## 10. Test material
 
-`C:\Users\Phos10\mubox-test\identity-test`: the prototype, all saved answers, and which of the 200 songs were wrong. It
+`%USERPROFILE%\mubox-test\identity-test`: the prototype, all saved answers, and which of the 200 songs were wrong. It
 can be run again without asking any site.

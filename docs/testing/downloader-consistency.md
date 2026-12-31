@@ -22,7 +22,7 @@ Display, in grid and in list:
 
 ## Setup
 
-1. Pull `feat/spotify-import-clean` in the player (`C:\Users\Phos10\Projects\feishin-mubox`) and the backend (`C:\Users\Phos10\Projects\mubox`). `pnpm dev` in the player runs the backend from `..\mubox\app`.
+1. Pull `feat/spotify-import-clean` in the player (`feishin-mubox`) and the backend (`mubox`, next to it). `pnpm dev` in the player runs the backend from `..\mubox\app`.
 2. `pnpm dev` keeps its data in `%APPDATA%\mubox-dev`. The installed app uses `%APPDATA%\mubox`, so don't check a dev round against that one.
 3. Optional, to start clean without touching your library: quit the app, then start it on a throwaway profile:
 
@@ -46,7 +46,7 @@ Use a variety, each once, then each a second time:
 
 ## Checking
 
-After each round, from the backend folder (`C:\Users\Phos10\Projects\mubox\app`), with the app's database:
+After each round, from the backend folder (`mubox\app`), with the app's database:
 
 ```powershell
 $db = "$env:APPDATA\mubox-dev\data\mubox.db"   # throwaway profile: "$env:TEMP\mubox-test-dev\data\mubox.db"
@@ -74,7 +74,7 @@ A pass for the whole test:
 ## Backend tests
 
 ```powershell
-cd C:\Users\Phos10\Projects\mubox\app
+cd ..\mubox\app
 python -m pytest test\test_owned.py test\test_finds.py -q
 ```
 

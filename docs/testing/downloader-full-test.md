@@ -52,7 +52,7 @@ Ask the user for one link of each kind, or find them yourself on the sites. Writ
 
 | ID | Do | Expect |
 | --- | --- | --- |
-| S1 | In `C:\Users\Phos10\Projects\feishin-mubox` and `C:\Users\Phos10\Projects\mubox`, run `git checkout feat/spotify-import-clean` and `git pull`. | Both on the branch, up to date. Note both commit ids in the report. |
+| S1 | In `feishin-mubox` and `mubox`, run `git checkout feat/spotify-import-clean` and `git pull`. | Both on the branch, up to date. Note both commit ids in the report. |
 | S2 | Ask the user whether the player's packages are installed. Run `pnpm install` only if they say so. | |
 | S3 | Close any running Mubox. In the player folder run `pnpm dev`. | The app opens; the backend starts from `..\mubox\app`. |
 | S4 | Optional, for a clean run: quit, then `pnpm exec electron-vite dev -- --user-data-dir="$env:TEMP\mubox-test"`. On the setup screen click **Change...**, pick a new empty music folder, then Start. | The app opens on an empty library. |

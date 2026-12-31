@@ -1,6 +1,6 @@
 # Library cleanup: checks in the real app before 2.0
 
-What the automated tests can't show: the player's screens, Navidrome, and timing on a real library. Each check names the fix it covers (numbers from the "fix list before 2.0"). Steps marked ⚠ change files in the library: use a copy of the library, or ask Phos first.
+What the automated tests can't show: the player's screens, Navidrome, and timing on a real library. Each check names the fix it covers (numbers from the "fix list before 2.0"). Steps marked ⚠ change files in the library: use a copy of the library, or ask the owner first.
 
 Branches: `feat/library-cleanup` in both repos. Start from a build of both.
 
