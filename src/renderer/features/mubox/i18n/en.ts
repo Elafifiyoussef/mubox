@@ -1131,61 +1131,74 @@ export const muboxEn = {
         downloader: {
             steps: {
                 download: {
-                    body: 'Downloads every picked song into your library. Spotify songs are found on YouTube first.\nYou can leave this screen meanwhile: the sidebar shows how it goes.',
+                    body: '<c>Download</c> brings every picked song into your library. Spotify songs are found on YouTube first.\n\n<i>You can leave this screen meanwhile: the sidebar shows how it goes.</i>',
                     title: 'Download them',
                 },
                 files: {
-                    body: 'Already have the music? Add audio files from this PC with this button, or drop them anywhere on this screen.',
+                    body: 'Already have the music?\n\nAdd audio files from this PC with <c>this button</c>, or <b>drop them</b> anywhere on this screen.',
                     title: 'Add your own files',
                 },
                 found: {
-                    body: 'The songs behind your links show up as cards, all picked. Click a card to leave that song out. Songs you already have are marked and not downloaded again.\nThe songs you see during this tour are examples.',
+                    body: 'The songs behind your links show up as cards, <b>all picked</b>.\n\n<c>Click a card</c> to leave that song out.\nSongs you already have are marked and not downloaded again.\n\n<i>The songs you see during this tour are examples.</i>',
                     title: 'Pick the songs',
                 },
                 links: {
-                    body: 'Paste links to songs, albums or playlists from YouTube, YouTube Music or Spotify, as many as you like. Then press the search button to find their songs.',
+                    body: 'Paste links to <b>songs</b>, <b>albums</b> or <b>playlists</b> from YouTube, YouTube Music or Spotify, as many as you like.\n\nThen press the <c>search button</c> to find their songs.',
                     title: 'Paste your links',
                 },
                 pick: {
-                    body: 'When mubox is not sure which YouTube video a Spotify song is, it asks you. Press the button on the cover to choose the right one.',
+                    body: 'Sometimes mubox is <b>not sure</b> which YouTube video a Spotify song is, so it asks you.\n\nPress the <c>button on the cover</c> to choose the right one.',
                     title: 'Songs that need your pick',
                 },
                 progress: {
-                    body: 'The ring shows how the downloads are going: point at it for the numbers. The buttons sort and filter the songs, or show them as a list.',
+                    body: 'The <c>ring</c> shows how the downloads are going: point at it for the numbers.\n\nThe other buttons <b>sort</b> and <b>filter</b> the songs, or show them as a <b>list</b>.',
                     title: 'Follow the downloads',
                 },
                 recent: {
-                    body: 'Recently downloaded lists what came in before.\nIs a Spotify song the wrong one? Pick Wrong song in its menu: it goes to the Trash and you choose another.',
+                    body: '<c>Recently downloaded</c> lists what came in before.\n\nIs a Spotify song the wrong one? Pick <b>Wrong song</b> in its menu: it goes to the <b>Trash</b> and you choose another.',
                     title: 'What you downloaded',
                 },
             },
             title: 'Using the Downloader',
         },
         health: {
+            openSettings: 'Show me',
             steps: {
                 acceptAll: {
-                    body: 'Applies every suggestion mubox is sure about at once. The others keep their card, so you can look at them yourself.',
+                    body: '<c>Accept all sure fixes</c> applies every suggestion mubox is sure about at once.\n\nThe others keep their card, so you can look at them yourself.',
                     title: 'Accept the sure ones',
                 },
+                appKey: {
+                    body: 'AcoustID wants two keys. For this one, open <c>acoustid.org/new-application</c> on this row, register an app (free), then paste its key here and press <c>Save</c>.',
+                    title: '1. Application key',
+                },
                 history: {
-                    body: 'Every change is kept here. You can undo a single value, a song or a whole run.',
+                    body: 'Every change is kept here.\n\nYou can <c>undo</c> a <b>single value</b>, a <b>song</b> or a <b>whole run</b>.',
                     title: 'Undo anything',
                 },
+                keys: {
+                    body: '<b>AcoustID</b> knows a song by its sound, so it helps when its name is wrong or missing. It needs <b>two free keys</b> of your own, kept only on this PC.\n\n<c>Show me</c> <i>opens Settings where they go. You can also add them later.</i>',
+                    title: 'Add your AcoustID keys',
+                },
                 locked: {
-                    body: "The cleanup leaves these alone: values you edited, undid or turned down, and what you marked with Don't change in a song's menu. Unlock one to let the cleanup look at it again.",
+                    body: "The cleanup leaves these alone:\n• values you <b>edited</b>, <b>undid</b> or <b>turned down</b>\n• what you marked with <b>Don't change</b> in a song's menu\n\n<c>Unlock</c> one to let the cleanup look at it again.",
                     title: 'What stays as it is',
                 },
                 review: {
-                    body: 'Fixes that need your okay wait here. Open a card to compare what the song has now with what was found, then apply it, type your own or turn it down.\nThe songs you see during this tour are examples.',
+                    body: "Fixes that need your okay wait here.\n\n<c>Open a card</c> to compare what the song has now with what was found. Then <b>apply</b> it, <b>type your own</b> or <b>turn it down</b>.\n\n<b>Take them with a grain of salt:</b> mubox isn't always right, even when it's sure. Adding music in <b>small batches</b> keeps this list short.\n\n<i>The songs you see during this tour are examples.</i>",
                     title: 'Review the suggestions',
                 },
                 run: {
-                    body: 'Run now looks up your new and changed songs and suggests better names, albums, covers, years and genres. You can keep listening.\nThe first run changes no file. After it, mubox asks whether sure fixes may be applied on their own.',
+                    body: '<c>Run now</c> looks up your new and changed songs and suggests better <b>names</b>, <b>albums</b>, <b>covers</b>, <b>years</b> and <b>genres</b>. You can keep listening.\n\n<i>The first run changes no file. After it, mubox asks whether sure fixes may be applied on their own.</i>',
                     title: 'Check your library',
                 },
                 tabs: {
-                    body: "Duplicates: songs you have more than once.\nMissing info: songs without a cover, year or genre, and albums with missing songs.\nArtists: pictures and biographies that look wrong.\nUploaders: who a YouTube channel's songs are by.\nIn a narrow window the tabs are icons: point at one to see its name.",
+                    body: "<b>Duplicates:</b> songs you have more than once.\n<b>Missing info:</b> songs without a cover, year or genre, and albums with missing songs.\n<b>Artists:</b> pictures and biographies that look wrong.\n<b>Uploaders:</b> who a YouTube channel's songs are by.\n\n<i>In a narrow window the tabs are icons: point at one to see its name.</i>",
                     title: 'More to look at',
+                },
+                userKey: {
+                    body: 'Sign in at acoustid.org, copy your own key from <c>acoustid.org/api-key</c> on this row, paste it here and press <c>Save</c>.\n\n<i>Press Done first: the tour holds the page until then.</i>',
+                    title: '2. User key',
                 },
             },
             title: 'Using Library Health',
@@ -1198,31 +1211,31 @@ export const muboxEn = {
         navigation: {
             steps: {
                 downloader: {
-                    body: 'The Downloader is where new music comes in: paste a YouTube or Spotify link there. Library Health finds wrong names and missing covers, and Trash holds the songs you removed.',
+                    body: '<c>Downloader</c> is where new music comes in: paste a YouTube or Spotify link there.\n\n<b>Library Health</b> finds wrong names and missing covers.\n\n<b>Trash</b> holds the songs you removed.',
                     title: 'Add music',
                 },
                 history: {
-                    body: 'Go back and forward between the screens you opened.',
+                    body: 'Go <c>back</c> and <c>forward</c> between the screens you opened.',
                     title: 'Moving around',
                 },
                 library: {
-                    body: 'Your music by albums, artists, songs, genres and folders. Pick one to open it.\nYou can hide or reorder these in Settings > General > Sidebar configuration.',
+                    body: 'Your music by <b>albums</b>, <b>tracks</b>, <b>artists</b>, <b>genres</b> and <b>folders</b>. Pick one to open it.\n\n<i>You can hide or reorder these in Settings > General > Sidebar configuration.</i>',
                     title: 'Your library',
                 },
                 menu: {
-                    body: 'Settings, updates and Help live in this menu. Help > Tours plays this tour again.',
+                    body: '<b>Settings</b>, <b>updates</b> and <b>Help</b> live in this menu.\n\n<c>Help > Tours</c> plays this tour again.',
                     title: 'The app menu',
                 },
                 player: {
-                    body: 'What is playing now, with play, pause, skip, volume and the queue.',
+                    body: 'What is playing now.\n\n<b>Play</b>, <b>pause</b>, <b>skip</b>, <b>volume</b> and the <b>queue</b> are here.',
                     title: 'The player bar',
                 },
                 playlists: {
-                    body: 'Your playlists live here. You can add a new one with the + button.',
+                    body: 'Your playlists live here.\n\nYou can add a new one with the <c>+ button</c>.',
                     title: 'Playlists',
                 },
                 search: {
-                    body: 'The house button takes you Home. The search box finds any song, album, artist or playlist in your library.',
+                    body: 'The <c>house button</c> takes you <b>Home</b>.\n\nThe <c>search box</c> finds any song, album or artist in your library.',
                     title: 'Home and search',
                 },
             },
@@ -1269,7 +1282,7 @@ export const muboxEn = {
         restored_other: '{{count}} tracks restored. They show in your library after the next scan.',
         selected_one: '{{count}} track selected',
         selected_other: '{{count}} tracks selected',
-        selectNone: 'Select tracks to restore them',
+        selectNone: 'Select tracks to restore or delete them',
         undo: 'Undo last change',
     },
     update: {

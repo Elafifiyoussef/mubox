@@ -13,13 +13,13 @@ const NO_PAUSE = { backoff: 0, paused: false, paused_until: null, reason: null }
 
 const seconds = () => Math.floor(Date.now() / 1000);
 
-const entry = (id: string, position: number, owned = false) => {
+const entry = (id: string, position: number) => {
     const { artist, seconds: duration, title } = sampleSong(id);
     return {
         artists: [artist],
         duration,
         id,
-        in_library: owned,
+        in_library: false,
         position,
         selected: false,
         title,
@@ -28,12 +28,7 @@ const entry = (id: string, position: number, owned = false) => {
 
 export const TOUR_CHECKED: CheckedItem[] = [
     {
-        entries: [
-            entry('smp-first-1', 1),
-            entry('smp-gravity', 2),
-            entry('smp-abelia', 3),
-            entry('smp-dogma', 4, true),
-        ],
+        entries: [entry('smp-boats', 1)],
         error: null,
         kind: 'playlist',
         open: false,
@@ -62,17 +57,13 @@ const job = (id: number, videoId: string, state: Job['state']): Job => ({
 });
 
 export const tourJobs = (): JobsResponse => ({
-    counts: { done: 1, queued: 1, running: 1 },
-    jobs: [
-        job(1, 'smp-flower', 'done'),
-        job(2, 'smp-sweety', 'running'),
-        job(3, 'smp-aishigure', 'queued'),
-    ],
+    counts: { done: 0, queued: 0, running: 1 },
+    jobs: [job(1, 'smp-daybreak', 'running')],
     pause: NO_PAUSE,
 });
 
 export const tourFinds = (): FindsResponse => {
-    const { artist, seconds: duration, title } = sampleSong('smp-wave');
+    const { artist, seconds: duration, title } = sampleSong('smp-tide');
     const find: Find = {
         artists: artist,
         created: seconds() - 60,
@@ -87,7 +78,7 @@ export const tourFinds = (): FindsResponse => {
         state: 'needs_check',
         title,
         updated: seconds(),
-        video_id: 'smp-wave',
+        video_id: 'smp-tide',
         yt_title: null,
     };
     return { counts: { needs_check: 1 }, finds: [find], pause: NO_PAUSE };

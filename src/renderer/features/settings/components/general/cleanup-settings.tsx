@@ -251,7 +251,13 @@ const CleanupOptions = ({ settings }: { settings: CleanupSettingsData }) => {
         },
         {
             control: (
-                <KeyField isSet={settings.keys.acoustid_key} name="acoustid_key" onSave={save} />
+                <div data-tour="settings-acoustid-key">
+                    <KeyField
+                        isSet={settings.keys.acoustid_key}
+                        name="acoustid_key"
+                        onSave={save}
+                    />
+                </div>
             ),
             description: (
                 <Text isMuted isNoSelect size="sm">
@@ -265,11 +271,13 @@ const CleanupOptions = ({ settings }: { settings: CleanupSettingsData }) => {
         },
         {
             control: (
-                <KeyField
-                    isSet={settings.keys.acoustid_user_key}
-                    name="acoustid_user_key"
-                    onSave={save}
-                />
+                <div data-tour="settings-acoustid-user-key">
+                    <KeyField
+                        isSet={settings.keys.acoustid_user_key}
+                        name="acoustid_user_key"
+                        onSave={save}
+                    />
+                </div>
             ),
             description: (
                 <Text isMuted isNoSelect size="sm">

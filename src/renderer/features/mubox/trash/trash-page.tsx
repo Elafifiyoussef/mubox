@@ -146,6 +146,20 @@ export const TrashPage = () => {
         }
     };
 
+    const purge = () =>
+        openPurgeDialog(
+            count === 0
+                ? { count: total ?? 0, size: query.data?.pages[0]?.size }
+                : {
+                      count,
+                      ids: [...selection.selected],
+                      size: items
+                          .filter((i) => selection.selected.has(i.video_id))
+                          .reduce((n, i) => n + (i.size ?? 0), 0),
+                  },
+            selection.clear,
+        );
+
     let body;
     if (query.isLoading) {
         body = <Spinner container />;
@@ -220,24 +234,13 @@ export const TrashPage = () => {
                                 : t('mubox.trash.selected', { count })}
                         </span>
                         <div className={styles.selectionActions}>
-                            <Button
-                                color="red"
-                                disabled={count === 0}
-                                onClick={() =>
-                                    openPurgeDialog(
-                                        {
-                                            count,
-                                            ids: [...selection.selected],
-                                            size: items
-                                                .filter((i) => selection.selected.has(i.video_id))
-                                                .reduce((n, i) => n + (i.size ?? 0), 0),
-                                        },
-                                        selection.clear,
-                                    )
-                                }
-                                variant="default"
-                            >
-                                {t('mubox.trash.purge.button')}
+                            {/* one delete button: the ticked tracks, or the whole trash */}
+                            <Button color="red" onClick={purge} variant="default">
+                                {t(
+                                    count === 0
+                                        ? 'mubox.trash.emptyTrash'
+                                        : 'mubox.trash.purge.button',
+                                )}
                             </Button>
                             <Button
                                 disabled={restorableIds.length === 0}
@@ -279,20 +282,6 @@ export const TrashPage = () => {
                             variant="default"
                         >
                             {t('mubox.trash.undo')}
-                        </Button>
-                    )}
-                    {(total ?? 0) > 0 && (
-                        <Button
-                            onClick={() =>
-                                openPurgeDialog(
-                                    { count: total ?? 0, size: query.data?.pages[0]?.size },
-                                    selection.clear,
-                                )
-                            }
-                            style={{ flexShrink: 0 }}
-                            variant="default"
-                        >
-                            {t('mubox.trash.emptyTrash')}
                         </Button>
                     )}
                 </div>

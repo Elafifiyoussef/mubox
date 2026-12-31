@@ -39,10 +39,14 @@ Tours walk people through mubox one screen at a time. They are data: the engine 
     - `target` lists anchors in order; the first one on screen is highlighted. If none shows up
       within 1.5 seconds the step is left out and the tour carries on.
     - `placement` is where the bubble sits: `top`, `right`, `bottom` or `left`.
-    - Keep a tour to 7 steps or fewer.
+    - `opensSettings` makes Next open Settings for the steps after it (Back closes it), and `nextKey`
+      gives that button its own label.
+    - Keep a tour to 9 steps or fewer.
 
 3. Add the English text under `tours` in `src/renderer/features/mubox/i18n/en.ts`. A `\n` in a
-   step's text starts a new line in the bubble.
+   step's text starts a new line in the bubble, and `\n\n` leaves a space. Three tags add emphasis:
+   `<b>` for the name of a thing, `<c>` (in the accent color) for what to press, and `<i>` for a side
+   note. Tags don't nest.
 
 4. Register the tour in `tour-registry.ts` (that also adds it to Help > Tours).
 

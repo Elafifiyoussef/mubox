@@ -169,7 +169,9 @@ export const findTarget = <T>(step: TourStep, query: (selector: string) => null 
 };
 
 export const targetWait = (tour: Tour, index: number) =>
-    tour.screen && index === 0 ? SCREEN_WAIT_MS : TARGET_WAIT_MS;
+    (tour.screen && index === 0) || tour.steps[index - 1]?.opensSettings
+        ? SCREEN_WAIT_MS
+        : TARGET_WAIT_MS;
 
 export const waitForTarget = async <T>(
     step: TourStep,

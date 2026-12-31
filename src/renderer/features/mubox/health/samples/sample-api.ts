@@ -21,6 +21,7 @@ import {
     sampleSongCover,
     sampleSummary,
     sampleUploaders,
+    tourHealth,
 } from '/@/renderer/features/mubox/health/samples/sample-data';
 import {
     isSampleMode,
@@ -71,6 +72,7 @@ const routes = (path: string, method: string, body: unknown, query: Record<strin
         '/cleanup/uploaders': () => sampleUploaders(scenario),
         '/listening/summary': () => sampleListening(),
     };
+    if (method === 'GET' && isTourRunning('health') && tourHealth[path]) return tourHealth[path]();
     if (method === 'GET') {
         const artist = path.match(/^\/cleanup\/search\/artist\/([^/]+)\/releases$/);
         if (artist) return sampleArtistReleases(decodeURIComponent(artist[1]));
@@ -83,7 +85,7 @@ const routes = (path: string, method: string, body: unknown, query: Record<strin
     const done = {
         blocked: [],
         conflicts: [],
-        done: [{ field: 'title', video_id: 'smp-dogma' }],
+        done: [{ field: 'title', video_id: 'smp-compass' }],
         failed: [],
     };
 
@@ -121,7 +123,7 @@ const routes = (path: string, method: string, body: unknown, query: Record<strin
     if (path === '/cleanup/review/accept-all') {
         return {
             failed: [
-                { error: 'cover', field: 'cover', source: 'coverart', video_id: 'smp-utada' },
+                { error: 'cover', field: 'cover', source: 'coverart', video_id: 'smp-snowfall' },
                 { error: 'The file is open in another app', video_id: 'smp-long' },
             ],
             songs: 12,
@@ -140,26 +142,26 @@ const routes = (path: string, method: string, body: unknown, query: Record<strin
         return { acoustid: [{ score: 96, state: 'matched' }], reviewed: card % 2, songs: 1 };
     }
     if (/^\/cleanup\/review\/\d+\/release$/.test(path)) {
-        return { release: '中村さんそを秘密にしてて', track: 3 };
+        return { release: '灯台の手紙', track: 3 };
     }
     if (path === '/cleanup/undo') {
         if (changes.run_id && !changes.video_id) {
             return {
-                blocked: [{ field: 'genre', reason: 'newer change', video_id: 'smp-dogma' }],
+                blocked: [{ field: 'genre', reason: 'newer change', video_id: 'smp-compass' }],
                 conflicts: [
                     {
-                        before: 'aqu3ra feat.初音ミク',
+                        before: 'hollow fox feat.ルナ',
                         field: 'artist',
-                        now: 'aqu3ra (feat. 初音ミク)',
-                        video_id: 'smp-aishigure',
-                        written: 'aqu3ra',
+                        now: 'hollow fox (feat. ルナ)',
+                        video_id: 'smp-rain',
+                        written: 'hollow fox',
                     },
                 ],
                 done: [
-                    { field: 'title', video_id: 'smp-dogma' },
-                    { field: 'date', video_id: 'smp-dogma' },
+                    { field: 'title', video_id: 'smp-compass' },
+                    { field: 'date', video_id: 'smp-compass' },
                 ],
-                failed: [{ error: 'Permission denied', video_id: 'smp-anti-1' }],
+                failed: [{ error: 'Permission denied', video_id: 'smp-signal-1' }],
             };
         }
         return done;

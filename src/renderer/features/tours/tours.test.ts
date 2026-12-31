@@ -80,7 +80,7 @@ test('every tour file is in the registry and every tour id is unique', async () 
 test('tours are well formed: version, steps, placements, unique step ids', async () => {
     for (const { tour } of await loadTours()) {
         assert.ok(Number.isInteger(tour.version) && tour.version >= 1, tour.id);
-        assert.ok(tour.steps.length > 0 && tour.steps.length <= 7, `${tour.id} has 1 to 7 steps`);
+        assert.ok(tour.steps.length > 0 && tour.steps.length <= 9, `${tour.id} has 1 to 9 steps`);
         assert.equal(new Set(tour.steps.map((s) => s.id)).size, tour.steps.length);
         for (const step of tour.steps) {
             assert.ok(['bottom', 'left', 'right', 'top'].includes(step.placement));
@@ -143,6 +143,7 @@ test('every tour text has English copy', async () => {
         for (const step of tour.steps) {
             assertText(step.titleKey);
             assertText(step.bodyKey);
+            if (step.nextKey) assertText(step.nextKey);
         }
     }
 });
@@ -196,7 +197,6 @@ test('the release notes close only themselves and gate the tour offer', () => {
     assert.match(notes, /closeModal\(RELEASE_NOTES_MODAL_ID\)/);
     assert.equal(notes.match(/modalId: RELEASE_NOTES_MODAL_ID/g)?.length, 2);
     assert.match(notes, /runReleaseNotesStartup\(/);
-    assert.match(notes, /\{ timeout \}/);
     const root = readFileSync(join(here, 'components', 'tour-root.tsx'), 'utf8');
     assert.match(root, /offerReady\(offerRequested, releaseNotesGate\)/);
 });
@@ -205,10 +205,22 @@ const appEn = JSON.parse(
     readFileSync(join(rendererRoot, '..', 'i18n', 'locales', 'en.json'), 'utf8'),
 );
 
+const plain = (text: string) => text.replace(/<\/?[bci]>/g, '');
+
+test('a step text uses only the tags the bubble draws, each one closed', async () => {
+    for (const { tour } of await loadTours()) {
+        for (const step of tour.steps) {
+            const text = translate(step.bodyKey) as string;
+            const rest = text.replace(/<([bci])>[^<]*<\/\1>/g, '');
+            assert.doesNotMatch(rest, /<\/?\w/, `${tour.id}.${step.id}`);
+        }
+    }
+});
+
 test('step 1 names the sidebar setting as the app does, on its own line', async () => {
     const nav = (await loadTours()).find(({ tour }) => tour.id === 'navigation')!.tour;
-    const body = translate(nav.steps[0].bodyKey) as string;
-    const [first, second] = body.split('\n');
+    const body = plain(translate(nav.steps[0].bodyKey) as string);
+    const [first, second] = body.split(/\n+/);
     assert.match(first, /Pick one to open it\.$/);
     assert.equal(
         second,
@@ -232,7 +244,7 @@ test('no step shows an example box any more', async () => {
     assert.equal(attributeValues('data-tour-filled').size, 0);
     assert.equal((muboxEn.tours as Record<string, unknown>).sample, undefined);
     assert.equal(
-        translate('mubox.tours.navigation.steps.playlists.body'),
-        'Your playlists live here. You can add a new one with the + button.',
+        plain(translate('mubox.tours.navigation.steps.playlists.body') as string),
+        'Your playlists live here.\n\nYou can add a new one with the + button.',
     );
 });

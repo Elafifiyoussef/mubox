@@ -27,8 +27,8 @@ import type {
 import type { SampleScenario } from '/@/renderer/features/mubox/health/samples/sample-mode';
 
 /**
- * Made-up Library Health data in the shapes the backend sends, with names, scripts and lengths from a real
- * library (中村さんそ, 鬱P, voice synth songs), so every screen can be looked at without a run.
+ * Made-up Library Health data in the shapes the backend sends, with every name invented, in more than one
+ * script and length, so every screen can be looked at without a run.
  */
 
 export const SAMPLE_PREFIX = 'smp-';
@@ -36,58 +36,52 @@ export const SAMPLE_PREFIX = 'smp-';
 type Song = [id: string, title: string, artist: string, album: null | string, seconds: number];
 
 const SONG_LIST: Song[] = [
-    ['smp-86', 'Dasu - ８６ ft. GUMI/Kagamine Len【Original/Tagalog】', 'Dasu', null, 203],
-    ['smp-abelia', 'アベリア', 'ButteryandBubbly', 'アベリア', 214],
-    ['smp-aishigure', '藍時雨', 'aqu3ra', '藍時雨', 197],
-    ['smp-anta', 'アンタに言ってんの！！！', 'ぴーなた', null, 156],
-    ['smp-anti-1', 'アンチクロロベンゼン', '鬱P', 'GREATEST SHITS', 251],
-    ['smp-anti-2', 'アンチクロロベンゼン', '鬱P', 'GREATEST SHITS', 251],
-    ['smp-anti-3', 'アンチクロロベンゼン', 'Utsu-P', null, 252],
-    ['smp-chouso', '鳥葬', '鬱P', 'DIARRHEA', 240],
-    [
-        'smp-clip',
-        'C.L.I.P. / 初音ミク - Mi7s3 (あたたかい水族館REMIX)',
-        'あたたかい水族館',
-        null,
-        188,
-    ],
-    ['smp-dogma', 'DOGMA', '鬱P', 'GREATEST SHITS', 233],
-    ['smp-doll', 'ドール', '鬱P', 'DIARRHEA', 200],
-    ['smp-doro', 'どろあまちゅ♡', '中村さんそ', '中村さんそがわからない', 165],
-    ['smp-first-1', 'First Love', '宇多田ヒカル', 'First Love', 257],
-    ['smp-first-2', 'First Love (2022 Remastered)', '宇多田ヒカル', 'First Love', 259],
-    ['smp-flower', 'Flower', 'なちぴ', 'Flower', 222],
-    ['smp-fuwari', 'ふわり', '中村さんそ', '中村さんそに魅せられて', 230],
-    ['smp-gravity', 'in the gravity', '中村さんそ', '中村さんそをプロデュースEP', 222],
-    ['smp-kanran', '観覧車から見つけてね', '中村さんそ', '中村さんそに触れないで', 292],
+    ['smp-24', 'Rilo - ２４ ft. Luna/Sora【Original】', 'Rilo', null, 203],
+    ['smp-boats', 'Paper Boats', 'PaperBoatUploads', 'Paper Boats', 214],
+    ['smp-rain', 'Blue Rain', 'hollow fox', 'Blue Rain', 197],
+    ['smp-nee', 'ねえ聞いてる！！！', 'こはる', null, 156],
+    ['smp-signal-1', 'Signal Fire', 'Glass Harbor', 'Lantern Songs', 251],
+    ['smp-signal-2', 'Signal Fire', 'Glass Harbor', 'Lantern Songs', 251],
+    ['smp-signal-3', 'Signal Fire', 'GlassHarbor', null, 252],
+    ['smp-birds', 'Night Birds', 'Glass Harbor', 'Low Tide', 240],
+    ['smp-dream', 'D.R.E.A.M. / ルナ - K7v2 (まどろみ灯台REMIX)', 'まどろみ灯台', null, 188],
+    ['smp-compass', 'Compass', 'Glass Harbor', 'Lantern Songs', 233],
+    ['smp-puppet', 'からくり', 'Glass Harbor', 'Low Tide', 200],
+    ['smp-sunny', 'ひなたぼっこ♡', '北野しおり', '知らない駅', 165],
+    ['smp-snow-1', 'First Snow', 'Ava Linden', 'First Snow', 257],
+    ['smp-snow-2', 'First Snow (2022 Remastered)', 'Ava Linden', 'First Snow', 259],
+    ['smp-daybreak', 'Daybreak', 'ゆずは', 'Daybreak', 222],
+    ['smp-breeze', 'そよ風', '北野しおり', '夕凪の町', 230],
+    ['smp-window', 'by the window', '北野しおり', 'はじまりEP', 222],
+    ['smp-lights', '灯りを見つけてね', '北野しおり', '遠い岸辺', 292],
     [
         'smp-long',
-        'どうしようもない夜に君の名前を呼んでしまうのは誰のせいでもないけれど (feat. 可不) [Official Music Video]',
-        'ナユタン星人',
-        '銀河の果てで待ち合わせしようって約束したのに君はまだ来ない',
+        '眠れない夜に遠くの街の明かりを数えてしまうのは雨のせいかもしれないけれど (feat. ソラ) [Official Music Video]',
+        'ソラノ星人',
+        '海の向こうで会おうねと手紙に書いたのに返事はまだ届かない',
         318,
     ],
-    ['smp-machigaeta', 'まちがえた / 初音ミク', 'あたたかい水族館', null, 179],
-    ['smp-sanso-01', 'ひみつのうた', '中村さんそ', 'ひみつのうた', 188],
-    ['smp-sanso-03', 'ないしょ', '中村さんそ', 'ないしょ', 281],
-    ['smp-sanso-04', 'よる', '中村さんそ', null, 282],
-    ['smp-sanso-08', 'さよなら', '中村さんそ', '中村さんそを秘密にしてて', 290],
-    ['smp-shit-01', 'Shit 1', '鬱P', 'GREATEST SHITS', 155],
-    ['smp-shit-02', 'Shit 2', '鬱P', 'GREATEST SHITS', 160],
-    ['smp-shit-03', 'Shit 3', '鬱P', 'GREATEST SHITS', 165],
+    ['smp-wasure', 'わすれもの / ルナ', 'まどろみ灯台', null, 179],
+    ['smp-shiori-01', 'ゆうぐれ', '北野しおり', 'ゆうぐれ', 188],
+    ['smp-shiori-03', 'ともしび', '北野しおり', 'ともしび', 281],
+    ['smp-shiori-04', 'よる', '北野しおり', null, 282],
+    ['smp-shiori-08', 'さよなら', '北野しおり', '灯台の手紙', 290],
+    ['smp-lantern-01', 'Lantern 1', 'Glass Harbor', 'Lantern Songs', 155],
+    ['smp-lantern-02', 'Lantern 2', 'Glass Harbor', 'Lantern Songs', 160],
+    ['smp-lantern-03', 'Lantern 3', 'Glass Harbor', 'Lantern Songs', 165],
     [
-        'smp-sky',
-        '【Hatsune Miku】- Sky Burial (CD-R Version) 【Utsu-P】',
-        '鬱P / Utsu-P',
+        'smp-sea',
+        '【Luna】- Open Sea (Demo Version) 【Glass Harbor】',
+        'Glass Harbor / GlassHarbor',
         null,
         245,
     ],
-    ['smp-sweety', 'sweety girl', '中村さんそ', '中村さんそをプロデュースEP', 201],
-    ['smp-utada', 'First Love', '宇多田ヒカル', 'First Love', 257],
-    ['smp-wave', 'Hanatan - WAVE', '「永遠」EIENMUSIC', null, 241],
-    ['smp-yume-01', '夢の続き', '中村さんそ', '中村さんそと夢の続きで', 200],
-    ['smp-yume-02', '星空', '中村さんそ', 'Nakamura Sanso to Yume no Tsuzuki de', 210],
-    ['smp-yume-05', 'can not tell anyone', '中村さんそ', '誰にも言えないけど', 250],
+    ['smp-honey', 'honey days', '北野しおり', 'はじまりEP', 201],
+    ['smp-snowfall', 'First Snow', 'Ava Linden', 'First Snow', 257],
+    ['smp-tide', 'Nagi - TIDE', '「青」AOMUSIC', null, 241],
+    ['smp-mado-01', '窓辺の朝', '北野しおり', '窓辺の続き', 200],
+    ['smp-mado-02', '青空', '北野しおり', 'Madobe no Tsuzuki', 210],
+    ['smp-mado-05', 'nobody knows yet', '北野しおり', 'まだ言えないけど', 250],
 ];
 
 const SONGS = new Map(SONG_LIST.map((song) => [song[0], song]));
@@ -205,12 +199,12 @@ const release = (
     year,
 });
 
-const MB_SANSO = 'b0000001-0000-4000-8000-000000000000';
-const HIMITSU = 'rel-himitsu-4f0d-9a1b-3c2e5d6f7a80';
-const HIMITSU_GROUP = 'rg-himitsu-77aa-4c1d-8e2f-90ab12cd34ef';
+const MB_SHIORI = 'b0000001-0000-4000-8000-000000000000';
+const LETTERS = 'rel-letters-4f0d-9a1b-3c2e5d6f7a80';
+const LETTERS_GROUP = 'rg-letters-77aa-4c1d-8e2f-90ab12cd34ef';
 
-/** The songs of 中村さんそを秘密にしてて that share the album's changes: one album group card. */
-const himitsuCard = (
+/** The songs of 灯台の手紙 that share the album's changes: one album group card. */
+const lettersCard = (
     id: number,
     videoId: string,
     track: number,
@@ -222,30 +216,30 @@ const himitsuCard = (
         fields: {
             album: field(
                 currentAlbum,
-                [opt('中村さんそを秘密にしてて', 'musicbrainz', 88)],
+                [opt('灯台の手紙', 'musicbrainz', 88)],
                 single ? 'single' : 'score',
             ),
-            albumartist: field(null, [opt('中村さんそ', 'musicbrainz', 88)]),
+            albumartist: field(null, [opt('北野しおり', 'musicbrainz', 88)]),
             cover: field(coverFile(480), [cover(1200, 'coverart', 88), cover(1000, 'deezer', 74)]),
             date: field(null, [opt('2021', 'musicbrainz', 88)]),
-            mb_albumid: field(null, [opt(HIMITSU, 'musicbrainz', 88)]),
-            mb_releasegroupid: field(null, [opt(HIMITSU_GROUP, 'musicbrainz', 88)]),
+            mb_albumid: field(null, [opt(LETTERS, 'musicbrainz', 88)]),
+            mb_releasegroupid: field(null, [opt(LETTERS_GROUP, 'musicbrainz', 88)]),
             mb_trackid: field(null, [
                 opt(`8c1f${track}a20-51d3-4f0e-b8c7-2a9e6d4c1b0${track}`, 'musicbrainz', 97),
             ]),
             track: field(null, [opt(track, 'musicbrainz', 88)]),
         },
         match: {
-            album: '中村さんそを秘密にしてて',
-            release: HIMITSU,
+            album: '灯台の手紙',
+            release: LETTERS,
             score: 88,
             title: song(videoId).title,
             via: 'album',
         },
         notes: [],
         releases: [
-            release(HIMITSU, '中村さんそを秘密にしてて', 'Album', '2021', track, 8),
-            release('rel-hs', 'ひみつのシングル集', 'EP', '2021', 1, 3),
+            release(LETTERS, '灯台の手紙', 'Album', '2021', track, 8),
+            release('rel-hs', 'シングル集', 'EP', '2021', 1, 3),
         ],
     });
 
@@ -253,20 +247,24 @@ const songCards = (): SongReviewItem[] => [
     // a song nothing identified: its YouTube title read as title, artist and singers, all guesses
     songCard(
         101,
-        'smp-sky',
+        'smp-sea',
         {
             acoustid: { state: 'unknown' },
             fields: {
-                artist: field('鬱P / Utsu-P', [opt('鬱P', 'title', 60, true)], 'title reading'),
+                artist: field(
+                    'Glass Harbor / GlassHarbor',
+                    [opt('Glass Harbor', 'title', 60, true)],
+                    'title reading',
+                ),
                 artists: field(
-                    ['鬱P / Utsu-P'],
-                    [opt(['鬱P', '初音ミク'], 'title', 60, true)],
+                    ['Glass Harbor / GlassHarbor'],
+                    [opt(['Glass Harbor', 'ルナ'], 'title', 60, true)],
                     'title reading',
                 ),
                 genre: field(null, [opt('Vocaloid', 'musicbrainz', 60, true)], 'artist genre'),
                 title: field(
-                    '【Hatsune Miku】- Sky Burial (CD-R Version) 【Utsu-P】',
-                    [opt('Sky Burial (CD-R Version)', 'title', 60, true)],
+                    '【Luna】- Open Sea (Demo Version) 【Glass Harbor】',
+                    [opt('Open Sea (Demo Version)', 'title', 60, true)],
                     'title reading',
                 ),
             },
@@ -277,17 +275,17 @@ const songCards = (): SongReviewItem[] => [
         { album: null },
     ),
     // matched by its sound: the real artist instead of the uploader, a single, two covers
-    songCard(102, 'smp-abelia', {
+    songCard(102, 'smp-boats', {
         acoustid: { score: 94, state: 'matched' },
         fields: {
             acoustid_id: field(null, [opt('9f2c7e14-3b6a-4d58-a0e1-7c4b2d9f6a35', 'acoustid', 94)]),
             album_source: field('title', [opt('single', 'musicbrainz', 94)]),
-            artist: field('ButteryandBubbly', [
-                opt('Aliey:S', 'musicbrainz', 94),
-                opt('Aliey:S feat. 初音ミク', 'deezer', 81),
-                opt('ButteryandBubbly', 'itunes', 40, true),
+            artist: field('PaperBoatUploads', [
+                opt('Mira Vale', 'musicbrainz', 94),
+                opt('Mira Vale feat. ルナ', 'deezer', 81),
+                opt('PaperBoatUploads', 'itunes', 40, true),
             ]),
-            artists: field(['ButteryandBubbly'], [opt(['Aliey:S', '初音ミク'], 'musicbrainz', 94)]),
+            artists: field(['PaperBoatUploads'], [opt(['Mira Vale', 'ルナ'], 'musicbrainz', 94)]),
             cover: field(coverFile(360, 41_000), [
                 cover(1200, 'coverart', 94),
                 cover(1000, 'deezer', 81),
@@ -304,65 +302,60 @@ const songCards = (): SongReviewItem[] => [
                 opt('a3c8d0b1-6e2f-4a19-9d7c-5b8e1f0a2c43', 'musicbrainz', 94),
             ]),
         },
-        match: { album: 'アベリア', score: 94, title: 'アベリア', via: 'fingerprint' },
+        match: { album: 'Paper Boats', score: 94, title: 'Paper Boats', via: 'fingerprint' },
         notes: [],
         releases: [
-            release('rel-abelia', 'アベリア', 'Single', '2021', 1, 2),
-            release('rel-vocacolle', 'VOCALOID COLLECTION 2021 Spring', 'Album', '2021', 14, 32, [
-                'Compilation',
-            ]),
+            release('rel-boats', 'Paper Boats', 'Single', '2021', 1, 2),
+            release('rel-sampler', 'Spring Sampler 2021', 'Album', '2021', 14, 32, ['Compilation']),
         ],
     }),
-    himitsuCard(103, 'smp-sanso-01', 1, 'ひみつのうた', true),
-    himitsuCard(104, 'smp-sanso-03', 3, 'ないしょ', true),
-    himitsuCard(105, 'smp-sanso-04', 4, null, false),
+    lettersCard(103, 'smp-shiori-01', 1, 'ゆうぐれ', true),
+    lettersCard(104, 'smp-shiori-03', 3, 'ともしび', true),
+    lettersCard(105, 'smp-shiori-04', 4, null, false),
     // matched by name only, weak fingerprint: title cut down, three artists
     songCard(
         106,
-        'smp-86',
+        'smp-24',
         {
             acoustid: { score: 41, state: 'weak' },
             fields: {
-                artists: field(
-                    ['Dasu'],
-                    [opt(['Dasu', 'GUMI', 'Kagamine Len'], 'title', 58, true)],
-                ),
+                artists: field(['Rilo'], [opt(['Rilo', 'Luna', 'Sora'], 'title', 58, true)]),
                 genre: field(null, [
                     opt('Vocaloid', 'lastfm', 58),
                     opt('Pop', 'deezer', 52),
                     opt('Electronic', 'itunes', 50, true),
                 ]),
-                title: field('Dasu - ８６ ft. GUMI/Kagamine Len【Original/Tagalog】', [
-                    opt('８６', 'musicbrainz', 58),
-                    opt('86', 'deezer', 55),
+                title: field('Rilo - ２４ ft. Luna/Sora【Original】', [
+                    opt('２４', 'musicbrainz', 58),
+                    opt('24', 'deezer', 55),
                 ]),
             },
-            match: { score: 58, title: '８６', via: 'search' },
+            match: { score: 58, title: '２４', via: 'search' },
             notes: [],
-            releases: [release('rel-86', '８６', 'Single', '2022', 1, 1)],
+            releases: [release('rel-24', '２４', 'Single', '2022', 1, 1)],
         },
         { album: null },
     ),
     // a genre it already has: the other one waits
-    songCard(107, 'smp-flower', {
+    songCard(107, 'smp-daybreak', {
         acoustid: { state: 'no_recording' },
         fields: {
-            artist: field('なちぴ', [opt('なちぴ (nachipi)', 'deezer', 66)]),
+            artist: field('ゆずは', [opt('ゆずは (yuzuha)', 'deezer', 66)]),
             genre: field(
                 'J-Pop',
                 [opt('Vocaloid', 'lastfm', 82), opt('Rock', 'discogs', 61)],
                 'has genre',
             ),
         },
-        match: { album: 'Flower', score: 82, title: 'Flower', via: 'isrc' },
+        match: { album: 'Daybreak', score: 82, title: 'Daybreak', via: 'isrc' },
         notes: [],
-        releases: [release('rel-flower', 'Flower', 'Single', '2020', 1, 1)],
+        releases: [release('rel-daybreak', 'Daybreak', 'Single', '2020', 1, 1)],
     }),
     // two of your songs fit these tracks: the track number waits for a look
-    songCard(108, 'smp-kanran', {
+    songCard(108, 'smp-lights', {
         acoustid: { score: 99, state: 'matched' },
         fields: {
-            artists: field(['中村さんそ'], [opt(['中村さんそ', 'てんひなた'], 'musicbrainz', 92)]),
+            artists: field(['北野しおり'], [opt(['北野しおり', 'つきしろ'], 'musicbrainz', 92)]),
             track: field(
                 null,
                 [opt(5, 'musicbrainz', 70), opt(4, 'musicbrainz', 68)],
@@ -370,33 +363,33 @@ const songCards = (): SongReviewItem[] => [
             ),
         },
         match: {
-            album: '中村さんそに触れないで',
+            album: '遠い岸辺',
             score: 92,
-            title: '観覧車から見つけてね',
+            title: '灯りを見つけてね',
             via: 'album',
         },
         notes: [],
         releases: [
-            release('rel-fure', '中村さんそに触れないで', 'Album', '2024', 5, 5),
-            release('rel-fure-dx', '中村さんそに触れないで (Deluxe)', 'Album', '2024', 5, 12),
+            release('rel-kishibe', '遠い岸辺', 'Album', '2024', 5, 5),
+            release('rel-kishibe-dx', '遠い岸辺 (Deluxe)', 'Album', '2024', 5, 12),
         ],
     }),
     // a genre from its artist only; the fingerprint tool is missing
     songCard(
         109,
-        'smp-machigaeta',
+        'smp-wasure',
         {
             acoustid: { state: 'no_fpcalc' },
             fields: {
                 artists: field(
-                    ['あたたかい水族館'],
-                    [opt(['あたたかい水族館', '初音ミク'], 'title', 60, true)],
+                    ['まどろみ灯台'],
+                    [opt(['まどろみ灯台', 'ルナ'], 'title', 60, true)],
                     'title reading',
                 ),
                 genre: field(null, [opt('Vocaloid', 'musicbrainz', 60, true)], 'artist genre'),
                 title: field(
-                    'まちがえた / 初音ミク',
-                    [opt('まちがえた', 'title', 60, true)],
+                    'わすれもの / ルナ',
+                    [opt('わすれもの', 'title', 60, true)],
                     'title reading',
                 ),
             },
@@ -407,11 +400,11 @@ const songCards = (): SongReviewItem[] => [
         { album: null },
     ),
     // a cover link that never loads; applying it fails and the cover stays on the card
-    songCard(110, 'smp-utada', {
+    songCard(110, 'smp-snowfall', {
         acoustid: { detail: 'HTTP 503', state: 'error' },
         fields: {
-            albumartist_sort: field(null, [opt('Utada Hikaru', 'musicbrainz', 90)]),
-            artist_sort: field(null, [opt('Utada Hikaru', 'musicbrainz', 90)]),
+            albumartist_sort: field(null, [opt('Linden Ava', 'musicbrainz', 90)]),
+            artist_sort: field(null, [opt('Linden Ava', 'musicbrainz', 90)]),
             cover: field(coverFile(640), [
                 cover(1200, 'coverart', 90, BROKEN_PICTURE),
                 cover(1000, 'deezer', 84),
@@ -420,47 +413,39 @@ const songCards = (): SongReviewItem[] => [
                 opt('6fd3c5a1-8e0b-4c2f-9d6a-1b7e3f5c0a92', 'musicbrainz', 90),
             ]),
         },
-        match: { album: 'First Love', score: 90, title: 'First Love', via: 'isrc' },
+        match: { album: 'First Snow', score: 90, title: 'First Snow', via: 'isrc' },
         notes: [],
         releases: [
-            release('rel-firstlove', 'First Love', 'Album', '1999', 7, 11),
+            release('rel-firstsnow', 'First Snow', 'Album', '1999', 7, 11),
             release(
-                'rel-firstlove-15',
-                'First Love (15th Anniversary Edition)',
+                'rel-firstsnow-15',
+                'First Snow (15th Anniversary Edition)',
                 'Album',
                 '2014',
                 7,
                 22,
             ),
-            release(
-                'rel-utada-best',
-                'Utada Hikaru SINGLE COLLECTION VOL.1',
-                'Album',
-                '2004',
-                4,
-                15,
-                ['Compilation'],
-            ),
+            release('rel-linden-best', 'Ava Linden Singles Vol.1', 'Album', '2004', 4, 15, [
+                'Compilation',
+            ]),
         ],
     }),
     // the "other" kind: compilation flag and disc; no AcoustID key
     songCard(
         111,
-        'smp-anta',
+        'smp-nee',
         {
             acoustid: { state: 'no_key' },
             fields: {
-                artist: field('ぴーなた', [opt('ぴーなた feat. 重音テト', 'deezer', 76)]),
+                artist: field('こはる', [opt('こはる feat. ソラ', 'deezer', 76)]),
                 comp: field(false, [opt(true, 'musicbrainz', 76)]),
                 disc: field(null, [opt(2, 'musicbrainz', 76)]),
-                title: field('アンタに言ってんの！！！', [
-                    opt('アンタに言ってんの!!!', 'deezer', 76),
-                ]),
+                title: field('ねえ聞いてる！！！', [opt('ねえ聞いてる!!!', 'deezer', 76)]),
             },
-            match: { album: 'UTAU Compilation vol.3', score: 76, via: 'search' },
+            match: { album: 'Indie Compilation vol.3', score: 76, via: 'search' },
             notes: [],
             releases: [
-                release('rel-utau3', 'UTAU Compilation vol.3', 'Album', '2023', 9, 24, [
+                release('rel-indie3', 'Indie Compilation vol.3', 'Album', '2023', 9, 24, [
                     'Compilation',
                 ]),
             ],
@@ -470,24 +455,24 @@ const songCards = (): SongReviewItem[] => [
     // very long names, and an older card that does not say what AcoustID answered
     songCard(112, 'smp-long', {
         fields: {
-            album: field('銀河の果てで待ち合わせしようって約束したのに君はまだ来ない', [
+            album: field('海の向こうで会おうねと手紙に書いたのに返事はまだ届かない', [
                 opt(
-                    '銀河の果てで待ち合わせしようって約束したのに君はまだ来ない (Special Edition)',
+                    '海の向こうで会おうねと手紙に書いたのに返事はまだ届かない (Special Edition)',
                     'musicbrainz',
                     71,
                 ),
             ]),
-            artist_sort: field(null, [opt('Nayutan Seijin', 'musicbrainz', 71)]),
+            artist_sort: field(null, [opt('Sorano Seijin', 'musicbrainz', 71)]),
             title: field(
-                'どうしようもない夜に君の名前を呼んでしまうのは誰のせいでもないけれど (feat. 可不) [Official Music Video]',
+                '眠れない夜に遠くの街の明かりを数えてしまうのは雨のせいかもしれないけれど (feat. ソラ) [Official Music Video]',
                 [
                     opt(
-                        'どうしようもない夜に君の名前を呼んでしまうのは誰のせいでもないけれど (feat. 可不)',
+                        '眠れない夜に遠くの街の明かりを数えてしまうのは雨のせいかもしれないけれど (feat. ソラ)',
                         'musicbrainz',
                         71,
                     ),
                     opt(
-                        'Doushiyoumonai Yoru ni Kimi no Namae wo Yonde Shimau no wa Dare no Sei demo Nai Keredo',
+                        'Nemurenai Yoru ni Tooku no Machi no Akari wo Kazoete Shimau no wa Ame no Sei kamo Shirenai Keredo',
                         'deezer',
                         62,
                     ),
@@ -499,18 +484,14 @@ const songCards = (): SongReviewItem[] => [
     // a remix kept in the title; the file could not be read for a fingerprint
     songCard(
         113,
-        'smp-clip',
+        'smp-dream',
         {
             acoustid: { state: 'unreadable' },
             fields: {
-                artist: field(
-                    'あたたかい水族館',
-                    [opt('Mi7s3', 'title', 60, true)],
-                    'title reading',
-                ),
+                artist: field('まどろみ灯台', [opt('K7v2', 'title', 60, true)], 'title reading'),
                 title: field(
-                    'C.L.I.P. / 初音ミク - Mi7s3 (あたたかい水族館REMIX)',
-                    [opt('C.L.I.P. (あたたかい水族館REMIX)', 'title', 60, true)],
+                    'D.R.E.A.M. / ルナ - K7v2 (まどろみ灯台REMIX)',
+                    [opt('D.R.E.A.M. (まどろみ灯台REMIX)', 'title', 60, true)],
                     'title reading',
                 ),
             },
@@ -521,64 +502,56 @@ const songCards = (): SongReviewItem[] => [
         { album: null },
     ),
     // AcoustID refused the key; one title in romaji gets its original name
-    songCard(114, 'smp-yume-05', {
+    songCard(114, 'smp-mado-05', {
         acoustid: { state: 'bad_key' },
         fields: {
-            album: field('誰にも言えないけど', [
-                opt('中村さんそと夢の続きで', 'musicbrainz', 86),
-                opt('誰にも言えないけど', 'musicbrainz', 80),
+            album: field('まだ言えないけど', [
+                opt('窓辺の続き', 'musicbrainz', 86),
+                opt('まだ言えないけど', 'musicbrainz', 80),
             ]),
-            title: field('can not tell anyone', [opt('誰にも言えないけど', 'musicbrainz', 86)]),
+            title: field('nobody knows yet', [opt('まだ言えないけど', 'musicbrainz', 86)]),
             track: field(null, [opt(6, 'musicbrainz', 86)]),
         },
         match: {
-            album: '中村さんそと夢の続きで',
+            album: '窓辺の続き',
             score: 86,
-            title: '誰にも言えないけど',
+            title: 'まだ言えないけど',
             via: 'album',
         },
         notes: [],
         releases: [
-            release('rel-yume', '中村さんそと夢の続きで', 'Album', '2023', 6, 9),
-            release('rel-daremo', '誰にも言えないけど', 'Single', '2022', 1, 1),
+            release('rel-mado', '窓辺の続き', 'Album', '2023', 6, 9),
+            release('rel-yet', 'まだ言えないけど', 'Single', '2022', 1, 1),
         ],
     }),
     // AcoustID is turned off
-    songCard(115, 'smp-wave', {
+    songCard(115, 'smp-tide', {
         acoustid: { state: 'off' },
         fields: {
-            artist: field(
-                '「永遠」EIENMUSIC',
-                [opt('Hanatan', 'title', 60, true)],
-                'title reading',
-            ),
-            title: field('Hanatan - WAVE', [opt('WAVE', 'title', 60, true)], 'title reading'),
+            artist: field('「青」AOMUSIC', [opt('Nagi', 'title', 60, true)], 'title reading'),
+            title: field('Nagi - TIDE', [opt('TIDE', 'title', 60, true)], 'title reading'),
         },
         match: null,
         notes: [],
         releases: [],
     }),
     // another album with a Latin name: its name, track, year and cover wait together
-    songCard(116, 'smp-fuwari', {
+    songCard(116, 'smp-breeze', {
         acoustid: { score: 97, state: 'matched' },
         fields: {
-            album: field(
-                '中村さんそに魅せられて',
-                [opt('Lemonade Candy', 'musicbrainz', 95)],
-                'other album',
-            ),
+            album: field('夕凪の町', [opt('Orange Soda', 'musicbrainz', 95)], 'other album'),
             date: field(null, [opt('2021', 'musicbrainz', 95)], 'other album'),
-            mb_albumid: field(null, [opt('rel-lemonade-7d2e', 'musicbrainz', 95)], 'other album'),
+            mb_albumid: field(null, [opt('rel-soda-7d2e', 'musicbrainz', 95)], 'other album'),
             track: field(null, [opt(4, 'musicbrainz', 95)], 'other album'),
         },
         match: {
-            album: 'Lemonade Candy',
+            album: 'Orange Soda',
             score: 95,
-            title: 'ふわり',
+            title: 'そよ風',
             via: 'search',
         },
         notes: [],
-        releases: [release('rel-lemonade-7d2e', 'Lemonade Candy', 'Album', '2021', 4, 12)],
+        releases: [release('rel-soda-7d2e', 'Orange Soda', 'Album', '2021', 4, 12)],
     }),
 ];
 
@@ -606,66 +579,74 @@ const albumTrack = (videoId: string, track: number, title: string, length: numbe
 
 const albumCards = (): AlbumReviewItem[] => [
     // one song locked, one on another release
-    albumCard(201, 'smp-sweety', {
-        blocked: ['smp-gravity'],
-        current: '中村さんそをプロデュースEP',
-        folder: '中村さんそ/中村さんそをプロデュースEP',
-        proposed: '中村さんそに魅せられて',
+    albumCard(201, 'smp-honey', {
+        blocked: ['smp-window'],
+        current: 'はじまりEP',
+        folder: '北野しおり/はじまりEP',
+        proposed: '夕凪の町',
         score: 86,
-        songs: ['smp-sweety', 'smp-gravity', 'smp-fuwari'],
-        split: ['smp-fuwari'],
+        songs: ['smp-honey', 'smp-window', 'smp-breeze'],
+        split: ['smp-breeze'],
         tracks: {
-            'smp-gravity': albumTrack('smp-gravity', 2, 'in the gravity', 222),
-            'smp-sweety': albumTrack('smp-sweety', 1, 'sweety girl', 201),
+            'smp-honey': albumTrack('smp-honey', 1, 'honey days', 201),
+            'smp-window': albumTrack('smp-window', 2, 'by the window', 222),
         },
         values: {
-            'smp-gravity': {
-                albumartist: '中村さんそ',
+            'smp-honey': { albumartist: '北野しおり', date: '2022-03-01', mb_albumid: 'rel-mise' },
+            'smp-window': {
+                albumartist: '北野しおり',
                 date: '2022-03-01',
                 mb_albumid: 'rel-mise',
             },
-            'smp-sweety': { albumartist: '中村さんそ', date: '2022-03-01', mb_albumid: 'rel-mise' },
         },
     }),
     // only the song lengths fit
-    albumCard(202, 'smp-shit-01', {
+    albumCard(202, 'smp-lantern-01', {
         blocked: [],
         by: 'length',
-        current: '鬱P Best',
-        folder: '鬱P/鬱P Best',
-        proposed: 'GREATEST SHITS',
+        current: 'Glass Harbor Best',
+        folder: 'Glass Harbor/Glass Harbor Best',
+        proposed: 'Lantern Songs',
         score: 64,
-        songs: ['smp-shit-01', 'smp-shit-02', 'smp-shit-03', 'smp-dogma'],
+        songs: ['smp-lantern-01', 'smp-lantern-02', 'smp-lantern-03', 'smp-compass'],
         split: [],
         tracks: {
-            'smp-dogma': albumTrack('smp-dogma', 11, 'DOGMA', 234),
-            'smp-shit-01': albumTrack('smp-shit-01', 1, 'Shit 1', 155),
-            'smp-shit-02': albumTrack('smp-shit-02', 2, 'Shit 2', 160),
-            'smp-shit-03': albumTrack('smp-shit-03', 3, 'Shit 3', 166),
+            'smp-compass': albumTrack('smp-compass', 11, 'Compass', 234),
+            'smp-lantern-01': albumTrack('smp-lantern-01', 1, 'Lantern 1', 155),
+            'smp-lantern-02': albumTrack('smp-lantern-02', 2, 'Lantern 2', 160),
+            'smp-lantern-03': albumTrack('smp-lantern-03', 3, 'Lantern 3', 166),
         },
         values: {
-            'smp-dogma': { albumartist: '鬱P', date: '2020-04-01', genre: 'Vocaloid' },
-            'smp-shit-01': { albumartist: '鬱P', date: '2020-04-01', genre: 'Vocaloid' },
-            'smp-shit-02': { albumartist: '鬱P', date: '2020-04-01', genre: 'Noise' },
-            'smp-shit-03': { albumartist: '鬱P', date: '2020-04-01', genre: 'Vocaloid' },
+            'smp-compass': { albumartist: 'Glass Harbor', date: '2020-04-01', genre: 'Vocaloid' },
+            'smp-lantern-01': {
+                albumartist: 'Glass Harbor',
+                date: '2020-04-01',
+                genre: 'Vocaloid',
+            },
+            'smp-lantern-02': { albumartist: 'Glass Harbor', date: '2020-04-01', genre: 'Noise' },
+            'smp-lantern-03': {
+                albumartist: 'Glass Harbor',
+                date: '2020-04-01',
+                genre: 'Vocaloid',
+            },
         },
     }),
     // songs with no album yet
-    albumCard(203, 'smp-yume-01', {
+    albumCard(203, 'smp-mado-01', {
         blocked: [],
         current: null,
-        folder: '中村さんそ',
-        proposed: '中村さんそと夢の続きで',
+        folder: '北野しおり',
+        proposed: '窓辺の続き',
         score: 91,
-        songs: ['smp-yume-01', 'smp-yume-02'],
+        songs: ['smp-mado-01', 'smp-mado-02'],
         split: [],
         tracks: {
-            'smp-yume-01': albumTrack('smp-yume-01', 1, '夢の続き', 200),
-            'smp-yume-02': albumTrack('smp-yume-02', 2, '星空', 210),
+            'smp-mado-01': albumTrack('smp-mado-01', 1, '窓辺の朝', 200),
+            'smp-mado-02': albumTrack('smp-mado-02', 2, '青空', 210),
         },
         values: {
-            'smp-yume-01': { album_source: 'album', albumartist: '中村さんそ', date: '2023-01-01' },
-            'smp-yume-02': { album_source: 'album', albumartist: '中村さんそ', date: '2023-01-01' },
+            'smp-mado-01': { album_source: 'album', albumartist: '北野しおり', date: '2023-01-01' },
+            'smp-mado-02': { album_source: 'album', albumartist: '北野しおり', date: '2023-01-01' },
         },
     }),
 ];
@@ -698,18 +679,18 @@ const dupSong = (
 
 const duplicateGroups = (): DuplicateGroup[] => [
     {
-        keep: 'smp-anti-1',
+        keep: 'smp-signal-1',
         kind: 'copies',
         songs: [
-            dupSong('smp-anti-1', 'opus', 160),
-            dupSong('smp-anti-3', 'aac', 128, true),
-            dupSong('smp-anti-2', 'aac', 256, false, false),
+            dupSong('smp-signal-1', 'opus', 160),
+            dupSong('smp-signal-3', 'aac', 128, true),
+            dupSong('smp-signal-2', 'aac', 256, false, false),
         ],
     },
     {
-        keep: 'smp-first-2',
+        keep: 'smp-snow-2',
         kind: 'possible',
-        songs: [dupSong('smp-first-1', 'aac', 128), dupSong('smp-first-2', 'opus', 160)],
+        songs: [dupSong('smp-snow-1', 'aac', 128), dupSong('smp-snow-2', 'opus', 160)],
     },
 ];
 
@@ -725,31 +706,31 @@ const splitSong = (
 
 const albumSplits = (): AlbumSplit[] => [
     {
-        album: '中村さんそと夢の続きで',
-        albumartist: '中村さんそ',
+        album: '窓辺の続き',
+        albumartist: '北野しおり',
         differ: ['mb_albumid'],
         parts: 2,
         safe: true,
         songs: [
-            splitSong('smp-yume-01', 1, { mb_albumid: 'rel-yume-9c3e-4b7a-a1d2-6f8e0b4c2d15' }),
-            splitSong('smp-yume-02', 2, {
-                mb_albumid: 'rel-yume-latn-1e5f-4d0b-8c9a-3b2f7e6d1a04',
+            splitSong('smp-mado-01', 1, { mb_albumid: 'rel-mado-9c3e-4b7a-a1d2-6f8e0b4c2d15' }),
+            splitSong('smp-mado-02', 2, {
+                mb_albumid: 'rel-mado-latn-1e5f-4d0b-8c9a-3b2f7e6d1a04',
             }),
         ],
     },
     {
-        album: 'DIARRHEA',
-        albumartist: '鬱P',
+        album: 'Low Tide',
+        albumartist: 'Glass Harbor',
         differ: ['date', 'mb_releasegroupid'],
         parts: 3,
         safe: false,
         songs: [
-            splitSong('smp-chouso', 1, {
+            splitSong('smp-birds', 1, {
                 date: '2018',
-                mb_releasegroupid: 'rg-diarrhea-5a1b-4c2d',
+                mb_releasegroupid: 'rg-lowtide-5a1b-4c2d',
             }),
-            splitSong('smp-doll', 2, { date: '2019', mb_releasegroupid: 'rg-diarrhea-5a1b-4c2d' }),
-            splitSong('smp-sky', 3, { date: null, mb_releasegroupid: 'rg-cdr-0f9e-4d8c' }, true),
+            splitSong('smp-puppet', 2, { date: '2019', mb_releasegroupid: 'rg-lowtide-5a1b-4c2d' }),
+            splitSong('smp-sea', 3, { date: null, mb_releasegroupid: 'rg-cdr-0f9e-4d8c' }, true),
         ],
     },
 ];
@@ -762,12 +743,12 @@ const missingItem = (videoId: string, missing: string[]): MissingItem => {
 };
 
 const missingItems = (): MissingItem[] => [
-    missingItem('smp-sky', ['cover', 'year', 'genre']),
-    missingItem('smp-machigaeta', ['year', 'genre']),
-    missingItem('smp-clip', ['genre']),
+    missingItem('smp-sea', ['cover', 'year', 'genre']),
+    missingItem('smp-wasure', ['year', 'genre']),
+    missingItem('smp-dream', ['genre']),
     missingItem('smp-long', ['cover']),
-    missingItem('smp-wave', ['year']),
-    missingItem('smp-anta', ['cover', 'genre']),
+    missingItem('smp-tide', ['year']),
+    missingItem('smp-nee', ['cover', 'genre']),
 ];
 
 const missingTrack = (
@@ -780,37 +761,41 @@ const missingTrack = (
 
 const albumsMissing = (): AlbumMissing[] => [
     {
-        cover: picture('himitsu', '♪'),
+        cover: picture('letters', '♪'),
         have: 4,
         missing: [
             missingTrack(2, 'あさ', 211),
             missingTrack(5, 'かぜ', 236, null, {
                 album: null,
                 title: 'かぜ',
-                video_id: 'smp-flower',
+                video_id: 'smp-daybreak',
             }),
             missingTrack(6, 'あめ', 244, {
-                album: 'ひみつのシングル集',
+                album: 'シングル集',
                 title: 'あめ (single ver.)',
-                video_id: 'smp-sanso-08',
+                video_id: 'smp-shiori-08',
             }),
             missingTrack(7, 'ゆき', 252),
         ],
-        release: HIMITSU,
-        title: '中村さんそを秘密にしてて',
+        release: LETTERS,
+        title: '灯台の手紙',
         tracks: 8,
-        yt_album: '中村さんそを秘密にしてて',
+        yt_album: '灯台の手紙',
     },
     {
-        cover: picture('greatest', 'G'),
+        cover: picture('lanterns', 'L'),
         have: 4,
         missing: Array.from({ length: 17 }, (_, i) =>
-            missingTrack(i + 4 + (i >= 7 ? 1 : 0), `Shit ${i + 4 + (i >= 7 ? 1 : 0)}`, 170 + 5 * i),
+            missingTrack(
+                i + 4 + (i >= 7 ? 1 : 0),
+                `Lantern ${i + 4 + (i >= 7 ? 1 : 0)}`,
+                170 + 5 * i,
+            ),
         ),
-        release: 'rel-greatest',
-        title: 'GREATEST SHITS',
+        release: 'rel-lanterns',
+        title: 'Lantern Songs',
         tracks: 21,
-        yt_album: '鬱P Best',
+        yt_album: 'Glass Harbor Best',
     },
 ];
 
@@ -821,23 +806,23 @@ const artistItems = (): ArtistCheckItem[] => [
         checked: minutesAgo(40),
         data: {
             current: {
-                biography: 'Sanso is a French electronic duo formed in Lyon in 2014.',
-                image: picture('deezer-sanso', 'S'),
+                biography: 'Shiori is a French electronic duo formed in Lyon in 2014.',
+                image: picture('deezer-shiori', 'S'),
                 link: 'https://www.deezer.com/artist/0',
                 uploaded: false,
             },
-            navidrome: { fans: 12, id: '0', name: 'Sanso' },
-            right: { commons: null, deezer: null, mbid: MB_SANSO, name: 'Nakamura Sanso' },
+            navidrome: { fans: 12, id: '0', name: 'Shiori' },
+            right: { commons: null, deezer: null, mbid: MB_SHIORI, name: 'Kitano Shiori' },
             suggested: {
-                biography: { lang: 'ja', text: '中村さんそは日本の音楽プロデューサー。' },
-                image: picture('wiki-sanso', '中'),
+                biography: { lang: 'ja', text: '北野しおりは架空の音楽家です。' },
+                image: picture('wiki-shiori', '北'),
                 image_source: 'wikimedia',
             },
         },
         fixed: null,
-        id: 'ar-sanso',
-        mbid: MB_SANSO,
-        name: '中村さんそ',
+        id: 'ar-shiori',
+        mbid: MB_SHIORI,
+        name: '北野しおり',
         state: 'wrong',
     },
     {
@@ -846,33 +831,33 @@ const artistItems = (): ArtistCheckItem[] => [
             current: { biography: null, image: null, link: null, uploaded: false },
             suggested: {
                 biography: null,
-                image: picture('deezer-tenhinata', 'て'),
+                image: picture('deezer-tsukishiro', 'つ'),
                 image_source: 'deezer',
             },
         },
         fixed: null,
-        id: 'ar-tenhinata',
+        id: 'ar-tsukishiro',
         mbid: null,
-        name: 'てんひなた',
+        name: 'つきしろ',
         state: 'missing',
     },
     {
         checked: minutesAgo(40),
         data: {
             current: {
-                biography: 'Nachi Pi is a Brazilian DJ.',
-                image: picture('deezer-nachipi', 'N'),
+                biography: 'Yuzu Ha is a Brazilian DJ.',
+                image: picture('deezer-yuzuha', 'Y'),
                 link: null,
                 uploaded: false,
             },
-            navidrome: { fans: 3410, id: '1', name: 'Nachipi' },
-            right: { commons: null, deezer: null, mbid: null, name: 'nachipi' },
+            navidrome: { fans: 3410, id: '1', name: 'Yuzuha' },
+            right: { commons: null, deezer: null, mbid: null, name: 'yuzuha' },
             suggested: { biography: null, image: null, image_source: 'deezer' },
         },
         fixed: null,
-        id: 'ar-nachipi',
+        id: 'ar-yuzuha',
         mbid: null,
-        name: 'なちぴ',
+        name: 'ゆずは',
         state: 'wrong',
     },
     {
@@ -881,12 +866,12 @@ const artistItems = (): ArtistCheckItem[] => [
             current: { biography: null, image: null, link: null, uploaded: true },
         },
         fixed: {
-            biography: { lang: 'en', text: 'Utsu-P is a Japanese Vocaloid producer.' },
-            image: picture('wiki-utsup', '鬱'),
+            biography: { lang: 'en', text: 'Glass Harbor is an invented band.' },
+            image: picture('wiki-glass', 'G'),
         },
-        id: 'ar-utsup',
+        id: 'ar-glass',
         mbid: 'b0000002-0000-4000-8000-000000000000',
-        name: '鬱P',
+        name: 'Glass Harbor',
         state: 'fixed',
     },
 ];
@@ -894,14 +879,14 @@ const artistItems = (): ArtistCheckItem[] => [
 // --- uploaders, repair, locks, history ---------------------------------------------------------------------------
 
 const uploaderRules = (): UploaderRule[] => [
-    { artist: null, kind: 'uploader', songs: 7, uploader: 'あたたかい水族館' },
-    { artist: '鬱P', kind: 'artist', songs: 12, uploader: 'ButteryandBubbly' },
-    { artist: null, kind: 'title', songs: 1, uploader: '「永遠」EIENMUSIC' },
+    { artist: null, kind: 'uploader', songs: 7, uploader: 'まどろみ灯台' },
+    { artist: 'Glass Harbor', kind: 'artist', songs: 12, uploader: 'PaperBoatUploads' },
+    { artist: null, kind: 'title', songs: 1, uploader: '「青」AOMUSIC' },
 ];
 
 const uploaderSuggestions = (): UploaderSuggestion[] => [
-    { artist: 'Aliey:S', songs: 3, uploader: 'VOCALOID ARCHIVE' },
-    { artist: '中村さんそ', songs: 1, uploader: 'sanso fan uploads' },
+    { artist: 'Mira Vale', songs: 3, uploader: 'MUSIC ARCHIVE' },
+    { artist: '北野しおり', songs: 1, uploader: 'shiori fan uploads' },
 ];
 
 const repairItem = (videoId: string, target: string, track: number, locked = false): RepairItem => {
@@ -910,9 +895,9 @@ const repairItem = (videoId: string, target: string, track: number, locked = fal
 };
 
 const repairItems = (): RepairItem[] => [
-    repairItem('smp-sweety', '中村さんそに魅せられて', 1),
-    repairItem('smp-gravity', '中村さんそに魅せられて', 2, true),
-    repairItem('smp-fuwari', '中村さんそに魅せられて', 3),
+    repairItem('smp-honey', '夕凪の町', 1),
+    repairItem('smp-window', '夕凪の町', 2, true),
+    repairItem('smp-breeze', '夕凪の町', 3),
 ];
 
 const lock = (
@@ -936,16 +921,16 @@ const lock = (
 };
 
 const locks = (): CleanupLock[] => [
-    lock(1, 'song', 'manual', { videoId: 'smp-gravity' }),
+    lock(1, 'song', 'manual', { videoId: 'smp-window' }),
     lock(2, 'field', 'edit', { field: 'title', videoId: 'smp-long' }),
-    lock(3, 'field', 'rejected', { field: 'genre', videoId: 'smp-flower' }),
-    lock(4, 'field', 'outside', { field: 'cover', videoId: 'smp-anti-3' }),
-    lock(5, 'album', 'manual', { name: '中村さんそはまだ足りない' }),
-    lock(6, 'artist', 'manual', { name: 'ナユタン星人' }),
-    lock(7, 'field', 'undo', { field: 'album', videoId: 'smp-sky' }),
+    lock(3, 'field', 'rejected', { field: 'genre', videoId: 'smp-daybreak' }),
+    lock(4, 'field', 'outside', { field: 'cover', videoId: 'smp-signal-3' }),
+    lock(5, 'album', 'manual', { name: 'まだ朝じゃない' }),
+    lock(6, 'artist', 'manual', { name: 'ソラノ星人' }),
+    lock(7, 'field', 'undo', { field: 'album', videoId: 'smp-sea' }),
     // the locked songs of Duplicates
-    lock(8, 'song', 'manual', { videoId: 'smp-anti-3' }),
-    lock(9, 'song', 'manual', { videoId: 'smp-sky' }),
+    lock(8, 'song', 'manual', { videoId: 'smp-signal-3' }),
+    lock(9, 'song', 'manual', { videoId: 'smp-sea' }),
 ];
 
 let changeId = 1000;
@@ -998,17 +983,17 @@ const historyRuns = (all: boolean): HistoryRun[] => {
                 total: 412,
             }),
             songs: [
-                historySong('smp-dogma', [
-                    change('title', 'DOGMA ', 'DOGMA', 'musicbrainz', 96),
+                historySong('smp-compass', [
+                    change('title', 'Compass ', 'Compass', 'musicbrainz', 96),
                     change('date', null, '2020', 'musicbrainz', 96),
                     change('genre', 'jpop', 'J-Pop', 'lastfm', 90),
                 ]),
-                historySong('smp-aishigure', [
-                    change('artist', 'aqu3ra feat.初音ミク', 'aqu3ra', 'musicbrainz', 95),
+                historySong('smp-rain', [
+                    change('artist', 'hollow fox feat.ルナ', 'hollow fox', 'musicbrainz', 95),
                     change(
                         'artists',
-                        ['aqu3ra feat.初音ミク'],
-                        ['aqu3ra', '初音ミク'],
+                        ['hollow fox feat.ルナ'],
+                        ['hollow fox', 'ルナ'],
                         'musicbrainz',
                         95,
                     ),
@@ -1021,14 +1006,8 @@ const historyRuns = (all: boolean): HistoryRun[] => {
                     ),
                     change('album_source', 'title', 'single', 'musicbrainz', 95),
                 ]),
-                historySong('smp-anti-1', [
-                    change(
-                        'title',
-                        'アンチクロロベンゼン＃',
-                        'アンチクロロベンゼン#',
-                        'deezer',
-                        92,
-                    ),
+                historySong('smp-signal-1', [
+                    change('title', 'Signal Fire＃', 'Signal Fire#', 'deezer', 92),
                     change('track', null, 5, 'musicbrainz', 92, minutesAgo(10)),
                 ]),
             ],
@@ -1041,13 +1020,13 @@ const historyRuns = (all: boolean): HistoryRun[] => {
                 total: 3,
             }),
             songs: [
-                historySong('smp-sanso-08', [
-                    change('album', 'さよなら', '中村さんそを秘密にしてて', 'musicbrainz', 93),
+                historySong('smp-shiori-08', [
+                    change('album', 'さよなら', '灯台の手紙', 'musicbrainz', 93),
                     change('track', null, 8, 'musicbrainz', 93),
                     change('album_source', 'title', 'album', 'musicbrainz', 93),
                 ]),
-                historySong('smp-doro', [
-                    change('album', 'どろあまちゅ♡', '中村さんそがわからない', 'musicbrainz', 90),
+                historySong('smp-sunny', [
+                    change('album', 'ひなたぼっこ♡', '知らない駅', 'musicbrainz', 90),
                     change('track', null, 2, 'musicbrainz', 90),
                     change('cover', coverFile(360), coverFile(1000), 'deezer', 90),
                 ]),
@@ -1061,16 +1040,16 @@ const historyRuns = (all: boolean): HistoryRun[] => {
                 total: 2,
             }),
             songs: [
-                historySong('smp-chouso', [
-                    change('mb_albumid', 'rel-diarrhea-old', 'rel-diarrhea', null, null),
+                historySong('smp-birds', [
+                    change('mb_albumid', 'rel-lowtide-old', 'rel-lowtide', null, null),
                     change('date', '2019', '2018', null, null),
                     change('releasedate', '2019-07-24', '2018-01-01', null, null),
-                    change('albumartist', 'Utsu-P', '鬱P', null, null),
+                    change('albumartist', 'GlassHarbor', 'Glass Harbor', null, null),
                 ]),
-                historySong('smp-doll', [
-                    change('mb_albumid', 'rel-diarrhea-old', 'rel-diarrhea', null, null),
+                historySong('smp-puppet', [
+                    change('mb_albumid', 'rel-lowtide-old', 'rel-lowtide', null, null),
                     change('date', '2019', '2018', null, null),
-                    change('albumartist', 'Utsu-P', '鬱P', null, null),
+                    change('albumartist', 'GlassHarbor', 'Glass Harbor', null, null),
                 ]),
             ],
         },
@@ -1082,8 +1061,8 @@ const historyRuns = (all: boolean): HistoryRun[] => {
                 total: 37,
             }),
             songs: [
-                historySong('smp-flower', [
-                    change('artist', 'なちぴ / Nachipi', 'なちぴ', 'musicbrainz', 94, daysAgo(3)),
+                historySong('smp-daybreak', [
+                    change('artist', 'ゆずは / Yuzuha', 'ゆずは', 'musicbrainz', 94, daysAgo(3)),
                     change('date', null, '2020', 'musicbrainz', 94, daysAgo(3)),
                 ]),
             ],
@@ -1099,7 +1078,7 @@ const historyRuns = (all: boolean): HistoryRun[] => {
                 reviewed: 40,
                 total: 1204,
             }),
-            songs: [historySong('smp-wave', [change('genre', null, 'J-Pop', 'lastfm', 91)])],
+            songs: [historySong('smp-tide', [change('genre', null, 'J-Pop', 'lastfm', 91)])],
         },
     ];
 };
@@ -1171,7 +1150,7 @@ const latestRun = (scenario: SampleScenario): CleanupRun | null => {
                     done: 152,
                     reviewed: 7,
                 },
-                { current: '鬱P - Sky Burial (CD-R Version)', finished: null },
+                { current: 'Glass Harbor - Open Sea (Demo Version)', finished: null },
             );
         case 'sourcesDown':
             return run('sample-run-today', 'manual', 'done', started, finished, {
@@ -1304,7 +1283,7 @@ export const sampleSongSearch = (q: string) => {
 export const sampleArtists = (scenario: SampleScenario): ArtistCheckList => {
     const status: ArtistCheckList['status'] =
         scenario === 'running'
-            ? { current: 'てんひなた', done: 3, running: true, total: 9 }
+            ? { current: 'つきしろ', done: 3, running: true, total: 9 }
             : scenario === 'failed'
               ? {
                     error: 'Deezer did not answer: HTTP 503',
@@ -1333,6 +1312,33 @@ export const sampleUploaders = (scenario: SampleScenario) =>
         : { rules: uploaderRules(), suggestions: uploaderSuggestions() };
 
 export const sampleRunStarted = (): CleanupRun => latestRun('starting') as CleanupRun;
+
+// --- the tour ----------------------------------------------------------------------------------------------------
+
+/** What Library Health holds while its tour runs: two of each, so the screen stays easy to read. */
+export const tourHealth: Record<string, () => unknown> = {
+    '/cleanup/history': () => {
+        const [latest] = historyRuns(false);
+        return { runs: [{ ...latest, songs: latest.songs.slice(0, 2) }] };
+    },
+    '/cleanup/locks': () => ({
+        locks: locks().filter((entry) => entry.video_id === 'smp-daybreak' || entry.id === 7),
+    }),
+    '/cleanup/review': () => ({
+        items: songCards().filter((card) => ['smp-boats', 'smp-sea'].includes(card.video_id)),
+    }),
+    '/cleanup/summary': (): CleanupSummary => ({
+        ...sampleSummary('done'),
+        albums: 0,
+        artists: 1,
+        attention: 4,
+        duplicates: 1,
+        locked: 2,
+        missing: 1,
+        repairs: 0,
+        review: 2,
+    }),
+};
 
 // --- settings and the rest ---------------------------------------------------------------------------------------
 
@@ -1376,9 +1382,19 @@ export const sampleSelfTest = (): { checks: SelfTestCheck[] } => ({
 
 export const sampleSearchArtists = (): { items: SearchArtist[] } => ({
     items: [
-        { country: 'JP', id: MB_SANSO, name: '中村さんそ', type: 'Person' },
-        { country: 'JP', id: 'b0000002-0000-4000-8000-000000000000', name: '鬱P', type: 'Person' },
-        { country: 'FR', id: 'b0000009-0000-4000-8000-000000000000', name: 'Sanso', type: 'Group' },
+        { country: 'JP', id: MB_SHIORI, name: '北野しおり', type: 'Person' },
+        {
+            country: 'JP',
+            id: 'b0000002-0000-4000-8000-000000000000',
+            name: 'Glass Harbor',
+            type: 'Person',
+        },
+        {
+            country: 'FR',
+            id: 'b0000009-0000-4000-8000-000000000000',
+            name: 'Shiori',
+            type: 'Group',
+        },
     ],
 });
 
@@ -1390,7 +1406,7 @@ const searchRelease = (
     tracks: number,
     secondary: string[] = [],
 ): SearchRelease => ({
-    artist: '中村さんそ',
+    artist: '北野しおり',
     date,
     id,
     primary_type: type,
@@ -1401,17 +1417,15 @@ const searchRelease = (
 
 export const sampleSearchReleases = (): { items: SearchRelease[] } => ({
     items: [
-        searchRelease(HIMITSU, '中村さんそを秘密にしてて', '2021-06-01', 'Album', 8),
-        searchRelease('rel-mise', '中村さんそに魅せられて', '2022-03-01', 'Album', 15, [
-            'Compilation',
-        ]),
-        searchRelease('rel-produce', '中村さんそをプロデュースEP', '2019-05-01', 'EP', 3),
-        searchRelease('rel-mada', '中村さんそはまだ足りない', '2020-08-01', 'EP', 4),
-        searchRelease('rel-yume', '中村さんそと夢の続きで', '2023-01-01', 'Album', 9),
+        searchRelease(LETTERS, '灯台の手紙', '2021-06-01', 'Album', 8),
+        searchRelease('rel-mise', '夕凪の町', '2022-03-01', 'Album', 15, ['Compilation']),
+        searchRelease('rel-produce', 'はじまりEP', '2019-05-01', 'EP', 3),
+        searchRelease('rel-mada', 'まだ朝じゃない', '2020-08-01', 'EP', 4),
+        searchRelease('rel-mado', '窓辺の続き', '2023-01-01', 'Album', 9),
     ],
 });
 
-/** 鬱P has too many releases to list; any other artist lists them. */
+/** Glass Harbor has too many releases to list; any other artist lists them. */
 export const sampleArtistReleases = (artistId: string) =>
     artistId.startsWith('b0000002')
         ? { items: [], too_many: true }
