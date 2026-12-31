@@ -4,27 +4,6 @@
     container-type: inline-size;
 }
 
-.toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--theme-spacing-sm);
-    align-items: center;
-}
-
-.toolbar-field {
-    flex: 1 1 11rem;
-    max-width: 16rem;
-}
-
-.toolbar-field-sort {
-    flex-basis: 9rem;
-    max-width: 11rem;
-}
-
-.toolbar-spacer {
-    flex: 1;
-}
-
 .list {
     display: flex;
     flex-direction: column;
@@ -105,6 +84,11 @@
     white-space: nowrap;
 }
 
+/* the title gives way, never a badge beside it */
+.title-line > :not(.title-text) {
+    flex-shrink: 0;
+}
+
 .sub {
     min-width: 0;
     overflow: hidden;
@@ -121,15 +105,6 @@
 
 .num {
     text-align: right;
-}
-
-.grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-    gap: var(--theme-spacing-md);
-    padding: 0;
-    margin: 0;
-    list-style: none;
 }
 
 .card {
@@ -155,17 +130,6 @@
     &[data-selected='true'] {
         outline: 2px solid var(--theme-colors-primary);
     }
-}
-
-.card-check {
-    position: absolute;
-    top: var(--theme-spacing-md);
-    left: var(--theme-spacing-md);
-    z-index: 1;
-    padding: var(--theme-spacing-xs);
-    pointer-events: none;
-    background: var(--theme-colors-background);
-    border-radius: var(--theme-radius-sm);
 }
 
 .badges {
@@ -196,8 +160,6 @@
     gap: var(--theme-spacing-sm);
     margin-left: auto;
 }
-
-/* Feishin shows a floating menu button at the bottom left on phones: keep the bar clear of it */
 
 /* the floating menu button of the compact layout sits over the bottom-left corner */
 @media (width < 1024px) {

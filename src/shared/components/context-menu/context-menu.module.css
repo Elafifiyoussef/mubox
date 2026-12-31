@@ -50,6 +50,13 @@
     }
 }
 
+.label {
+    padding: var(--theme-spacing-xs) var(--theme-spacing-md);
+    font-size: var(--theme-font-size-xs);
+    color: var(--theme-colors-foreground-muted);
+    user-select: none;
+}
+
 .item[data-highlighted] {
     background: var(--theme-colors-surface);
 }

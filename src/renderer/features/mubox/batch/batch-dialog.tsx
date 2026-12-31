@@ -44,6 +44,7 @@ const newBatchId = () =>
 
 interface BatchDialogProps {
     actionKey: BatchActionKey;
+    details?: Record<string, string>;
     onBusyChange?: (busy: boolean) => void;
     onClose: () => void;
     /** Called once something changed, for page-specific cleanup such as clearing a selection. */
@@ -66,6 +67,7 @@ type Phase = 'edit' | 'finished' | 'running';
  */
 export const BatchDialogBody = ({
     actionKey,
+    details,
     onBusyChange,
     onClose,
     onDone,
@@ -317,7 +319,7 @@ export const BatchDialogBody = ({
                                 ) : (
                                     <p>{t('mubox.batch.dialog.nothing')}</p>
                                 )}
-                                <PlanSamples plan={plan} />
+                                <PlanSamples details={details} plan={plan} />
                                 <SkippedLine plan={plan} />
                             </>
                         )}

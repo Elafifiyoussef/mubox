@@ -284,10 +284,10 @@ test('rewrite script with Windows paths (ntpath)', () => {
     const base = tmp();
     const db = join(base, 'mubox.db');
     makeDb(db, [
-        ['videos', 'library_path', 'C:\\Users\\Phos10\\Music\\mubox\\Artist\\s.opus'],
-        ['videos', 'library_path', 'c:/users/phos10/music/mubox/Artist/t.opus'],
-        ['copies', 'library_path', 'C:\\Users\\Phos10\\Music\\muboxold\\x.opus'],
-        ['trash', 'from_path', 'C:\\Users\\Phos10\\Music\\mubox'],
+        ['videos', 'library_path', 'C:\\Users\\me\\Music\\mubox\\Artist\\s.opus'],
+        ['videos', 'library_path', 'c:/users/me/music/mubox/Artist/t.opus'],
+        ['copies', 'library_path', 'C:\\Users\\me\\Music\\muboxold\\x.opus'],
+        ['trash', 'from_path', 'C:\\Users\\me\\Music\\mubox'],
     ]);
     const wrapper =
         'import os, ntpath, sys; os.path = ntpath; sys.argv = sys.argv[1:]; exec(sys.argv[0])';
@@ -298,7 +298,7 @@ test('rewrite script with Windows paths (ntpath)', () => {
         wrapper,
         REWRITE_PATHS_PY,
         db,
-        'C:\\Users\\Phos10\\Music\\mubox\\',
+        'C:\\Users\\me\\Music\\mubox\\',
         'D:\\Music',
         db + '.bak',
     ]).toString();
@@ -306,7 +306,7 @@ test('rewrite script with Windows paths (ntpath)', () => {
     assert.deepEqual(dump(db), [
         'videos 1 D:\\Music\\Artist\\s.opus None',
         'videos 2 D:\\Music/Artist/t.opus None',
-        'copies 1 C:\\Users\\Phos10\\Music\\muboxold\\x.opus',
+        'copies 1 C:\\Users\\me\\Music\\muboxold\\x.opus',
         'trash 1 D:\\Music None',
     ]);
 });

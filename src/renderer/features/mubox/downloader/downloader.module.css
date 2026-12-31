@@ -1,46 +1,283 @@
-/* The page fills the view and never scrolls as a whole: long lists scroll inside their own box */
-.page[data-dragging] {
-    outline: 2px dashed var(--theme-colors-primary-filled);
-    outline-offset: -4px;
-    border-radius: var(--theme-radius-md);
-}
-
 .page {
     display: flex;
     flex-direction: column;
-    gap: var(--theme-spacing-xl);
     width: 100%;
-    max-width: 75rem;
     height: 100%;
     padding: var(--theme-spacing-md);
-    margin: 0 auto;
     container-type: inline-size;
 }
 
-/* One column on phones and narrow panes (that column scrolls); composer left and activity right when wide */
-.layout {
-    display: grid;
+.stage {
+    --dock-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --dock-time: 0.5s;
+
+    display: flex;
     flex: 1 1 auto;
-    grid-template-areas:
-        'main'
-        'activity'
-        'recent';
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--theme-spacing-xl);
-    align-items: start;
+    flex-direction: column;
     min-height: 0;
-    overflow-y: auto;
+
+    /* A tiny share rather than 0 keeps the flex-grow transition smooth. */
+    > .space {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+
+    > .panel {
+        flex: 0.0001 1 0;
+    }
+
+    &[data-open] {
+        > .space {
+            flex-grow: 0.0001;
+        }
+
+        > .panel {
+            flex-grow: 1;
+        }
+    }
+
+    &[data-animate] {
+        > .space,
+        > .panel {
+            transition: flex-grow var(--dock-time) var(--dock-ease);
+        }
+    }
 }
 
-.main {
+.panel {
     display: flex;
     flex-direction: column;
-    grid-area: main;
-    gap: var(--theme-spacing-xl);
-    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
 }
 
-/* A line separates the composer from the activity: above it when stacked, to its left when side by side */
+.dock {
+    visibility: hidden;
+    flex-shrink: 0;
+    align-self: center;
+    width: min(48rem, 100%);
+
+    &[data-known] {
+        visibility: visible;
+    }
+
+    &[data-compact] {
+        width: min(36rem, 100%);
+
+        .composer-box {
+            gap: 0;
+        }
+
+        .link-box {
+            min-height: 0;
+        }
+
+        .link-input[data-empty] {
+            flex: 0 0 0;
+            min-width: 0;
+            padding: 0;
+        }
+
+        .composer-buttons {
+            max-height: 0;
+            overflow: hidden;
+            pointer-events: none;
+            opacity: 0;
+        }
+    }
+
+    &[data-animate] {
+        transition: width var(--dock-time) var(--dock-ease);
+    }
+}
+
+/* under the search bar; its line reaches the page's edges, as in Library Health */
+.tabs {
+    flex-shrink: 0;
+    margin: var(--theme-spacing-sm) calc(-1 * var(--theme-spacing-md)) var(--theme-spacing-md);
+}
+
+.toolbar {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: var(--theme-spacing-sm) var(--theme-spacing-md);
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: var(--theme-spacing-sm);
+    border-bottom: 1px solid var(--theme-colors-border);
+}
+
+.toolbar-side {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+}
+
+.toolbar-lead {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+    align-self: stretch;
+
+    &:has(> .toolbar-lead-items:empty) {
+        display: none;
+    }
+}
+
+.toolbar-lead-items {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+}
+
+/* Keeps its full height (the list around it scrolls): a squeezed grid would shrink every row to a sliver. */
+.card-grid {
+    display: grid;
+    flex-shrink: 0;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: var(--theme-spacing-md);
+    align-content: start;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.card[data-pickable] {
+    cursor: pointer;
+}
+
+.card-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: var(--theme-colors-surface);
+}
+
+/* Covers by height whatever the theme's image fit; a block, so no line gap shows under it. */
+.card-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.2s ease-out;
+
+    &[data-shown] {
+        opacity: 1;
+    }
+}
+
+.card-hover {
+    display: inline-flex;
+    opacity: 0;
+    transition: opacity 0.2s ease-in-out;
+}
+
+.card:hover .card-hover,
+.card:focus-within .card-hover,
+.card-hover[data-keep],
+.card-hover:has([data-expanded]) {
+    opacity: 1;
+}
+
+/* Above the cover's hover shade (z-index 5). */
+.card-corners {
+    position: absolute;
+    top: var(--theme-spacing-sm);
+    right: var(--theme-spacing-sm);
+    left: var(--theme-spacing-sm);
+    z-index: 6;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    pointer-events: none;
+
+    > * {
+        pointer-events: auto;
+    }
+}
+
+.card-chip {
+    position: absolute;
+    right: var(--theme-spacing-sm);
+    bottom: var(--theme-spacing-sm);
+    z-index: 6;
+}
+
+/* Mixed into the background, not see-through, so it stays readable on a light cover. */
+.status-mark {
+    --mark-color: var(--theme-colors-state-info);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(2.25rem * var(--mantine-scale));
+    height: calc(2.25rem * var(--mantine-scale));
+    color: var(--mark-color);
+    background: color-mix(in srgb, var(--mark-color) 18%, var(--theme-colors-background));
+    border-radius: var(--mantine-radius-sm);
+
+    &[data-tone='canceled'] {
+        --mark-color: var(--mantine-color-violet-5);
+    }
+
+    &[data-tone='error'] {
+        --mark-color: var(--theme-colors-state-error);
+    }
+
+    &[data-tone='pick'] {
+        --mark-color: var(--mantine-color-orange-6);
+    }
+
+    &[data-tone='success'] {
+        --mark-color: var(--theme-colors-state-success);
+    }
+}
+
+.status-pie {
+    width: 1em;
+    height: 1em;
+    font-size: var(--theme-font-size-lg);
+}
+
+.card-title-button {
+    padding: 0;
+    font-family: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    background: none;
+    border: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+
+    &[aria-busy='true'] {
+        cursor: progress;
+    }
+}
+
+.card-mark {
+    display: inline-flex;
+    padding: 4px;
+    background: alpha(var(--theme-colors-background), 0.85);
+    border-radius: 50%;
+}
+
+/* Its own stacking layer, so the marks and menus on its cards (z-index 6) stay under the box. */
+.layout {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    isolation: isolate;
+}
+
 .activity {
     display: flex;
     flex-direction: column;
@@ -51,128 +288,21 @@
 }
 
 .layout > .activity {
-    grid-area: activity;
-}
-
-.recent-area {
-    display: flex;
-    flex-direction: column;
-    grid-area: recent;
+    flex: 1 1 auto;
     min-height: 0;
-}
-
-.results {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-}
-
-.activity-section {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-}
-
-@container (min-width: 56rem) {
-    .layout {
-        grid-template-areas: 'main activity';
-        grid-template-rows: minmax(0, 1fr);
-        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-        align-items: stretch;
-        overflow: hidden;
-    }
-
-    /* no results: the link box on top, recent downloads filling the rest of the left column */
-    .layout[data-recent='true'] {
-        grid-template-areas:
-            'main activity'
-            'recent activity';
-        grid-template-rows: auto minmax(0, 1fr);
-    }
-
-    .main,
-    .layout > .activity {
-        min-height: 0;
-    }
-
-    /* a window too short for all the lists scrolls this column instead of cutting one off */
-    .layout > .activity {
-        padding-top: 0;
-        padding-left: var(--theme-spacing-xl);
-        overflow-y: auto;
-        border-top: none;
-        border-left: 1px solid var(--theme-colors-border);
-    }
-
-    /* the check results take the room left under the link box and scroll inside */
-    .main > .results {
-        flex: 0 1 auto;
-    }
-
-    .results > .scroll-y {
-        flex: 0 1 auto;
-        min-height: 0;
-    }
-
-    /*
-     * Failed, In progress and Recently downloaded share the column: each keeps its natural height and,
-     * when they do not all fit, they shrink together (the longest the most) and scroll inside.
-     */
-    .activity-section {
-        flex: 0 1 auto;
-        min-height: 6rem;
-    }
-
-    /* failed downloads need you, so they give up their room last (In progress shrinks and scrolls first) */
-    .activity-section[data-kind='failed'] {
-        flex-shrink: 0.1;
-    }
-
-    /* In progress keeps room for three rows (and its title) before it scrolls: the other lists give way first */
-    .activity-section[data-kind='active'][data-many] {
-        min-height: 12rem;
-    }
-
-    .activity-section > .scroll-y,
-    .activity-section > .scroll-box {
-        flex: 0 1 auto;
-        min-height: 0;
-        max-height: none;
-    }
-}
-
-.activity-head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--theme-spacing-sm);
-}
-
-.summary {
-    display: flex;
-    gap: var(--theme-spacing-md);
-    align-items: center;
-    justify-content: space-between;
-    font-size: var(--theme-font-size-sm);
-    color: var(--theme-colors-foreground-muted);
-}
-
-.summary-counts {
-    display: flex;
-    gap: var(--theme-spacing-md);
-    align-items: center;
-}
-
-.summary-count {
-    display: inline-flex;
-    gap: 4px;
-    align-items: center;
-    font-variant-numeric: tabular-nums;
-    color: var(--theme-colors-foreground);
+    padding-top: 0;
+    border-top: none;
 }
 
 .summary-eta {
     flex-shrink: 0;
+    font-size: var(--theme-font-size-sm);
     font-variant-numeric: tabular-nums;
+
+    &:focus-visible {
+        outline: 1px solid var(--theme-colors-primary-filled);
+        outline-offset: 2px;
+    }
 }
 
 .list-bare {
@@ -181,96 +311,243 @@
     list-style: none;
 }
 
-.scroll-box {
-    max-height: 16rem;
-    overflow-y: auto;
-    border: 1px solid var(--theme-colors-border);
-    border-radius: var(--theme-radius-md);
-
-    &:focus-visible {
-        outline: 1px solid var(--theme-colors-primary-filled);
-    }
-}
-
-.see-all {
-    display: inline-block;
-    margin-top: var(--theme-spacing-sm);
-    font-size: var(--theme-font-size-sm);
-    color: var(--theme-colors-foreground-muted);
-
-    &:hover {
-        color: var(--theme-colors-foreground);
-        text-decoration: underline;
-    }
-
-    &:focus-visible {
-        outline: 1px solid var(--theme-colors-primary-filled);
-        outline-offset: 2px;
-    }
-}
-
-.section-head {
+.list-foot {
     display: flex;
+    flex-shrink: 0;
     flex-wrap: wrap;
-    gap: var(--theme-spacing-sm) var(--theme-spacing-md);
+    gap: var(--theme-spacing-xs);
     align-items: center;
-    justify-content: space-between;
-    margin-bottom: var(--theme-spacing-sm);
 
-    /* no margin of its own, so the title is centered on the button */
-    .group-head {
-        margin: 0;
-    }
+    /* One button high even with no action, so the list keeps its height. */
+    min-height: 2.25rem;
 }
 
-.banner {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--theme-spacing-md);
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--theme-spacing-sm) var(--theme-spacing-md);
-    background: var(--theme-colors-surface);
-    border: 1px solid var(--theme-colors-border);
-    border-left: 3px solid var(--theme-colors-state-warning);
-    border-radius: var(--theme-radius-md);
-}
-
-.banner-text {
-    flex: 1 1 12rem;
-    min-width: 0;
-    font-size: var(--theme-font-size-md);
-}
-
-/* the link box: chips inside it one after another, wrapping, with the typing after the last one */
-.link-box {
+.list-foot-actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--theme-spacing-xs);
-    align-content: flex-start;
     align-items: center;
-    min-height: 7rem;
-    max-height: 18rem;
+}
+
+.list-foot-trailing {
+    margin-left: auto;
+}
+
+/* 36px high with 10px on each side, like the toolbar's icon buttons. */
+:is(a, button).button {
+    height: 2.25rem;
+    padding-inline: 0.625rem;
+}
+
+.composer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-sm);
+}
+
+.composer-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-sm);
     padding: var(--theme-spacing-sm);
-    overflow-y: auto;
     cursor: text;
     background: var(--theme-colors-surface);
     border: 1px solid transparent;
     border-radius: var(--theme-radius-md);
+    transition: gap var(--dock-time) var(--dock-ease);
 
     &:focus-within {
         border-color: lighten(var(--theme-colors-border), 10%);
     }
 }
 
+/* files can be dropped anywhere on the page; the box they go to shows it */
+.page[data-dragging] .composer-box {
+    outline: 2px dashed var(--theme-colors-primary-filled);
+    outline-offset: -2px;
+}
+
+.link-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--theme-spacing-xs);
+    align-content: flex-start;
+    align-items: center;
+    min-height: 9rem;
+    max-height: 18rem;
+    overflow-y: auto;
+    transition:
+        min-height var(--dock-time) var(--dock-ease),
+        max-height var(--dock-time) var(--dock-ease);
+}
+
+.composer-buttons {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    justify-content: flex-end;
+    max-height: 4rem;
+    cursor: default;
+    transition:
+        max-height var(--dock-time) var(--dock-ease),
+        opacity var(--dock-time) var(--dock-ease);
+}
+
+.composer > .hint {
+    text-align: center;
+}
+
+.dock[data-compact]:not([data-checking]) .composer > .hint {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stage {
+        --dock-time: 0s;
+    }
+}
+
+.batch-ring {
+    flex-shrink: 0;
+    border-radius: 50%;
+    transform: rotate(-90deg);
+
+    &:focus-visible {
+        outline: 1px solid var(--theme-colors-primary-filled);
+        outline-offset: 2px;
+    }
+
+    circle {
+        stroke: var(--theme-colors-border);
+    }
+
+    circle[data-part='done'] {
+        stroke: var(--theme-colors-state-success);
+    }
+
+    circle[data-part='toCheck'] {
+        stroke: var(--mantine-color-yellow-5);
+    }
+
+    circle[data-part='failed'] {
+        stroke: var(--theme-colors-state-error);
+    }
+}
+
+.rate-pill {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+
+    svg {
+        display: block;
+    }
+}
+
+.rate-pill-track,
+.rate-pill-left {
+    fill: none;
+    stroke-linecap: round;
+}
+
+.rate-pill-track {
+    stroke: var(--theme-colors-border);
+}
+
+.rate-pill-left {
+    stroke: var(--theme-colors-state-error);
+    transition: stroke-dasharray 1s linear;
+}
+
+.rate-pill-time {
+    position: absolute;
+    font-size: var(--theme-font-size-xs);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--theme-colors-foreground);
+}
+
 .link-chip {
     max-width: 100%;
     cursor: default;
+    transition:
+        background-color 0.6s ease,
+        color 0.6s ease;
+
+    &[data-failed] {
+        color: var(--theme-colors-state-error);
+        background-color: alpha(var(--theme-colors-state-error), 0.15);
+    }
+}
+
+.link-chip > span:first-child {
+    display: flex;
+    align-items: center;
 }
 
 .link-chip-kind {
-    margin-right: var(--theme-spacing-xs);
+    display: flex;
+    flex-shrink: 0;
+    gap: var(--theme-spacing-xs);
+    align-items: center;
+    align-self: stretch;
+    padding-right: var(--theme-spacing-sm);
+    margin-right: var(--theme-spacing-sm);
     font-weight: 600;
+    border-right: 1px solid var(--theme-colors-border);
+}
+
+.link-chip-id {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.link-chip-range {
+    display: flex;
+    flex-shrink: 0;
+    gap: var(--theme-spacing-xs);
+    align-items: center;
+    align-self: stretch;
+    padding-left: var(--theme-spacing-sm);
+    margin-left: var(--theme-spacing-sm);
+    border-left: 1px solid var(--theme-colors-border);
+}
+
+/* As wide as its digits (set inline); a shadow rather than padding while typing, so nothing moves. */
+.link-chip-number {
+    padding: 0;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    color: inherit;
+    outline: none;
+    background: transparent;
+    border: none;
+    border-radius: var(--theme-radius-xs);
+
+    &:focus {
+        background: var(--theme-colors-surface);
+        box-shadow: 0 0 0 3px var(--theme-colors-surface);
+    }
+}
+
+.link-chip[data-invalid] .link-chip-kind {
+    color: var(--theme-colors-state-error);
+}
+
+.link-chip-edit {
+    flex: 1 1 14rem;
+    min-width: 8rem;
+    padding: var(--theme-spacing-xs);
+    font: inherit;
+    font-size: var(--theme-font-size-md);
+    color: var(--theme-colors-surface-foreground);
+    outline: none;
+    background: transparent;
+    border: 1px solid var(--theme-colors-border);
+    border-radius: var(--theme-radius-sm);
 }
 
 .link-input {
@@ -287,21 +564,6 @@
     &::placeholder {
         color: var(--theme-colors-foreground-muted);
     }
-}
-
-.composer-bar,
-.action-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--theme-spacing-sm) var(--theme-spacing-md);
-    align-items: center;
-    justify-content: space-between;
-    margin-top: var(--theme-spacing-sm);
-}
-
-.hint {
-    font-size: var(--theme-font-size-sm);
-    color: var(--theme-colors-foreground-muted);
 }
 
 .list {
@@ -337,9 +599,12 @@
     justify-content: center;
     min-width: 1.25rem;
     min-height: 1.5rem;
+
+    &[data-pick] {
+        color: var(--mantine-color-orange-6);
+    }
 }
 
-/* A playlist row stacks its header (checkbox, title, button) above the opened track list */
 .playlist-row {
     flex-direction: column;
     gap: 0;
@@ -375,10 +640,7 @@
     white-space: nowrap;
 }
 
-/*
- * One line each (title, then the line under it). The shared auto-scrolling text centers a line that fits,
- * so the track's auto margins are dropped to keep it on the left like the rest of the row.
- */
+/* The shared auto-scrolling text centers a line that fits; drop its auto margins to keep it on the left. */
 .line {
     display: block;
     min-width: 0;
@@ -401,6 +663,20 @@
     }
 }
 
+.title-button {
+    width: 100%;
+    padding: 0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    background: none;
+    border: none;
+
+    &[aria-busy='true'] {
+        cursor: progress;
+    }
+}
+
 .meta {
     display: flex;
     flex-wrap: wrap;
@@ -417,54 +693,15 @@
     align-self: center;
 }
 
-/* Retry and Cancel share one width, so those buttons and the arrows before them line up */
 .row-action {
     display: flex;
     width: 4.5rem;
 }
 
-/* a playlist's options and its "Load more", lined up with its videos below the title */
-.playlist-options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--theme-spacing-sm) var(--theme-spacing-lg);
-    align-items: center;
-    padding: var(--theme-spacing-sm) 0 0;
-    margin: var(--theme-spacing-sm) 0 0 calc(1.25rem + var(--theme-spacing-md));
-    border-top: 1px solid var(--theme-colors-border);
-
-    /* the number boxes stand out from the row they sit on */
-    input {
-        border-color: var(--theme-colors-border);
-    }
-}
-
-/* a From or Max box with its name before it, in the options line's font size */
-.option-field {
-    display: flex;
-    gap: var(--theme-spacing-sm);
-    align-items: center;
-    font-size: var(--theme-font-size-sm);
-}
-
-/* "Click songs to pick..." or how many are picked, with Pick all and Pick none */
-.pick-bar {
-    display: flex;
-    gap: var(--theme-spacing-sm);
-    align-items: center;
-    justify-content: space-between;
-    min-height: 1.75rem;
-    margin: var(--theme-spacing-sm) 0 0 calc(1.25rem + var(--theme-spacing-md));
-}
-
-.load-more {
-    margin: var(--theme-spacing-sm) 0 0 calc(1.25rem + var(--theme-spacing-md));
-}
-
 .entries {
     padding: var(--theme-spacing-xs) 0 0;
 
-    /* line the tracks up under the playlist title: lead column plus the gap */
+    /* Lines the tracks up under the playlist title: lead column plus the gap. */
     margin: var(--theme-spacing-sm) 0 0 calc(1.25rem + var(--theme-spacing-md));
     user-select: none;
     list-style: none;
@@ -479,7 +716,6 @@
     cursor: pointer;
     border-radius: var(--theme-radius-md);
 
-    /* the playlist row under it is already the surface color while hovered */
     &:hover {
         background: lighten(var(--theme-colors-surface), 4%);
     }
@@ -502,49 +738,64 @@
     }
 }
 
-/* the tick shows on the hovered song, and on every song once one is picked */
-.entry-check {
-    display: flex;
-    visibility: hidden;
-    align-items: center;
-    pointer-events: none;
+.details {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--theme-spacing-md);
 
-    .entry:hover &,
-    .entry:focus-visible &,
-    .entries[data-picking='true'] & {
-        visibility: visible;
+    > .entry {
+        display: grid;
+        grid-template-columns: subgrid;
+        grid-column: 1 / -1;
     }
 }
 
-/* the label of a detail line: the same width on every line, so the values start in one column */
-.detail-label {
-    flex-shrink: 0;
-    min-width: 4.5rem;
-}
-
-.entry-position {
-    min-width: 1.5rem;
-    font-size: var(--theme-font-size-sm);
-    color: var(--theme-colors-foreground-muted);
-    text-align: right;
-}
-
-.group-head {
-    margin-bottom: var(--theme-spacing-xs);
-    font-size: var(--theme-font-size-md);
-    font-weight: 600;
-}
-
 .empty {
-    padding: var(--theme-spacing-xl) var(--theme-spacing-md);
+    margin: 0;
     font-size: var(--theme-font-size-md);
     color: var(--theme-colors-foreground-muted);
     text-align: center;
-    border: 1px dashed var(--theme-colors-border);
-    border-radius: var(--theme-radius-md);
 }
 
-/* last, so it wins over the `overflow: hidden` of .list */
+.items {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.items-empty {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+    justify-content: center;
+}
+
+.cell {
+    min-width: 0;
+}
+
+/* Width set, so the aspect ratio can't make it wider than the column. */
+.card-spacer {
+    width: 100%;
+    aspect-ratio: 1 / 1.25;
+}
+
+.row-spacer {
+    height: 3.5rem;
+    border-bottom: 1px solid var(--theme-colors-border);
+}
+
+.cell > .row {
+    border-bottom: 1px solid var(--theme-colors-border);
+}
+
+.cell:last-child > .row,
+.cell:last-child > .row-spacer {
+    border-bottom: none;
+}
+
+/* Last, so it wins over the `overflow: hidden` of .list. */
 .scroll-y {
     overflow-y: auto;
 }

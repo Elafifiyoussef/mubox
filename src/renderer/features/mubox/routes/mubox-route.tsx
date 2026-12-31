@@ -5,6 +5,8 @@ import { MuboxPage } from '/@/renderer/features/mubox/components/mubox-page';
 import { MuboxPath } from '/@/renderer/features/mubox/constants';
 import '/@/renderer/features/mubox/i18n/register';
 import { DownloaderPage } from '/@/renderer/features/mubox/downloader/downloader-page';
+import { RateLimitPill } from '/@/renderer/features/mubox/downloader/rate-limit-pill';
+import { HealthPage } from '/@/renderer/features/mubox/health/health-page';
 import { ProfilePage } from '/@/renderer/features/mubox/profile/profile-page';
 import { InvalidRoute } from '/@/renderer/features/mubox/routes/invalid-route';
 import { TrashPage } from '/@/renderer/features/mubox/trash/trash-page';
@@ -12,7 +14,7 @@ import { TrashPage } from '/@/renderer/features/mubox/trash/trash-page';
 const DownloadPage = () => {
     const { t } = useTranslation();
     return (
-        <MuboxPage title={t('mubox.pages.download.title')}>
+        <MuboxPage fill headerActions={<RateLimitPill />} title={t('mubox.pages.download.title')}>
             <DownloaderPage />
         </MuboxPage>
     );
@@ -26,6 +28,7 @@ const MuboxRoute = () => (
     <Routes>
         <Route element={<Navigate replace to={MuboxPath.DOWNLOAD} />} index />
         <Route element={<DownloadPage />} path="download" />
+        <Route element={<HealthPage />} path="health" />
         <Route element={<TrashPage />} path="trash" />
         <Route element={<ProfilePage />} path="profile" />
         <Route element={<InvalidRoute />} path="*" />

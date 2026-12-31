@@ -14,7 +14,13 @@ export const plural = (
 ) => (count === 1 ? t(`${key}One`, extra) : t(key, { count, ...extra }));
 
 /** A few example tracks with what would change: title, then "album: none → “Best Of”". */
-export const PlanSamples = ({ plan }: { plan: BatchPlan }) => {
+export const PlanSamples = ({
+    details,
+    plan,
+}: {
+    details?: Record<string, string>;
+    plan: BatchPlan;
+}) => {
     const { t } = useTranslation();
     if (plan.items.length === 0) return null;
 
@@ -30,6 +36,9 @@ export const PlanSamples = ({ plan }: { plan: BatchPlan }) => {
                     <span className={styles.sampleTitle} title={item.title}>
                         {item.title}
                     </span>
+                    {details?.[item.video_id] && (
+                        <span className={styles.sampleDiff}>{details[item.video_id]}</span>
+                    )}
                     {item.changes && (
                         <span className={styles.sampleDiff}>
                             {Object.keys(item.changes)

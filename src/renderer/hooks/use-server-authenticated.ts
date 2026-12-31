@@ -16,8 +16,7 @@ import { AuthState } from '/@/shared/types/types';
 
 const localSettings = isElectron() ? window.api.localSettings : null;
 
-// Both waits are for servers elsewhere: the least time the spinner stays, and a pause while the
-// current server is switched. The local app has one library, on this PC, signed in just before.
+// Both waits are for remote servers; the local app's library is on this PC, signed in just before.
 const MIN_AUTH_DELAY_MS = isLocalApp ? 0 : 1000;
 const AUTH_DEBOUNCE_MS = isLocalApp ? 0 : 300;
 const MAX_NETWORK_RETRIES = 1;

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 // @ts-expect-error Node's test runner needs the explicit .ts extension; the app tsconfig does not allow it
 import * as links from './links.ts';
 
-const { isPersonalMix, parseLink } = links;
+const { isPersonalMix, parseLink, rangeOf } = links;
 
 test('videos in every link shape', () => {
     for (const raw of [
@@ -65,6 +65,7 @@ test('what mubox refuses is not a link here either', () => {
         'https://vimeo.com/123',
         'https://www.youtube.com/watch?v=short',
         'https://www.youtube.com/playlist?list=LL', // liked, private
+        'https://www.youtube.com/playlist?list=PL!!', // not a list id
         'https://www.youtube.com/playlist?list=RDMM', // your own mix, needs sign-in
         'https://music.youtube.com/playlist?list=RDTMAK5uy_mbMKa8dmOr8Fz8ZbsCt6pWRCFl0cIDu5c',
         'https://www.youtube.com/@channel',
@@ -151,4 +152,129 @@ test('a personal mix is told apart, whatever the link shape', () => {
     ]) {
         assert.equal(isPersonalMix(raw), false, raw);
     }
+});
+
+test('Spotify playlist, album and song links (ADR-0014)', () => {
+    const album = '4aawyAB9vmqN3uQ7FjRGTy';
+    for (const raw of [
+        `https://open.spotify.com/album/${album}`,
+        `open.spotify.com/album/${album}?si=abc`,
+        `https://open.spotify.com/intl-fr/album/${album}`,
+        `https://open.spotify.com/embed/album/${album}`,
+        `spotify:album:${album}`,
+    ]) {
+        assert.deepEqual(parseLink(raw), {
+            id: album,
+            kind: 'spotify',
+            spotifyType: 'album',
+            url: `https://open.spotify.com/album/${album}`,
+        });
+    }
+    assert.equal(
+        parseLink('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M')?.spotifyType,
+        'playlist',
+    );
+    assert.equal(
+        parseLink('https://open.spotify.com/track/11dFghVXANMlKmJXsNCbNl')?.spotifyType,
+        'track',
+    );
+});
+
+test('Spotify links mubox can not read stay text', () => {
+    for (const raw of [
+        'https://open.spotify.com/artist/0bAsR2unSRpn6BQPEnNlZm',
+        'https://open.spotify.com/collection/tracks',
+        'https://open.spotify.com/album/short',
+        'https://spotify.link/',
+        'https://spotify.link/a/b',
+        'https://open.spotify.com.evil.com/album/4aawyAB9vmqN3uQ7FjRGTy',
+    ]) {
+        assert.equal(parseLink(raw), null, raw);
+    }
+});
+
+test('short Spotify share links are Spotify links Check follows', () => {
+    assert.deepEqual(parseLink('https://spotify.link/AbC12dEf?_branch_match_id=1'), {
+        id: 'AbC12dEf',
+        kind: 'spotify',
+        url: 'https://spotify.link/AbC12dEf',
+    });
+    assert.deepEqual(parseLink('spoti.fi/3xYz9Q'), {
+        id: '3xYz9Q',
+        kind: 'spotify',
+        url: 'https://spoti.fi/3xYz9Q',
+    });
+});
+
+test('a YouTube Music album page is a playlist; other browse pages are not links', () => {
+    assert.deepEqual(
+        parseLink('https://music.youtube.com/browse/MPREb_4pL8gzRtw1p?feature=share'),
+        {
+            id: 'MPREb_4pL8gzRtw1p',
+            kind: 'playlist',
+            url: 'https://music.youtube.com/browse/MPREb_4pL8gzRtw1p',
+        },
+    );
+    assert.deepEqual(
+        parseLink('https://music.youtube.com/browse/VLPLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG'),
+        {
+            id: 'PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG',
+            kind: 'playlist',
+            url: 'https://www.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG',
+        },
+    );
+    for (const raw of [
+        'https://music.youtube.com/browse/UCuAXFkgsw1L7xaCfnd5JJOw',
+        'https://music.youtube.com/browse/FEmusic_home',
+        'https://www.youtube.com/browse/MPREb_4pL8gzRtw1p',
+    ]) {
+        assert.equal(parseLink(raw), null, raw);
+    }
+});
+
+test('rangeOf: the part of a list a chip reads, with the defaults; none for one song', () => {
+    const range = (raw: string, extra = {}) => {
+        const link = parseLink(raw);
+        assert.ok(link);
+        return rangeOf({ ...link, ...extra });
+    };
+    assert.deepEqual(
+        range('https://www.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG'),
+        {
+            limit: 500,
+            max: 5000,
+            start: 1,
+        },
+    );
+    assert.equal(
+        range('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ')?.limit,
+        50,
+    );
+    assert.deepEqual(
+        range('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M', { limit: 300, start: 5 }),
+        {
+            limit: 100,
+            max: 100,
+            start: 5,
+        },
+    );
+    assert.equal(range('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), null);
+    assert.equal(range('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC'), null);
+});
+
+test('linkKind: what the user calls a link', () => {
+    const kind = (raw: string) => links.linkKind(links.parseLink(raw) as links.ParsedLink);
+    assert.equal(kind('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), 'video');
+    assert.equal(
+        kind('https://www.youtube.com/playlist?list=PL0000000000000000000000000000000'),
+        'playlist',
+    );
+    assert.equal(
+        kind('https://music.youtube.com/playlist?list=OLAK5uy_0000000000000000000000000000000'),
+        'album',
+    );
+    assert.equal(kind('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ'), 'mix');
+    assert.equal(kind('https://open.spotify.com/track/0000000000000000000000'), 'song');
+    assert.equal(kind('https://open.spotify.com/album/0000000000000000000000'), 'album');
+    assert.equal(kind('https://spotify.link/abcdef'), 'link');
 });

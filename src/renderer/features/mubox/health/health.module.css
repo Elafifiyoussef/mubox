@@ -1,0 +1,919 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-md);
+    width: 100%;
+
+    /* a tab fills the space under the bar, so its empty message sits in the middle of the page */
+    min-height: 100%;
+    padding: var(--theme-spacing-md);
+    container-type: inline-size;
+}
+
+.bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--theme-spacing-sm) var(--theme-spacing-md);
+    align-items: center;
+    padding: var(--theme-spacing-sm) var(--theme-spacing-md);
+    border-bottom: 1px solid var(--theme-colors-border);
+}
+
+/* the tabs and filters: plain buttons in a row, the picked one in the theme's color */
+.tab-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--theme-spacing-xs);
+    align-items: center;
+}
+
+/* all the room the tabs can have, and an unseen copy of them with their names to measure */
+.tab-fit {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.tab-measure {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    overflow: hidden;
+}
+
+.tab-names {
+    width: max-content;
+}
+
+.tab-names > .tab-row {
+    flex-wrap: nowrap;
+}
+
+/* a tab with only its icon: no room kept for a name after it */
+.tab-icon-only {
+    display: flex;
+    margin-inline-end: 0;
+}
+
+.tab-row > .tab-active[data-variant] {
+    color: var(--theme-colors-primary);
+}
+
+/* a cover over its icon: the icon shows while the picture loads, or when it never comes */
+.cover-behind {
+    position: relative;
+}
+
+.cover-behind > img {
+    position: absolute;
+    inset: 0;
+}
+
+/* a tab's own filters, with its search at the right end */
+.tab-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* a list's search: its icon ends where the rows' buttons and arrows do */
+.search-end {
+    display: flex;
+    justify-content: flex-end;
+    padding-right: 0.125rem;
+}
+
+/* the last run beside the page's title, its circle above the ends of the rows */
+.last-run.run-status {
+    flex: none;
+    margin-right: 1.25rem;
+}
+
+.bar-end {
+    margin-left: auto;
+}
+
+/* the page's actions, fixed under the list like the Downloader's: quiet ones at the left, the run at the right */
+.page-foot {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: var(--theme-spacing-xs);
+    align-items: center;
+    padding: var(--theme-spacing-sm) var(--theme-spacing-md);
+    border-top: 1px solid var(--theme-colors-border);
+}
+
+.foot-end {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+    margin-left: auto;
+}
+
+/* 36px high with 10px on each side, like the Downloader's buttons */
+:is(a, button).foot-button {
+    height: 2.25rem;
+    padding-inline: 0.625rem;
+}
+
+/* the compact layout's floating menu button sits over the bottom-left corner */
+@media (width < 1024px) {
+    .page-foot {
+        padding-left: 4.5rem;
+    }
+}
+
+.progress {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-sm);
+    padding: var(--theme-spacing-md);
+}
+
+/* above the bar: "3 / 9" and what it is on now at the left, the percentage at the right */
+.progress-head {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: baseline;
+    min-width: 0;
+    font-size: var(--theme-font-size-sm);
+}
+
+.progress-count {
+    flex: none;
+    font-weight: 500;
+}
+
+.progress-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--theme-colors-foreground-muted);
+    white-space: nowrap;
+}
+
+.progress-percent {
+    flex: none;
+    margin-left: auto;
+    font-weight: 500;
+}
+
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-xs);
+}
+
+/* the review cards: the library grid's cards and spacing */
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: var(--theme-spacing-md);
+    align-content: start;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.cell {
+    min-width: 0;
+}
+
+.grid-card {
+    cursor: pointer;
+    border-radius: var(--theme-radius-md);
+}
+
+.grid-card:focus-visible {
+    outline: 2px solid var(--theme-colors-primary);
+    outline-offset: 2px;
+}
+
+.card-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: var(--theme-colors-surface);
+}
+
+/* covers by height whatever the theme's image fit; a block, so no line gap shows under it */
+.card-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/*
+ * What a card is and how much it changes, above the cover's hover shade (z-index 5): a square the size of the
+ * buttons on the other side, and a smaller chip. Quiet until the card is hovered.
+ */
+.card-tile {
+    position: absolute;
+    left: var(--theme-spacing-sm);
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    color: var(--theme-colors-foreground);
+    user-select: none;
+    background: alpha(var(--theme-colors-background), 0.75);
+    border-radius: var(--theme-radius-md);
+    transition: background-color 0.2s ease-in-out;
+}
+
+.grid-card:hover .card-tile,
+.grid-card:focus-visible .card-tile {
+    background: var(--theme-colors-background);
+}
+
+/* the number of changes or songs: a chip as wide as its number, with the same space on every side */
+.card-count {
+    top: var(--theme-spacing-sm);
+    gap: 0.375rem;
+    min-width: 0;
+    height: auto;
+    padding: var(--theme-spacing-sm);
+    font-size: var(--theme-font-size-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.card-type {
+    bottom: var(--theme-spacing-sm);
+    font-size: var(--theme-font-size-lg);
+}
+
+.card-chip {
+    position: absolute;
+    right: var(--theme-spacing-sm);
+    bottom: var(--theme-spacing-sm);
+    z-index: 6;
+    display: flex;
+    gap: var(--theme-spacing-xs);
+}
+
+.card-hover {
+    opacity: 0;
+    transition: opacity 0.2s ease-in-out;
+}
+
+.grid-card:hover .card-hover,
+.grid-card:focus-visible .card-hover,
+.grid-card:has(:focus-visible) .card-hover {
+    opacity: 1;
+}
+
+/* the panel a card opens: the sidebar's background, so it follows the theme */
+.drawer,
+.drawer-header {
+    background: var(--theme-colors-background-alternate);
+}
+
+/* only the close button: the panel's padding at the sides, less above and below */
+.drawer-header {
+    padding-block: var(--theme-spacing-md);
+}
+
+/* the panel a card opens: the same groups and spacing as the cards had */
+.panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-xl);
+    container-type: inline-size;
+}
+
+.panel-head {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr) auto;
+    gap: var(--theme-spacing-md);
+    align-items: center;
+}
+
+.panel-cover {
+    display: block;
+    width: 5rem;
+    height: 5rem;
+    overflow: hidden;
+    border-radius: var(--theme-radius-md);
+}
+
+/* a song in an album's panel: its new track number, its cover, its title and how many changes */
+.track-line {
+    display: flex;
+    gap: var(--theme-spacing-md);
+    align-items: center;
+    min-width: 0;
+}
+
+.track-number {
+    min-width: 1rem;
+    font-size: var(--theme-font-size-sm);
+    color: var(--theme-colors-foreground-muted);
+}
+
+.cover-tile {
+    display: flex;
+    flex-shrink: 0;
+}
+
+/* an icon in place of a cover: centred in a square the size of a cover */
+.head-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    background: var(--theme-colors-surface);
+    border-radius: var(--theme-radius-sm);
+}
+
+.head-text {
+    min-width: 0;
+}
+
+/* the end of a card's head: a badge or a button, then the arrow that hides the card's details */
+.head-end {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+}
+
+/* the changes: plain rows split by thin lines, like the hotkeys table in Settings */
+.changes {
+    width: 100%;
+    font-size: var(--theme-font-size-md);
+
+    /* roomy rows, level with the text above and the buttons below */
+    & td {
+        padding: var(--theme-spacing-sm);
+    }
+
+    & td:first-child {
+        padding-left: 0;
+    }
+
+    & td:last-child {
+        padding-right: 0;
+    }
+}
+
+.field-cell {
+    width: 8rem;
+    font-size: var(--theme-font-size-sm);
+    color: var(--theme-colors-foreground-muted);
+    white-space: nowrap;
+    user-select: none;
+}
+
+/* what changes: the marked text or the pictures; wraps when the panel is narrow */
+.change-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--theme-spacing-xs) var(--theme-spacing-sm);
+    align-items: center;
+    min-height: 2.25rem;
+}
+
+/* the same change under a song's name in a list: no taller than the text */
+.row .change-line {
+    min-height: 0;
+    color: var(--theme-colors-foreground);
+}
+
+/* the menu of a row, or its Undo: as wide as it needs */
+.end-cell {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.change-text {
+    min-width: 0;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+/* the theme's red and green, mixed with its text color so they read well on dark and light */
+.removed,
+.added {
+    padding: 0.1em 0.3em;
+    border-radius: var(--theme-radius-sm);
+    box-decoration-break: clone;
+}
+
+.removed {
+    color: color-mix(in srgb, var(--theme-colors-state-error) 60%, var(--theme-colors-foreground));
+    background: color-mix(in srgb, var(--theme-colors-state-error) 20%, transparent);
+}
+
+.added {
+    color: color-mix(
+        in srgb,
+        var(--theme-colors-state-success) 60%,
+        var(--theme-colors-foreground)
+    );
+    text-decoration: none;
+    background: color-mix(in srgb, var(--theme-colors-state-success) 16%, transparent);
+}
+
+.removed + .added {
+    margin-left: 0.3em;
+}
+
+.change-undone,
+.change-undone > .removed,
+.change-undone > .added {
+    color: var(--theme-colors-foreground-muted);
+}
+
+.change-undone > .removed,
+.change-undone > .added {
+    background: var(--theme-colors-surface);
+}
+
+/* the name of a picture from the PC, on one line */
+.file-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 14rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.own-input {
+    flex: 1 1 12rem;
+}
+
+/* the picked cover, small; "Couldn't load" and Retry when it fails */
+.cover-preview {
+    display: flex;
+    flex: none;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+    white-space: nowrap;
+}
+
+.preview-box {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    overflow: hidden;
+    background: var(--theme-colors-surface);
+    border-radius: var(--theme-radius-sm);
+
+    & img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+/* a small note: how sure a suggestion is, or where a change came from */
+.option-meta {
+    flex: none;
+    font-size: var(--theme-font-size-xs);
+    color: var(--theme-colors-foreground-muted);
+}
+
+.thumb {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+    min-width: 0;
+    white-space: nowrap;
+
+    & img {
+        flex: none;
+        width: 2.5rem;
+        height: 2.5rem;
+        object-fit: cover;
+        border-radius: var(--theme-radius-sm);
+    }
+}
+
+/* the same box as a cover, for a song with no cover */
+.thumb-empty {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    background: var(--theme-colors-surface);
+    border-radius: var(--theme-radius-sm);
+}
+
+/* a small cover that opens in full: it looks like the picture alone */
+.cover-button {
+    display: flex;
+    flex: none;
+    padding: 0;
+    cursor: pointer;
+    background: none;
+    border: none;
+    border-radius: var(--theme-radius-sm);
+
+    &:hover {
+        opacity: 0.8;
+    }
+}
+
+.preview-box .cover-button {
+    width: 100%;
+    height: 100%;
+}
+
+/* the size of the library's own full-screen cover */
+.full-cover-box {
+    width: 100%;
+    height: calc(100vh - 106px);
+    cursor: pointer;
+}
+
+.full-cover {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.samples {
+    display: flex;
+    flex-direction: column;
+    gap: var(--theme-spacing-sm);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--theme-spacing-sm);
+    justify-content: flex-end;
+}
+
+/* the Downloader's list view: rows with a thin line between them, no box around */
+.list {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+/* a line of text or buttons above a list, level with its rows */
+.above-list {
+    align-items: center;
+    padding-inline: var(--theme-spacing-md);
+}
+
+.groups {
+    gap: var(--theme-spacing-xl);
+}
+
+/* what a list is, and its buttons on the same line; level with the rows under it */
+.list-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--theme-spacing-sm) var(--theme-spacing-md);
+    align-items: center;
+    padding: 0 var(--theme-spacing-md) var(--theme-spacing-md);
+}
+
+.list-head-text {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
+.row-title {
+    font-size: var(--theme-font-size-md);
+    font-weight: 500;
+    color: var(--theme-colors-foreground);
+}
+
+/* song names in a line of text, each opening its song */
+.inline-links .song-link {
+    display: inline;
+    max-width: none;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+    gap: var(--theme-spacing-md);
+    align-items: center;
+    padding: var(--theme-spacing-sm) var(--theme-spacing-md);
+    border-bottom: 1px solid var(--theme-colors-border);
+
+    &:last-child {
+        border-bottom: none;
+    }
+
+    &:hover {
+        background: var(--theme-colors-surface);
+    }
+
+    /* a cover, an icon tile or a track number: in the middle of its column */
+    & > :first-child {
+        justify-self: center;
+    }
+}
+
+/* a missing track: its number, its name, its length and the search button, each in line with the others */
+.track-row {
+    grid-template-columns: 1.5rem minmax(0, 1fr) 3rem 5rem;
+    min-height: 3.25rem;
+}
+
+/* the row another tab pointed at: marked for a moment, then a row like the others */
+.row.row-focus {
+    animation: row-focus 3s ease-out;
+}
+
+@keyframes row-focus {
+    0%,
+    60% {
+        background: color-mix(in srgb, var(--theme-colors-primary) 18%, transparent);
+    }
+}
+
+/* the YouTube and menu buttons, the menu always at the end */
+.track-actions {
+    display: flex;
+    gap: var(--theme-spacing-xs);
+    align-items: center;
+    justify-content: flex-end;
+}
+
+/* a song to pick: a whole row that is one button */
+.row.pick-song {
+    width: 100%;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    background: none;
+    border: none;
+
+    &:hover,
+    &:focus-visible {
+        background: var(--theme-colors-surface);
+    }
+}
+
+.track-length {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+/* an artist: the pictures take the same width on every line, so the names line up */
+.artist-row {
+    grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+
+    & > .faces {
+        justify-self: start;
+    }
+}
+
+.faces {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+}
+
+.face {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    overflow: hidden;
+    background: var(--theme-colors-surface);
+    border-radius: var(--theme-radius-sm);
+
+    & img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+/* the new picture's place: a click picks your own; the icon covers a picture only on hover or focus */
+.pick-face {
+    position: relative;
+    padding: 0;
+    color: var(--theme-colors-foreground-muted);
+    cursor: pointer;
+    border: 1px dashed var(--theme-colors-border);
+
+    &:has(img) {
+        border: none;
+    }
+
+    &:hover,
+    &:focus-visible {
+        color: var(--theme-colors-foreground);
+    }
+
+    &:disabled {
+        cursor: default;
+    }
+}
+
+.pick-over {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    background: rgb(0 0 0 / 60%);
+    opacity: 0;
+}
+
+.pick-face:hover:not(:disabled) .pick-over,
+.pick-face:focus-visible .pick-over {
+    opacity: 1;
+}
+
+/* the folded lists: the theme's own line color between them */
+div.fold > div {
+    --item-border-color: var(--theme-colors-border);
+
+    /* like the other lists: a line under the last one would double the line of what it is folded in */
+    &:last-child {
+        border-bottom: none;
+    }
+}
+
+/* a folded row lights up like the rows of the other lists, also under its own buttons */
+div.fold button[data-accordion-control]:hover,
+div.fold button[data-accordion-control]:focus-visible,
+.fold-line:hover button[data-accordion-control] {
+    background: var(--theme-colors-surface);
+}
+
+/* the changes of a song in History, close together */
+.tight .changes td {
+    padding-block: 0;
+}
+
+/* pictures fill their row, so they keep the space the other lists give a cover */
+.tight .changes td:has(.thumb) {
+    padding-block: var(--theme-spacing-sm);
+}
+
+.fold-label {
+    display: flex;
+    gap: var(--theme-spacing-md);
+    align-items: baseline;
+    min-width: 0;
+}
+
+/* buttons on a folded line: beside its control, not in it, before the arrow */
+.fold-line {
+    position: relative;
+}
+
+.fold-line > .fold-actions {
+    position: absolute;
+    top: 50%;
+    right: 2.75rem;
+    display: flex;
+    gap: var(--theme-spacing-xs);
+    align-items: center;
+    transform: translateY(-50%);
+}
+
+.fold-line .track-line,
+.fold-line .fold-label {
+    padding-right: 12rem;
+}
+
+/* a copy's file and size tell it apart: the line wraps instead of being cut */
+.copy-line {
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+/* a row's end: its badges, lock and buttons on the middle line of the row */
+.row-end {
+    align-items: center;
+}
+
+/* a narrow window: a smaller field column, then the list under the value when there is no room */
+@container (width < 40rem) {
+    .artist-row {
+        grid-template-columns: auto minmax(0, 1fr);
+
+        & > .actions {
+            grid-column: 1 / -1;
+        }
+    }
+
+    .field-cell {
+        width: 6rem;
+        white-space: normal;
+    }
+}
+
+@container (width < 28rem) {
+    .change-line {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* a song name that opens the song in the library: a button that reads like the text it replaces */
+.song-link {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    background: none;
+    border: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        outline: 1px solid var(--theme-colors-primary-filled);
+        outline-offset: 2px;
+    }
+
+    & > span {
+        display: block;
+    }
+
+    &[aria-busy='true'] {
+        cursor: progress;
+    }
+}
+
+/* how the last run ended, under the tabs: an icon and one line, the spacing of the lines beside it */
+.last-run {
+    display: flex;
+    gap: var(--theme-spacing-sm);
+    align-items: center;
+
+    /* the review cards' covers sit this much inside the page: the circle ends on the same line as them */
+    margin-right: var(--theme-spacing-md);
+    border-radius: var(--theme-radius-md);
+
+    &:focus-visible {
+        outline: 1px solid var(--theme-colors-primary-filled);
+        outline-offset: 2px;
+    }
+}
+
+/* before the circle, which stays at the end of the bar whatever this says; digits of one width while it counts */
+.run-text {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* the Downloader's circle; its own yellow, because the themes' warning color is nearly the error's */
+.run-ring {
+    flex-shrink: 0;
+    transform: rotate(-90deg);
+
+    circle {
+        stroke: var(--theme-colors-border);
+    }
+
+    circle[data-part='fine'] {
+        stroke: var(--theme-colors-state-success);
+    }
+
+    circle[data-part='changed'] {
+        stroke: var(--theme-colors-state-info);
+    }
+
+    circle[data-part='review'] {
+        stroke: var(--mantine-color-yellow-5);
+    }
+
+    circle[data-part='failed'] {
+        stroke: var(--theme-colors-state-error);
+    }
+}
+
+/* holds the page's content for the double-click guard without changing the layout */
+.click-guard {
+    display: contents;
+}

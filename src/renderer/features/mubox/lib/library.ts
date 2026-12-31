@@ -3,39 +3,6 @@
  * No imports on purpose: it is unit tested with Node's built-in runner (see library.test.ts).
  */
 
-export type Direction = 'asc' | 'desc';
-export type TrackSortKey = 'added' | 'album' | 'artist' | 'date' | 'title';
-
-/** Newest and latest dates first, everything else A to Z, until the direction is changed by hand. */
-const NATURAL_DIRECTION: Record<TrackSortKey, Direction> = {
-    added: 'desc',
-    album: 'asc',
-    artist: 'asc',
-    date: 'desc',
-    title: 'asc',
-};
-
-export const directionOf = (sort: TrackSortKey, order: Direction | null): Direction =>
-    order ?? NATURAL_DIRECTION[sort];
-
-export const flipDirection = (direction: Direction): Direction =>
-    direction === 'asc' ? 'desc' : 'asc';
-
-export interface SelectionState {
-    all: boolean;
-    /** some but not all of the loaded rows */
-    partial: boolean;
-}
-
-/** State of the "select all loaded" checkbox. */
-export function loadedSelectionState(selected: ReadonlySet<string>, ids: string[]): SelectionState {
-    const count = ids.filter((id) => selected.has(id)).length;
-    return {
-        all: ids.length > 0 && count === ids.length,
-        partial: count > 0 && count < ids.length,
-    };
-}
-
 /** The ids between the anchor and the clicked row, both included (a shift-click range). */
 export function rangeIds(ids: string[], anchor: null | number, index: number): string[] {
     if (index < 0 || index >= ids.length) return [];

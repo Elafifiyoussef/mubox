@@ -6,12 +6,18 @@ mubox is a music app for Windows. Paste YouTube or YouTube Music links, and mubo
 
 ## What it does
 
-- **Downloader:** paste one link, several links or a playlist, check them, then download. Songs land in your library about a minute later. Audio files already on your PC can be added too.
+- **Downloader:** paste one link, several links or a playlist, check them, then download. Songs land in your library about a minute later. Spotify links work too: mubox finds each song on YouTube and asks you when it isn't sure. Audio files already on your PC can be added as well.
+- **Library Health:** looks your songs up in online music databases and suggests better names, artists, albums, covers, years and genres. You review them, or let the sure ones apply by themselves, and you can undo any change. It also finds duplicates and missing information. Recognising songs by their sound needs two free AcoustID keys, added in Settings.
 - **My music:** your library by album, artist, genre and song, with search, playlists, a queue and a Now playing panel.
 - **Editing:** edit tags and covers, edit a whole album at once, move songs to the trash and undo.
 - **Profile:** your name, picture and banner in the app menu.
 - **Settings > This PC:** change the password, open, rescan or move the music folder, and open the logs.
 - **Updates:** the app menu checks for a new version and installs it.
+
+> [!NOTE]
+> **Take Library Health with a grain of salt.** It isn't always right, even when it's sure. Check what it suggests, and undo anything wrong in its History.
+>
+> **Add music in small batches.** A big download can leave you a long list of songs to review, and that takes time.
 
 While a download runs, closing the window keeps mubox in the tray until the download finishes.
 

@@ -13,7 +13,7 @@ import { toast } from '/@/shared/components/toast/toast';
 interface MuboxMenuGroupProps {
     /** Albums the menu was opened for: their songs are fetched when the action is picked. */
     albumIds?: string[];
-    /** Kept for the callers; the album cover is edited in Edit Metadata now. */
+    /** Not used: the album cover is edited in Edit Metadata. */
     albumName?: string;
     /** The songs the menu was opened for (one, or the whole selection). */
     songs?: { path?: null | string }[];

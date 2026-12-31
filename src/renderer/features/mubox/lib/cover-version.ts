@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Cover images are plain <img> requests the browser caches. After mubox changes a cover, the version
- * here goes up and every MuboxCover for that track (or all of them, after an album change) asks again.
+ * Covers are loaded once per version and kept (use-mubox-cover). After mubox changes a cover, the version
+ * here goes up and every cover of that track (or all of them, after an album change) is loaded again.
  */
 let everything = 0;
 const perTrack = new Map<string, number>();
@@ -20,7 +20,7 @@ const subscribe = (listener: () => void) => {
     return () => listeners.delete(listener);
 };
 
-/** "" until the cover changes, then a short value to add to the image URL. */
+/** "" until the cover changes, then a short value to add to the cover's request. */
 export const useCoverVersion = (videoId: string) =>
     useSyncExternalStore(subscribe, () => {
         const own = perTrack.get(videoId) ?? 0;

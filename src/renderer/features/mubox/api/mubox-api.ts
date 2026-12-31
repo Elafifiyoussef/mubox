@@ -3,6 +3,7 @@ import {
     infiniteQueryOptions,
     queryOptions,
     useMutation,
+    useQuery,
     useQueryClient,
 } from '@tanstack/react-query';
 
@@ -16,37 +17,38 @@ import {
     CheckResponse,
     DownloadItem,
     DownloadResponse,
+    FindsAddResponse,
+    FindsResponse,
+    FindState,
     Job,
     JobsResponse,
     LastBatch,
     MuboxTrackDetail,
     PauseState,
-    TagField,
     TrackIdsResponse,
     TrackSort,
-    TracksResponse,
     TrashPurgeResult,
     TrashResponse,
     TrashRestoreResult,
 } from '/@/renderer/features/mubox/api/types';
 import { BatchAction } from '/@/renderer/features/mubox/lib/batch';
+import { FindSelectionItem, lookupsMovedOn } from '/@/renderer/features/mubox/lib/queue';
 
 /** Query keys for mubox data. Prefixed so they never collide with Feishin's server-scoped keys. */
 export const muboxKeys = {
     albums: () => [...muboxKeys.all, 'albums'] as const,
     all: ['mubox'] as const,
+    finds: () => [...muboxKeys.all, 'finds'] as const,
     jobs: () => [...muboxKeys.all, 'jobs'] as const,
     lastBatch: () => [...muboxKeys.all, 'last-batch'] as const,
     me: () => [...muboxKeys.all, 'me'] as const,
-    session: () => [...muboxKeys.all, 'session'] as const,
-    tracks: (filter: TrackFilter) => [...muboxKeys.all, 'tracks', filter] as const,
     tracksAll: () => [...muboxKeys.all, 'tracks'] as const,
     trash: () => [...muboxKeys.all, 'trash'] as const,
 };
 
 export const TRASH_PAGE_SIZE = 60;
 
-/** GET /trash, newest first, 60 at a time. */
+/** Newest first. */
 export const muboxTrashQueries = {
     list: () =>
         infiniteQueryOptions<
@@ -79,25 +81,17 @@ const trackPath = (videoId: string) => `/tracks/${encodeURIComponent(videoId)}`;
 export const uploadTrackCover = (videoId: string, image: Blob) =>
     muboxFetch<{ ok: boolean }>(`${trackPath(videoId)}/cover`, { method: 'PUT', upload: image });
 
-/** Back to the original YouTube cover mubox kept. */
-export const resetTrackCover = (videoId: string) =>
-    muboxFetch<{ ok: boolean }>(`${trackPath(videoId)}/cover/reset`, { method: 'POST' });
-
-/** PUT /albums/cover: one image for every file tagged with that album. */
-export const uploadAlbumCover = (album: string, image: Blob) =>
-    muboxFetch<{ files: number }>('/albums/cover', {
-        method: 'PUT',
-        query: { album },
-        upload: image,
-    });
-
-export const resetAlbumCover = (album: string) =>
-    muboxFetch<{ files: number }>('/albums/cover/reset', { body: { album }, method: 'POST' });
-
 export interface AddFilesResult {
     added: { path: string; title: string; video_id: string }[];
     skipped: { path: string; reason: string }[];
 }
+
+/** The audio files in dropped files and folders (desktop app; admin only). */
+export const findLocalFiles = (paths: string[]) =>
+    muboxFetch<{ files: string[]; skipped: AddFilesResult['skipped'] }>('/files/find', {
+        body: { paths },
+        method: 'POST',
+    });
 
 /** Copies audio files from this PC into the library (desktop app; admin only). */
 export const addLocalFiles = (paths: string[]) =>
@@ -105,20 +99,6 @@ export const addLocalFiles = (paths: string[]) =>
 
 export const fetchTrackDetail = (videoId: string) =>
     muboxFetch<MuboxTrackDetail>(`/tracks/${encodeURIComponent(videoId)}`);
-
-/** PATCH /tracks/{id}: set some tags by hand (only the ones that changed). */
-export const patchTrack = (videoId: string, changes: Partial<Record<TagField, string>>) =>
-    muboxFetch<MuboxTrackDetail>(`/tracks/${encodeURIComponent(videoId)}`, {
-        body: changes,
-        method: 'PATCH',
-    });
-
-/** POST /tracks/{id}/revert: put these tags back to what the download came with. */
-export const revertTrack = (videoId: string, fields: TagField[]) =>
-    muboxFetch<MuboxTrackDetail>(`/tracks/${encodeURIComponent(videoId)}/revert`, {
-        body: { fields },
-        method: 'POST',
-    });
 
 /** POST /trash/purge: erases the trash folders for good. Name the tracks, or `all`. */
 export const purgeTrash = (target: { all: true } | { video_ids: string[] }) =>
@@ -129,8 +109,6 @@ export const restoreFromTrash = (ids: string[]) =>
         body: { video_ids: ids },
         method: 'POST',
     });
-
-export const TRACKS_PAGE_SIZE = 60;
 
 /** What the library list is showing. `album`: undefined = any, '' = no album, else that album. */
 export interface TrackFilter {
@@ -159,9 +137,31 @@ export const muboxQueries = {
         }),
 
     /**
-     * GET /jobs. Polls every 3 s while anything is waiting or running, and stops when the queue is
-     * idle (a download or retry refetches it).
+     * GET /finds. Songs found since the last read are downloads now, so /jobs is read again before this answer shows:
+     * the two lists never both miss a song.
      */
+    finds: () =>
+        queryOptions({
+            queryFn: async ({ client, signal }) => {
+                const finds = await muboxFetch<FindsResponse>('/finds', { signal });
+                const before = client.getQueryData<FindsResponse>(muboxKeys.finds());
+                if (lookupsMovedOn(before?.counts, finds.counts)) {
+                    await client.refetchQueries(
+                        { queryKey: muboxKeys.jobs() },
+                        { throwOnError: true },
+                    );
+                }
+                return finds;
+            },
+            queryKey: muboxKeys.finds(),
+            refetchInterval: (query) => {
+                const counts = query.state.data?.counts;
+                const active = (counts?.queued ?? 0) + (counts?.running ?? 0);
+                return active > 0 || query.state.data?.pause?.paused ? ACTIVE_POLL_MS : false;
+            },
+            retry: false,
+        }),
+
     jobs: () =>
         queryOptions({
             queryFn: ({ signal }) => muboxFetch<JobsResponse>('/jobs', { signal }),
@@ -169,7 +169,7 @@ export const muboxQueries = {
             refetchInterval: (query) => {
                 const counts = query.state.data?.counts;
                 const active = (counts?.queued ?? 0) + (counts?.running ?? 0);
-                return active > 0 ? ACTIVE_POLL_MS : false;
+                return active > 0 || query.state.data?.pause.paused ? ACTIVE_POLL_MS : false;
             },
             retry: false,
         }),
@@ -177,8 +177,19 @@ export const muboxQueries = {
 
 export const useCheckLinks = () =>
     useMutation({
-        mutationFn: ({ playlist, text }: { playlist?: CheckPlaylistOptions; text: string }) =>
-            muboxFetch<CheckResponse>('/check', { body: { playlist, text }, method: 'POST' }),
+        mutationFn: ({
+            links,
+            playlist,
+            text,
+        }: {
+            links?: Record<string, CheckPlaylistOptions>;
+            playlist?: CheckPlaylistOptions;
+            text: string;
+        }) =>
+            muboxFetch<CheckResponse>('/check', {
+                body: { links, playlist, text },
+                method: 'POST',
+            }),
     });
 
 export const useDownload = () => {
@@ -190,18 +201,131 @@ export const useDownload = () => {
     });
 };
 
+export const useAddFinds = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (items: FindSelectionItem[]) =>
+            muboxFetch<FindsAddResponse>('/finds', { body: { items }, method: 'POST' }),
+        // Returned, so Download isn't over before the lists show the new songs.
+        onSettled: () =>
+            Promise.all([
+                queryClient.invalidateQueries({ queryKey: muboxKeys.finds() }),
+                queryClient.invalidateQueries({ queryKey: muboxKeys.jobs() }),
+            ]),
+    });
+};
+
+export const useFindsAction = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (action: 'cancel-all' | 'clear' | 'retry') =>
+            muboxFetch<{ count: number }>(`/finds/${action}`, { method: 'POST' }),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: muboxKeys.finds() }),
+    });
+};
+
+export const useSkipChecks = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: () => muboxFetch<{ ids: number[] }>('/finds/skip-checks', { method: 'POST' }),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: muboxKeys.finds() }),
+    });
+};
+
+export const useUnskipChecks = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (ids: number[]) =>
+            muboxFetch<{ count: number }>('/finds/unskip', { body: { ids }, method: 'POST' }),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: muboxKeys.finds() }),
+    });
+};
+
 export const useResumeQueue = () => {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: () => muboxFetch<{ pause: PauseState }>('/jobs/resume', { method: 'POST' }),
-        onSettled: () => queryClient.invalidateQueries({ queryKey: muboxKeys.jobs() }),
+        onSettled: () =>
+            Promise.all([
+                queryClient.invalidateQueries({ queryKey: muboxKeys.jobs() }),
+                queryClient.invalidateQueries({ queryKey: muboxKeys.finds() }),
+            ]),
+    });
+};
+
+/** Pauses the downloads by hand (true) or resumes them (false). Admins only. */
+export const useHoldQueue = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (on: boolean) =>
+            muboxFetch<{ pause: PauseState }>('/jobs/hold', { body: { on }, method: 'POST' }),
+        onSettled: () =>
+            Promise.all([
+                queryClient.invalidateQueries({ queryKey: muboxKeys.jobs() }),
+                queryClient.invalidateQueries({ queryKey: muboxKeys.finds() }),
+            ]),
+    });
+};
+
+/**
+ * From whichever list answered last: /jobs isn't read while only Spotify songs are being looked up, and a lookup can
+ * start the pause.
+ */
+export const useQueuePause = (enabled = true): PauseState | undefined => {
+    const jobs = useQuery({ ...muboxQueries.jobs(), enabled });
+    const finds = useQuery({ ...muboxQueries.finds(), enabled });
+    const fromFinds = finds.data?.pause;
+    if (fromFinds && finds.dataUpdatedAt >= jobs.dataUpdatedAt) return fromFinds;
+    return jobs.data?.pause ?? fromFinds;
+};
+
+export const useFindAction = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ action, id }: { action: 'cancel' | 'clear' | 'retry'; id: number }) =>
+            muboxFetch<{ ok: boolean }>(`/finds/${id}/${action}`, { method: 'POST' }),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: muboxKeys.finds() }),
+    });
+};
+
+export const useChooseSong = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: ({ id, url, videoId }: { id: number; url?: string; videoId?: string }) =>
+            muboxFetch<{ job?: { job_id: null | number; state: string }; ok: boolean }>(
+                `/finds/${id}/choose`,
+                {
+                    body: url ? { url } : { video_id: videoId },
+                    method: 'POST',
+                },
+            ),
+        onSettled: () => {
+            queryClient.invalidateQueries({ queryKey: muboxKeys.finds() });
+            queryClient.invalidateQueries({ queryKey: muboxKeys.jobs() });
+        },
+    });
+};
+
+export const useWrongSong = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (jobId: number) =>
+            muboxFetch<{ find_id: number; state: FindState }>(`/jobs/${jobId}/wrong-song`, {
+                method: 'POST',
+            }),
+        onSettled: () => {
+            queryClient.invalidateQueries({ queryKey: muboxKeys.finds() });
+            queryClient.invalidateQueries({ queryKey: muboxKeys.jobs() });
+            queryClient.invalidateQueries({ queryKey: muboxKeys.lastBatch() });
+            queryClient.invalidateQueries({ queryKey: muboxKeys.trash() });
+        },
     });
 };
 
 export const useJobAction = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: ({ action, id }: { action: 'cancel' | 'retry'; id: number }) =>
+        mutationFn: ({ action, id }: { action: 'cancel' | 'clear' | 'retry'; id: number }) =>
             muboxFetch<Job>(`/jobs/${id}/${action}`, { method: 'POST' }),
         onSettled: () => queryClient.invalidateQueries({ queryKey: muboxKeys.jobs() }),
     });
@@ -211,8 +335,10 @@ export const useJobAction = () => {
 export const useJobsBulkAction = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: (action: 'cancel' | 'retry') =>
-            muboxFetch<{ count: number }>(`/jobs/${action}-all`, { method: 'POST' }),
+        mutationFn: (action: 'cancel' | 'clear' | 'retry') => {
+            const path = action === 'clear' ? 'clear-failed' : `${action}-all`;
+            return muboxFetch<{ count: number }>(`/jobs/${path}`, { method: 'POST' });
+        },
         onSettled: () => queryClient.invalidateQueries({ queryKey: muboxKeys.jobs() }),
     });
 };
@@ -224,29 +350,6 @@ export const muboxLibraryQueries = {
             queryFn: async ({ signal }) =>
                 (await muboxFetch<{ last: LastBatch | null }>('/batch/last', { signal })).last,
             queryKey: muboxKeys.lastBatch(),
-            retry: false,
-        }),
-
-    /** GET /tracks, 60 at a time. */
-    tracks: (filter: TrackFilter) =>
-        infiniteQueryOptions<
-            TracksResponse,
-            Error,
-            InfiniteData<TracksResponse, number>,
-            ReturnType<typeof muboxKeys.tracks>,
-            number
-        >({
-            getNextPageParam: (last, pages) => {
-                const loaded = pages.reduce((n, page) => n + page.items.length, 0);
-                return loaded < last.total ? loaded : undefined;
-            },
-            initialPageParam: 0,
-            queryFn: ({ pageParam, signal }) =>
-                muboxFetch<TracksResponse>('/tracks', {
-                    query: { ...trackQuery(filter), limit: TRACKS_PAGE_SIZE, offset: pageParam },
-                    signal,
-                }),
-            queryKey: muboxKeys.tracks(filter),
             retry: false,
         }),
 };

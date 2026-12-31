@@ -34,6 +34,10 @@ export type TourStatus = 'dismissed' | 'finished' | 'skipped' | 'started';
 export interface TourStep {
     bodyKey: string;
     id: string;
+    /** Its own label for the Next button. */
+    nextKey?: string;
+    /** Next opens the Settings window, for the steps that follow; Back from there closes it. */
+    opensSettings?: boolean;
     placement: TourPlacement;
     /** data-tour anchors, tried in order; the first one on screen is highlighted. */
     target: string[];

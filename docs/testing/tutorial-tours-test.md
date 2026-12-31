@@ -8,7 +8,7 @@ Write down every step that does not match "Expect", with what you saw (a screens
 
 ## 0. Setup
 
-1. In `C:\Users\Phos10\Projects\feishin-mubox`: `git fetch`, `git checkout feat/tutorial-tours`,
+1. In `feishin-mubox`: `git fetch`, `git checkout feat/tutorial-tours`,
    `git pull`, `pnpm install`.
 2. Run `pnpm test:tours`. Expect: 50 tests, all pass.
 3. Run `pnpm dev` and sign in if asked.

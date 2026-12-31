@@ -11,19 +11,22 @@ import { PageErrorBoundary } from '/@/renderer/features/shared/components/page-e
 import { ScrollArea } from '/@/shared/components/scroll-area/scroll-area';
 
 interface MuboxPageProps {
-    /** Only mubox admins may use the page (trash). Every other page is for any signed-in user. */
     adminOnly?: boolean;
-    /** Content shown to users who may use the page. */
     children: ReactNode;
     /** Number shown as a badge next to the title (undefined while loading). */
     count?: number;
+    /** The content fills the page and scrolls by itself. */
+    fill?: boolean;
     /** A bar under the header that stays put while the content scrolls (sort, filters). */
     filterBar?: ReactNode;
     /** Pinned below the content, for example the selection bar. */
     footer?: ReactNode;
     /** Right side of the header (search, buttons). */
     headerActions?: ReactNode;
+    /** A new value gives the content a scroll of its own, from the top (a page's tabs). */
+    scrollKey?: string;
     title: string;
+    titleAddon?: ReactNode;
 }
 
 /**
@@ -34,10 +37,13 @@ export const MuboxPage = ({
     adminOnly = false,
     children,
     count,
+    fill = false,
     filterBar,
     footer,
     headerActions,
+    scrollKey,
     title,
+    titleAddon,
 }: MuboxPageProps) => {
     const { t } = useTranslation();
     const { isAdmin, isSupported } = useMuboxAccess();
@@ -49,6 +55,7 @@ export const MuboxPage = ({
                 <PageHeader>
                     <LibraryHeaderBar ignoreMaxWidth>
                         <LibraryHeaderBar.Title>{title}</LibraryHeaderBar.Title>
+                        {canManage && titleAddon}
                         {canManage && count !== undefined && (
                             <LibraryHeaderBar.Badge>{count}</LibraryHeaderBar.Badge>
                         )}
@@ -58,7 +65,14 @@ export const MuboxPage = ({
                 {canManage && filterBar}
                 {canManage ? (
                     <>
-                        <ScrollArea>{children}</ScrollArea>
+                        {/* the space under the header and bar, so content fills it and a message can sit in its middle */}
+                        <ScrollArea
+                            key={scrollKey}
+                            scrollY={!fill}
+                            style={{ flex: 1, minHeight: 0 }}
+                        >
+                            {children}
+                        </ScrollArea>
                         {footer}
                     </>
                 ) : (

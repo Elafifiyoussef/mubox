@@ -39,10 +39,14 @@ Tours walk people through mubox one screen at a time. They are data: the engine 
     - `target` lists anchors in order; the first one on screen is highlighted. If none shows up
       within 1.5 seconds the step is left out and the tour carries on.
     - `placement` is where the bubble sits: `top`, `right`, `bottom` or `left`.
-    - Keep a tour to 7 steps or fewer.
+    - `opensSettings` makes Next open Settings for the steps after it (Back closes it), and `nextKey`
+      gives that button its own label.
+    - Keep a tour to 9 steps or fewer.
 
 3. Add the English text under `tours` in `src/renderer/features/mubox/i18n/en.ts`. A `\n` in a
-   step's text starts a new line in the bubble.
+   step's text starts a new line in the bubble, and `\n\n` leaves a space. Three tags add emphasis:
+   `<b>` for the name of a thing, `<c>` (in the accent color) for what to press, and `<i>` for a side
+   note. Tags don't nest.
 
 4. Register the tour in `tour-registry.ts` (that also adds it to Help > Tours).
 
@@ -52,7 +56,14 @@ Tours walk people through mubox one screen at a time. They are data: the engine 
     useFeatureTour('downloader');
     ```
 
-    The screen can show its own sample items while its tour runs with `useTourSample('downloader')`.
+    Pass `false` as the second argument while the screen has nothing to show this user (Library Health for
+    someone who is no admin). Leaving the screen ends its tour.
+
+    A screen that can be empty shows sample items while its tour runs, so every step has something to point
+    at: `useTourSample('downloader')` says whether it runs, `useTourStep('health')` which step it is on
+    (Library Health opens History and Locked for theirs). The samples are answered in
+    `health/samples/sample-api.ts` for reading only, and the screen reads its lists again when the tour
+    starts and ends. Say in the text that the songs are examples.
 
 6. Run `pnpm test:tours`. It checks that every anchor and text key exists.
 
@@ -70,7 +81,8 @@ offered (first-launch) or started (feature) once more, and loses its tick in Hel
   or Enter for next, Left for back, Esc to skip.
 - Progress (started, finished, skipped or dismissed, last step, version) is saved per tour in the
   `store_mubox_tours` entry of local storage.
-- Help > Tours in the app menu replays any tour; Restart all tours forgets every tour and offers
+- Help > Tours in the app menu replays any tour, and opens its screen first. Tours of screens the user may
+  not open are not listed; Restart all tours forgets every tour and offers
   the first-launch popup again.
 - Settings > General > Tours > Offer tours automatically turns off the popup and the feature tours
   starting by themselves. Replaying from Help still works.

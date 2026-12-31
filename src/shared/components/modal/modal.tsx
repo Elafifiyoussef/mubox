@@ -6,6 +6,7 @@ import {
     ModalsProviderProps as MantineModalsProviderProps,
     openModal as openModalMantine,
 } from '@mantine/modals';
+import { t } from 'i18next';
 import React, { ReactNode } from 'react';
 
 import styles from './modal.module.css';
@@ -47,6 +48,7 @@ export const Modal = ({ children, classNames, handlers, ...rest }: ModalProps) =
                 ...classNames,
             }}
             closeButtonProps={{
+                'aria-label': t('common.close'),
                 icon: <Icon icon="x" size="xl" />,
             }}
             onClose={handlers.close}
@@ -147,6 +149,7 @@ export const ModalsProvider = ({ children, ...rest }: ModalsProviderProps) => {
                     title: styles.title,
                 },
                 closeButtonProps: {
+                    'aria-label': t('common.close'),
                     icon: <Icon icon="x" size="xl" />,
                 },
                 overlayProps: {

@@ -78,7 +78,7 @@ const AppShell = memo(function AppShell() {
     const notificationStyles = useMemo(
         () => ({
             root: {
-                marginBottom: 90,
+                marginBottom: 140, // above the player bar and a page's bottom buttons
             },
         }),
         [],

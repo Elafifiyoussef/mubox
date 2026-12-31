@@ -1,4 +1,5 @@
 /** Response shapes of the mubox backend (app/routes.py, app/store.py, app/jobs.py). */
+import type { SimilarSong } from '/@/renderer/features/mubox/lib/activity-items';
 
 export interface AlbumsResponse {
     albums: { album: string; count: number }[];
@@ -40,12 +41,17 @@ export interface BatchUndoResult {
 }
 
 export interface CheckEntry {
+    artists?: string[];
     duration?: null | number;
     id: null | string;
+    /** A Spotify song already in the library (the same song, or matched to it before): not downloaded. */
     in_library?: boolean;
     position: number;
+    /** YouTube: a library song that seems to be the same one, from another upload. */
+    similar?: null | SimilarSong;
     /** Why the entry can not be downloaded (private, deleted, ...). */
     skip?: null | string;
+    spotify_id?: null | string;
     title: string;
     uploader?: null | string;
 }
@@ -60,9 +66,11 @@ export interface CheckItem {
     entries?: CheckEntry[];
     error: null | string;
     in_library?: boolean;
-    kind: 'invalid' | 'playlist' | 'video';
+    kind: 'invalid' | 'playlist' | 'spotify' | 'video';
     /** playlist only: how many entries were asked for, from `start` */
     limit?: number;
+    /** Spotify's page lists at most 100 songs, so there may be more. */
+    maybe_more?: boolean;
     /** playlist only: a mix, the endless list YouTube makes from a song */
     mix?: boolean;
     /** playlist only: the list may go on past the entries read */
@@ -73,6 +81,10 @@ export interface CheckItem {
     /** video links that also carry a playlist: offer the whole playlist (or the song's mix) instead */
     playlist_url?: string;
     raw: string;
+    /** video links: a library song that seems to be the same one, from another upload */
+    similar?: null | SimilarSong;
+    spotify_id?: null | string;
+    spotify_type?: 'album' | 'playlist' | 'track' | null;
     /** playlist only: the list position of the first entry asked for */
     start?: number;
     status: CheckStatus;
@@ -105,26 +117,79 @@ export interface DownloadItem {
     video_id: string;
 }
 
-// --- library ------------------------------------------------------------------------------------------------
-
 export interface DownloadResponse {
     jobs: { job_id: number; state: string; video_id: string }[];
 }
 
+export interface Find {
+    artists: null | string;
+    candidates?: FindCandidate[];
+    created: number;
+    duration: null | number;
+    id: number;
+    job_id: null | number;
+    note: null | string;
+    position: null | number;
+    source_title: null | string;
+    source_type: null | string;
+    source_url: null | string;
+    state: FindState;
+    title: string;
+    updated: number;
+    video_id: null | string;
+    yt_title: null | string;
+}
+
+export interface FindCandidate {
+    artists?: null | string[];
+    channel?: null | string;
+    duration?: null | number;
+    id: string;
+    in_library?: boolean;
+    source?: 'library' | 'YouTube' | 'YouTube Music' | null;
+    title?: null | string;
+    /** A Topic upload or a YouTube Music song: the label's own audio, offered first. */
+    topic?: boolean;
+    why?: null | string;
+}
+
+export interface FindsAddResponse {
+    added: number;
+    already: number;
+    jobs: { job_id: null | number; state: string; video_id: string }[];
+    reused: number;
+}
+
+export interface FindsResponse {
+    counts: Partial<Record<FindState, number>>;
+    finds: Find[];
+    pause?: PauseState;
+}
+
+export type FindState =
+    'canceled' | 'failed' | 'found' | 'needs_check' | 'not_found' | 'queued' | 'running';
+
 export interface Job {
     created: number;
     error: null | string;
+    find_id?: null | number;
     /** waits for another download of the same video and ends as "Already in library" */
     follows_other?: boolean | number;
     id: number;
     library_path?: null | string;
+    /** a file from this PC that isn't known to come from YouTube: its id leads nowhere there */
+    no_video?: boolean | number;
     playlist_id: null | string;
     playlist_title: null | string;
     position: null | number;
     /** Navidrome user id of whoever asked for it */
     requested_by?: null | string;
     requested_name?: null | string;
+    /** 'file': added from this PC, not downloaded */
+    source?: null | string;
     state: JobState;
+    /** The title tag mubox wrote: the name Navidrome knows the song by. */
+    tag_title?: null | string;
     title: null | string;
     updated: number;
     uploader?: null | string;
@@ -186,6 +251,8 @@ export interface MuboxTrackDetail {
 
 export interface PauseState {
     backoff: number;
+    /** Paused by hand, until it is resumed. Absent from older mubox. */
+    held?: boolean;
     paused: boolean;
     paused_until: null | number;
     reason: null | string;
@@ -208,7 +275,6 @@ export interface TracksResponse {
     total: number;
 }
 
-/** A track moved to mubox's trash. Shape proposed to mubox, to be confirmed. */
 export interface TrashItem {
     album: null | string;
     artist: null | string;
@@ -217,6 +283,8 @@ export interface TrashItem {
     files: string[];
     /** downloaded again since: the trashed folder only holds an old file */
     in_library: boolean;
+    /** why it can not be restored: an old file, a file that is gone, or files that can't be told apart */
+    problem?: 'again' | 'gone' | 'unsure' | null;
     /** why it can not be restored (null when it can) */
     reason: null | string;
     restorable: boolean;

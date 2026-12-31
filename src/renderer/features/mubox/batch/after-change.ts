@@ -3,6 +3,7 @@ import { InfiniteData, QueryClient } from '@tanstack/react-query';
 import { api } from '/@/renderer/api';
 import { muboxKeys } from '/@/renderer/features/mubox/api/mubox-api';
 import { TracksResponse } from '/@/renderer/features/mubox/api/types';
+import { refreshFeishin } from '/@/renderer/features/mubox/batch/refresh-feishin';
 import { useAuthStore } from '/@/renderer/store/auth.store';
 
 /**
@@ -14,17 +15,6 @@ export const NAVIDROME_EDIT_DELAY_MS = 62_000;
 
 const SCAN_POLL_MS = 1_500;
 const SCAN_POLL_MAX = 40;
-
-// Feishin keys its server data as [serverId, resource, ...]
-const FEISHIN_RESOURCES = new Set([
-    'albumArtists',
-    'albums',
-    'artists',
-    'genres',
-    'playlists',
-    'search',
-    'songs',
-]);
 
 interface AfterChangeOptions {
     /** a change that removes or restores files: the scan starts almost at once */
@@ -48,7 +38,7 @@ export function afterMuboxChange(queryClient: QueryClient, options: AfterChangeO
 
     setTimeout(async () => {
         if (serverId) await waitForScan(serverId);
-        refreshFeishin(queryClient);
+        await refreshFeishin(queryClient, muboxKeys.all[0]);
     }, delay);
 }
 
@@ -71,15 +61,6 @@ function dropFromMuboxLists(queryClient: QueryClient, removed: string[]) {
             };
         },
     );
-}
-
-function refreshFeishin(queryClient: QueryClient) {
-    queryClient.invalidateQueries({
-        predicate: (query) =>
-            query.queryKey[0] !== muboxKeys.all[0] &&
-            typeof query.queryKey[1] === 'string' &&
-            FEISHIN_RESOURCES.has(query.queryKey[1]),
-    });
 }
 
 /** Wait until Navidrome reports that no scan is running. Gives up quietly: the refetch then runs anyway. */

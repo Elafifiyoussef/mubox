@@ -40,6 +40,18 @@ export interface UndoResult {
     restored: number;
 }
 
+/** mubox refuses a longer batch label (it counts characters, not UTF-16 units). */
+const LABEL_MAX = 120;
+
+const fitLabel = (label: string) => {
+    const chars = Array.from(label);
+    if (chars.length <= LABEL_MAX) return label;
+    return `${chars
+        .slice(0, LABEL_MAX - 1)
+        .join('')
+        .trimEnd()}…`;
+};
+
 /** A short name for the batch, kept by mubox so "Undo last batch" can say what it will undo. */
 export function batchLabel(
     title: string,
@@ -47,9 +59,11 @@ export function batchLabel(
     value: string,
     playlistTitle?: null | string,
 ) {
-    if (key === 'album' || key === 'artist' || key === 'date') return `${title}: ${value.trim()}`;
-    if (key === 'playlist' && playlistTitle) return `${title}: ${playlistTitle}`;
-    return title;
+    if (key === 'album' || key === 'artist' || key === 'date') {
+        return fitLabel(`${title}: ${value.trim()}`);
+    }
+    if (key === 'playlist' && playlistTitle) return fitLabel(`${title}: ${playlistTitle}`);
+    return fitLabel(title);
 }
 
 export function buildAction(key: BatchActionKey, value: string): BatchAction {

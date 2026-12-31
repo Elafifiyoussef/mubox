@@ -19,10 +19,12 @@ const lockWhileBusy = (modalId: string) => (busy: boolean) =>
  */
 export function openBatchDialog(options: {
     actionKey: BatchActionKey;
+    /** A line under each title, by video id, where titles alone can't tell the songs apart. */
+    details?: Record<string, string>;
     onDone?: () => void;
     selectedIds: string[];
 }) {
-    const { actionKey, onDone, selectedIds } = options;
+    const { actionKey, details, onDone, selectedIds } = options;
     const modalId = `mubox-batch-${(counter += 1)}`;
     const action = i18n.t(`mubox.batch.names.${actionKey}`);
     const count = selectedIds.length;
@@ -31,6 +33,7 @@ export function openBatchDialog(options: {
         children: (
             <BatchDialogBody
                 actionKey={actionKey}
+                details={details}
                 onBusyChange={lockWhileBusy(modalId)}
                 onClose={() => closeModal(modalId)}
                 onDone={onDone}

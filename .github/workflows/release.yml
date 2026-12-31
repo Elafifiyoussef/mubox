@@ -2,8 +2,9 @@ name: Release
 
 # To release version X.Y.Z:
 #   1. mubox-backend: git tag vX.Y.Z && git push origin vX.Y.Z
-#   2. here: set "version" in package.json to X.Y.Z, commit, push, then tag and push vX.Y.Z
-#   3. try the installer from the draft release, then press Publish
+#   2. here: set "version" in package.json to X.Y.Z, date its section in CHANGELOG.md, commit, push,
+#      then tag and push vX.Y.Z
+#   3. try the installer from the draft release, then press Publish (this removes the older releases)
 # Patch: only fixes. Minor: anything new or visibly different. Major: users must do something, or
 # cannot go back. No alpha or beta versions: the updater ignores them.
 #
@@ -47,6 +48,16 @@ jobs:
                   version="v$(node -p "require('./package.json').version")"
                   if [ "$version" != "$GITHUB_REF_NAME" ]; then
                     echo "::error::the tag is $GITHUB_REF_NAME but package.json says $version"
+                    exit 1
+                  fi
+
+            # the app shows this file, and the release links to it
+            - name: Check CHANGELOG.md has this version
+              if: github.ref_type == 'tag'
+              run: |
+                  version="${GITHUB_REF_NAME#v}"
+                  if ! tr -d '\r' < CHANGELOG.md | grep -qE "^## ${version//./\\.} - [0-9]{4}-[0-9]{2}-[0-9]{2}$"; then
+                    echo "::error::CHANGELOG.md has no dated section for $version"
                     exit 1
                   fi
 
@@ -109,8 +120,9 @@ jobs:
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
+                  notes="[What changed in each version]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md)"
                   gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
-                    gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "${GITHUB_REF_NAME#v}" --notes ""
+                    gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "${GITHUB_REF_NAME#v}" --notes "$notes"
 
             # a tag fills that draft (electron-builder.yml); a run by hand publishes nothing
             - name: Build the installer

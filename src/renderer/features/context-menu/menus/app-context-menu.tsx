@@ -46,7 +46,7 @@ export const AppContextMenu = () => {
     const { setPrivateMode } = useAppStoreActions();
     const { setMusicFolderId } = useAuthStoreActions();
     const currentServer = useCurrentServer();
-    const { isScanning, isWatching } = useScanStatus();
+    const { isScanning } = useScanStatus();
 
     const { data: musicFolders } = useQuery(
         currentServer
@@ -66,7 +66,8 @@ export const AppContextMenu = () => {
     const hasNoFolderSelected = !musicFolders?.items.some((folder) => isFolderSelected(folder.id));
 
     const handleRescanLibrary = async () => {
-        if (!currentServer || isWatching || isScanning) return;
+        // a scan already running is enough; a watch alone (after a tag edit) is no reason to wait
+        if (!currentServer || isScanning) return;
 
         try {
             await controller.startLibraryScan({

@@ -1,15 +1,3 @@
-.body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--theme-spacing-md);
-}
-
-.note {
-    margin: 0;
-    font-size: var(--theme-font-size-sm);
-    color: var(--theme-colors-foreground-muted);
-}
-
 .crop {
     display: flex;
     flex-direction: column;
@@ -64,28 +52,4 @@
     align-items: center;
     width: 18rem;
     max-width: 100%;
-}
-
-.problem {
-    margin: 0;
-    font-size: var(--theme-font-size-sm);
-    color: var(--theme-colors-state-error);
-}
-
-.actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--theme-spacing-sm);
-    align-items: center;
-    justify-content: space-between;
-}
-
-.actions-group {
-    display: flex;
-    gap: var(--theme-spacing-sm);
-}
-
-/* Cancel and Save stay on the right, even when the row wraps */
-.actions-group:last-child {
-    margin-left: auto;
 }

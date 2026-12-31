@@ -1,17 +1,34 @@
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 
+import { useVisibleMuboxItems } from '/@/renderer/features/mubox/hooks/use-visible-mubox-items';
 import '/@/renderer/features/mubox/i18n/register';
 import { useTourActions, useTourStore } from '/@/renderer/features/tours/store/tour.store';
 import { tourMenuEntries } from '/@/renderer/features/tours/tour-logic';
-import { tours } from '/@/renderer/features/tours/tour-registry';
+import { getTour, tours } from '/@/renderer/features/tours/tour-registry';
 import { ContextMenu } from '/@/shared/components/context-menu/context-menu';
 
-/** Help in the app menu: replay any tour (finished ones are ticked) or restart them all. */
+/**
+ * Help in the app menu: replay any tour (finished ones are ticked) or restart them all. A screen's tour
+ * opens that screen, and is listed only for people who may open it.
+ */
 export const TourHelpMenu = () => {
     const { t } = useTranslation();
     const actions = useTourActions();
     const progress = useTourStore((state) => state.progress);
-    const entries = tourMenuEntries(tours, progress);
+    const navigate = useNavigate();
+    const pages = useVisibleMuboxItems();
+    const entries = tourMenuEntries(
+        tours.filter((tour) => !tour.screen || pages.some((page) => page.to === tour.screen)),
+        progress,
+    );
+
+    const play = (tourId: string) => {
+        // first, so the screen finds its tour running and doesn't start it again
+        actions.start(tourId);
+        const screen = getTour(tourId)?.screen;
+        if (screen) navigate(screen);
+    };
 
     return (
         <ContextMenu.Submenu>
@@ -30,7 +47,7 @@ export const TourHelpMenu = () => {
                     <ContextMenu.Item
                         key={entry.id}
                         leftIcon={entry.finished ? 'check' : 'mediaPlay'}
-                        onSelect={() => actions.start(entry.id)}
+                        onSelect={() => play(entry.id)}
                     >
                         {t(entry.titleKey)}
                     </ContextMenu.Item>

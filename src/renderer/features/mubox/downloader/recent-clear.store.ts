@@ -2,7 +2,7 @@ import { persist } from 'zustand/middleware';
 import { createWithEqualityFn } from 'zustand/traditional';
 
 /**
- * "Clear list" on the Downloader's recently downloaded strip, kept on this PC with the app's other saved
+ * "Clear all" on the Downloader's recently downloaded strip, kept on this PC with the app's other saved
  * settings. It only hides finished downloads from that strip: no job, file or library entry is touched.
  * The mark is the newest finish time that was cleared (see recentClearMark); 0 means nothing is hidden.
  */

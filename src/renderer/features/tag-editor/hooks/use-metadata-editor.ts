@@ -16,6 +16,7 @@ import { base64ToBytes, bytesToBase64, formatBatchFileErrors } from '../utils/ut
 
 import { controller } from '/@/renderer/api/controller';
 import { eventEmitter } from '/@/renderer/events/event-emitter';
+import { useProtectEdits } from '/@/renderer/features/mubox/hooks/use-protect-edits';
 import { useCurrentServer, useSettingsStoreActions, useTagEditorSettings } from '/@/renderer/store';
 import { resolveSongPath } from '/@/renderer/utils/resolve-song-path';
 import { toast } from '/@/shared/components/toast/toast';
@@ -90,6 +91,7 @@ interface UseMetadataEditorArgs {
 export const useMetadataEditor = ({ browser, songs: songsProp, utils }: UseMetadataEditorArgs) => {
     const { t } = useTranslation();
     const server = useCurrentServer();
+    const protectEdits = useProtectEdits();
     const { tagConfigs, triggerRescan } = useTagEditorSettings();
     const { setSettings } = useSettingsStoreActions();
     const multiValueFields = useMemo(
@@ -489,6 +491,12 @@ export const useMetadataEditor = ({ browser, songs: songsProp, utils }: UseMetad
                     }
                 }
 
+                void protectEdits(
+                    songsInScope,
+                    [...Object.keys(activeEdits), ...removedKeyList],
+                    !!artworkOp,
+                );
+
                 if (server) {
                     eventEmitter.emit('TAG_EDITED', {
                         id: songsInScope.map((s) => s.id),
@@ -597,6 +605,7 @@ export const useMetadataEditor = ({ browser, songs: songsProp, utils }: UseMetad
             editedFields,
             fileArtwork,
             fileTags,
+            protectEdits,
             removedKeys,
             server,
             songsInScope,

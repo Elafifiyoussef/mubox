@@ -5,10 +5,20 @@ import { userInfo } from 'os';
 import { join, resolve } from 'path';
 
 import {
+    createDownloadCheck,
+    keepWaiting,
+} from '/@/main/features/core/local-library/download-check';
+import {
     gatewayOrigin,
     startGateway,
     stopGateway,
 } from '/@/main/features/core/local-library/gateway';
+import {
+    LOGIN_LIMIT,
+    newResetHeader,
+    resetEnv,
+    resetUserValue,
+} from '/@/main/features/core/local-library/gateway-rules';
 import {
     checkTarget,
     Moved,
@@ -100,7 +110,8 @@ const newPassword = () => randomBytes(24).toString('base64url');
 let state: LocalAppState = 'unsupported';
 let step: LocalAppStep | undefined;
 let error: string | undefined;
-let recovery = false;
+// set only while a lost password is reset
+let resetHeader: null | string = null;
 let downloading = false;
 let moving = false;
 let progress: MoveProgress | undefined;
@@ -161,10 +172,8 @@ const navidrome = new Service(
         cwd: dataPaths.navidrome,
         env: (port) => ({
             ND_ADDRESS: '127.0.0.1',
-            // Navidrome allows 5 logins per 20 seconds from one address. Only this app talks to it, on
-            // this PC, and every start (and every restart while developing) logs in a few times: the
-            // limit only ever answered 429 and kept the app from starting. 0 switches it off.
-            ND_AUTHREQUESTLIMIT: '0',
+            // Navidrome's default of 5 logins per 20 s kept the app itself from starting
+            ...LOGIN_LIMIT,
             ND_DATAFOLDER: dataPaths.navidrome(),
             ND_ENABLEINSIGHTSCOLLECTOR: 'false',
             // the one the app ships: without it, songs Navidrome has to convert fail on a PC with no ffmpeg
@@ -175,8 +184,7 @@ const navidrome = new Service(
             ND_SCANNER_SCHEDULE: '@every 1h', // a fallback: mubox asks for a rescan after every change
             ND_SCANNER_WATCHERWAIT: '5s',
             ND_SESSIONTIMEOUT: '8760h',
-            // only while a lost password is being reset (see resetAccount)
-            ...(recovery ? { ND_REVERSEPROXYWHITELIST: '127.0.0.1/32' } : {}),
+            ...(resetHeader ? resetEnv(resetHeader) : {}),
         }),
         exe: navidromeExe,
         health: '/ping',
@@ -309,13 +317,11 @@ const makeFolders = () => {
 };
 
 let helper: Promise<unknown> = Promise.resolve();
-// after a normal start the library shows before the backend is up: its requests wait for this
+// After a normal start the library shows before the backend is up: its requests wait for this.
 let toolsReady: Promise<unknown> = Promise.resolve();
 
-/** Navidrome, which is all the library needs. The token helper starts alongside (see startTools). */
 const startLibrary = async () => {
     makeFolders();
-    // only needed for some downloads: it may fail
     helper = tokenHelper
         .start()
         .catch((err) => log.error('Local app: the token helper did not start', err));
@@ -358,8 +364,7 @@ const startNow = async () => {
             if (err instanceof NavidromeError && err.status === 401) return setState('locked');
             throw err;
         }
-        // the library shows now; this job stays in the queue until the tools are up, so a move or a
-        // password change still waits for them
+        // This job stays in the queue until the tools are up, so a move or a password change still waits for them.
         const tools = startTools(account.username, password, session);
         toolsReady = tools.catch(() => {});
         setState('running');
@@ -415,11 +420,12 @@ const setupNow = async ({ musicFolder, username }: LocalAppSetup) => {
 const resetNow = async () => {
     const account = getStoredAccount();
     if (!account) throw new Error('There is no account to reset');
-    const as = (name: string) => ({ 'Remote-User': name });
+    const header = newResetHeader();
+    const as = (name: string) => ({ [header]: resetUserValue(name) });
     try {
         setState('starting', undefined, 'account');
         stopAll();
-        recovery = true;
+        resetHeader = header;
         await startLibrary();
 
         const users: { id: string; userName: string }[] = await nd('/api/user', {
@@ -449,11 +455,11 @@ const resetNow = async () => {
         saveAccount(account.username, password);
         log.info('Local app: the account has a new password');
     } catch (err) {
-        recovery = false;
+        resetHeader = null;
         fail(err);
         return status();
     }
-    recovery = false;
+    resetHeader = null;
     stopAll();
     await startNow();
     return status();
@@ -494,25 +500,26 @@ const rescan = async () => {
 
 // --- closing the window while a download runs ---
 
-/** True while the backend has downloads waiting or running. */
+const downloadCheck = createDownloadCheck(async (session: Session) => {
+    const body = await call(`${backend.url}/jobs`, { headers: bearer(session.token) });
+    return Array.isArray(body) ? body : (body?.jobs ?? []);
+});
+
+/** True while the backend has downloads waiting or running, null when it could not be asked. */
 const hasActiveDownloads = async () => {
     const account = getStoredAccount();
     const password = account && readPassword(account);
-    if (!account || !password || state !== 'running' || !backend.running) return false;
-    try {
-        const session = await login(account.username, password);
-        const body = await call(`${backend.url}/jobs`, { headers: bearer(session.token) });
-        const jobs: { state: string }[] = Array.isArray(body) ? body : (body?.jobs ?? []);
-        return jobs.some((job) => job.state === 'queued' || job.state === 'running');
-    } catch {
+    if (!account || !password || state !== 'running' || !backend.running) {
+        downloadCheck.forget();
         return false;
     }
+    return downloadCheck.run(() => login(account.username, password));
 };
 
 let quitTimer: NodeJS.Timeout | null = null;
 setInterval(() => {
     hasActiveDownloads().then((active) => {
-        if (active === downloading) return;
+        if (active === null || active === downloading) return;
         downloading = active;
         broadcast(); // Settings greys out "Change..." for the music folder while this is true
     });
@@ -525,8 +532,9 @@ export const isDownloading = () => downloading;
 export const quitAfterDownloads = (quit: () => void) => {
     if (quitTimer) return;
     log.info('Local app: staying in the tray until the downloads finish');
+    const waiting = keepWaiting(hasActiveDownloads);
     quitTimer = setInterval(async () => {
-        if (await hasActiveDownloads()) return;
+        if (await waiting()) return;
         cancelQuitAfterDownloads();
         quit();
     }, 5000);
@@ -553,9 +561,9 @@ const moveNow = async (wanted: string): Promise<LocalAppMoveResult> => {
     if (!from || !account || !password || state !== 'running') {
         return { error: 'mubox is not running' };
     }
-    if (await hasActiveDownloads()) {
-        return { error: 'Wait for the downloads to finish, then try again' };
-    }
+    const active = await hasActiveDownloads();
+    if (active === null) return { error: 'Could not check for running downloads, try again' };
+    if (active) return { error: 'Wait for the downloads to finish, then try again' };
     const to = resolve(wanted);
     let plan: MovePlan;
     try {
@@ -642,6 +650,7 @@ export const getLocalAppOrigin = async (): Promise<null | string> => {
         return await startGateway({
             mubox: () => (backend.running ? backend.port : 0),
             navidrome: () => (navidrome.running ? navidrome.port : 0),
+            resetHeader: () => resetHeader,
         });
     } catch (err) {
         log.error('Local app: the address could not be opened', err);

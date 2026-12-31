@@ -1,115 +1,277 @@
-import { KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { KeyboardEvent, MouseEvent, SyntheticEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import styles from './downloader.module.css';
 
-import { isPersonalMix, ParsedLink, parseLink } from '/@/renderer/features/mubox/lib/links';
+import {
+    isInvalidChip,
+    LinkChip,
+    linksText,
+    useDownloaderStore,
+} from '/@/renderer/features/mubox/downloader/downloader-state.store';
+import {
+    fromYoutubeMusic,
+    isPersonalMix,
+    linkKind,
+    ParsedLink,
+    parseLink,
+    rangeOf,
+} from '/@/renderer/features/mubox/lib/links';
 import { Button } from '/@/shared/components/button/button';
-import { Group } from '/@/shared/components/group/group';
-import { Icon } from '/@/shared/components/icon/icon';
+import { AppIconSelection, Icon } from '/@/shared/components/icon/icon';
 import { Pill } from '/@/shared/components/pill/pill';
 import { toast } from '/@/shared/components/toast/toast';
 
 interface LinkComposerProps {
-    /** the local app: "Add files..." copies audio files from this PC into the library */
     addFiles?: { isAdding: boolean; onAdd: () => void };
     isChecking: boolean;
-    onChange: (value: string) => void;
     onCheck: () => void;
-    status: string;
-    value: string;
 }
 
-const NEW_LINE = '\n';
 const PERSONAL_MIX_TOAST = 'personal-mix-toast';
 
+const ERROR_SHOWN_MS = 6000;
+
+const sameLink = (chip: LinkChip, link: ParsedLink) =>
+    !isInvalidChip(chip) && chip.kind === link.kind && chip.id === link.id;
+
+const toChip = (word: string): null | ParsedLink => {
+    const link = parseLink(word);
+    return link && fromYoutubeMusic(word) ? { ...link, music: true } : link;
+};
+
 /**
- * Every finished word: a link mubox accepts becomes a chip, anything else stays text. While typing, the
- * last word is not finished until a space or Enter follows it; a paste counts as finished.
+ * Enter or blur keeps a whole number from `min`, capped at `max`; anything else, or Escape, reverts. Its clicks stay
+ * its own, so a double-click doesn't edit the link.
  */
-const split = (text: string, finished: boolean, known: ParsedLink[]) => {
+const RangeField = ({
+    label,
+    max,
+    min,
+    onChange,
+    value,
+}: {
+    label: string;
+    max: number;
+    min: number;
+    onChange: (value: number) => void;
+    value: number;
+}) => {
+    const [draft, setDraft] = useState(String(value));
+    useEffect(() => setDraft(String(value)), [value]);
+
+    const commit = () => {
+        const number = Number.parseInt(draft, 10);
+        if (Number.isFinite(number) && number >= min) {
+            const next = Math.min(number, max);
+            setDraft(String(next));
+            if (next !== value) onChange(next);
+        } else {
+            setDraft(String(value));
+        }
+    };
+
+    const own = (event: SyntheticEvent) => event.stopPropagation();
+
+    return (
+        <input
+            aria-label={label}
+            className={styles.linkChipNumber}
+            inputMode="numeric"
+            onBlur={commit}
+            onChange={(event) => setDraft(event.currentTarget.value.replace(/\D/g, ''))}
+            onClick={own}
+            onDoubleClick={own}
+            onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    event.currentTarget.blur();
+                }
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    setDraft(String(value));
+                }
+            }}
+            style={{ width: `${Math.max(draft.length, 1)}ch` }}
+            title={label}
+            value={draft}
+        />
+    );
+};
+
+const ChipRange = ({
+    chip,
+    onChange,
+}: {
+    chip: LinkChip;
+    onChange: (change: { limit?: number; start?: number }) => void;
+}) => {
+    const { t } = useTranslation();
+    const range = isInvalidChip(chip) ? null : rangeOf(chip);
+    if (!range) return null;
+    return (
+        <span className={styles.linkChipRange}>
+            <RangeField
+                label={t('mubox.downloader.check.rangeFrom')}
+                max={100_000}
+                min={1}
+                onChange={(start) => onChange({ start })}
+                value={range.start}
+            />
+            <span aria-hidden="true">–</span>
+            <RangeField
+                label={t('mubox.downloader.check.rangeMax')}
+                max={range.max}
+                min={1}
+                onChange={(limit) => onChange({ limit })}
+                value={range.limit}
+            />
+        </span>
+    );
+};
+
+const chipText = (chip: LinkChip) => (isInvalidChip(chip) ? chip.text : chip.url);
+
+/** The last word isn't finished until a space or Enter follows it; a paste counts as finished. */
+const split = (text: string, finished: boolean, known: LinkChip[]) => {
     const words = text.split(/\s+/);
     const last = finished || /\s$/.test(text) ? '' : (words.pop() ?? '');
     const chips = [...known];
     const left: string[] = [];
     const personalMixes = words.filter(isPersonalMix);
     for (const word of words.filter(Boolean)) {
-        const link = parseLink(word);
+        const link = toChip(word);
         if (!link) left.push(word);
-        else if (!chips.some((chip) => chip.kind === link.kind && chip.id === link.id))
-            chips.push(link);
+        else if (!chips.some((chip) => sameLink(chip, link))) chips.push(link);
     }
-    // a word that is no link stays in the box, followed by a space when more is being typed after it
     const rest = [...left, last].filter(Boolean).join(' ') + (left.length && !last ? ' ' : '');
     return { chips, personalMixes, rest };
 };
 
-/** What a chip says it is: an album link (OLAK5uy_) is a playlist to mubox, but the person knows it as an album. */
-const kindOf = (chip: ParsedLink) =>
-    chip.kind === 'playlist' && chip.id.startsWith('OLAK5uy_') ? 'album' : chip.kind;
+const kindOf = (chip: LinkChip) => (isInvalidChip(chip) ? 'invalid' : linkKind(chip));
 
-/**
- * The link box and the Check button. Each link mubox accepts becomes a boxy chip inside the box, with its kind
- * (video, playlist, album or mix) and an x; typing goes on after the last chip, and the chips wrap. Space or
- * Enter ends a link, a paste of several links gives several chips, Backspace in an empty box takes the last
- * chip away, Ctrl/Cmd + Enter checks. `value` is still the plain text mubox checks: one link per line, then
- * whatever text is left.
- */
-export const LinkComposer = ({
-    addFiles,
-    isChecking,
-    onChange,
-    onCheck,
-    status,
-    value,
-}: LinkComposerProps) => {
+const iconOf = (chip: LinkChip): AppIconSelection => {
+    if (isInvalidChip(chip)) return 'warn';
+    if (chip.kind === 'spotify') return 'brandSpotify';
+    return chip.music ? 'brandYouTubeMusic' : 'brandYouTube';
+};
+
+export const LinkComposer = ({ addFiles, isChecking, onCheck }: LinkComposerProps) => {
     const { t } = useTranslation();
-    const [chips, setChips] = useState<ParsedLink[]>([]);
-    const [rest, setRest] = useState('');
+    const chips = useDownloaderStore((state) => state.chips);
+    const rest = useDownloaderStore((state) => state.rest);
+    const update = useDownloaderStore((state) => state.setLinks);
+    const linkErrors = useDownloaderStore((state) => state.linkErrors);
+    const setLinkErrors = useDownloaderStore((state) => state.setLinkErrors);
+    const value = linksText(chips, rest);
     const pasted = useRef(false);
     const input = useRef<HTMLInputElement>(null);
-    // My Mix links already warned about, so a link left in the box warns once
+    // My Mix links already warned about, so a link left in the box warns once.
     const warned = useRef(new Set<string>());
+    const [editing, setEditing] = useState<null | number>(null);
+    const [draft, setDraft] = useState('');
+    // The ref also stops a second finish.
+    const editingRef = useRef<null | number>(null);
 
-    // the page empties the box after Download
     useEffect(() => {
-        if (value === '') {
-            setChips([]);
-            setRest('');
-            warned.current.clear();
-        }
-    }, [value]);
+        if (Object.keys(linkErrors).length === 0) return undefined;
+        const timer = window.setTimeout(() => setLinkErrors({}), ERROR_SHOWN_MS);
+        return () => window.clearTimeout(timer);
+    }, [linkErrors, setLinkErrors]);
+    useEffect(() => {
+        if (chips.length === 0 && rest === '') warned.current.clear();
+    }, [chips.length, rest]);
 
-    const update = (nextChips: ParsedLink[], nextRest: string) => {
-        setChips(nextChips);
-        setRest(nextRest);
-        onChange(
-            [...nextChips.map((chip) => chip.url), nextRest.trim()].filter(Boolean).join(NEW_LINE),
-        );
+    // The box was emptied while a chip was being edited (Download).
+    useEffect(() => {
+        if (editing !== null && editing >= chips.length) {
+            editingRef.current = null;
+            setEditing(null);
+        }
+    }, [chips.length, editing]);
+
+    const warnPersonalMixes = (links: string[]) => {
+        const fresh = links.filter((link) => !warned.current.has(link));
+        if (!fresh.length) return;
+        fresh.forEach((link) => warned.current.add(link));
+        toast.hide(PERSONAL_MIX_TOAST);
+        toast.warn({
+            id: PERSONAL_MIX_TOAST,
+            message: t('mubox.downloader.check.personalMix'),
+        });
     };
 
     const handleChange = (text: string, finished = false) => {
         const next = split(text, finished || pasted.current, chips);
         pasted.current = false;
-        // a My Mix link is built for the signed-in account: only its video (if any) becomes a chip
-        const fresh = next.personalMixes.filter((link) => !warned.current.has(link));
-        if (fresh.length) {
-            fresh.forEach((link) => warned.current.add(link));
-            toast.hide(PERSONAL_MIX_TOAST);
-            toast.warn({
-                id: PERSONAL_MIX_TOAST,
-                message: t('mubox.downloader.check.personalMix'),
-            });
-        }
+        warnPersonalMixes(next.personalMixes);
         update(next.chips, next.rest);
     };
 
-    const remove = (link: ParsedLink) => {
+    const startEdit = (index: number) => {
+        editingRef.current = index;
+        setEditing(index);
+        setDraft(chipText(chips[index]));
+    };
+
+    /** Blur leaves the focus where it went. */
+    const finishEdit = (keep: boolean, refocus = true) => {
+        const index = editingRef.current;
+        if (index === null) return;
+        editingRef.current = null;
+        setEditing(null);
+        if (keep) {
+            const words = draft.split(/\s+/).filter(Boolean);
+            const others = chips.filter((_, i) => i !== index);
+            const made: LinkChip[] = [];
+            for (const word of words) {
+                const link = toChip(word);
+                if (!link) made.push({ invalid: true, text: word });
+                else if (![...others, ...made].some((chip) => sameLink(chip, link))) {
+                    // The same link again keeps its From and Max.
+                    const before = chips[index];
+                    made.push(
+                        !isInvalidChip(before) && sameLink(before, link)
+                            ? { ...link, limit: before.limit, start: before.start }
+                            : link,
+                    );
+                }
+            }
+            warnPersonalMixes(words.filter(isPersonalMix));
+            update([...chips.slice(0, index), ...made, ...chips.slice(index + 1)], rest);
+        }
+        if (refocus) input.current?.focus();
+    };
+
+    const handleEditKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            finishEdit(true);
+        }
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            finishEdit(false);
+        }
+    };
+
+    const setRange = (index: number, change: { limit?: number; start?: number }) =>
+        update(
+            chips.map((chip, i) =>
+                i === index && !isInvalidChip(chip) ? { ...chip, ...change } : chip,
+            ),
+            rest,
+        );
+
+    const remove = (link: LinkChip) => {
         update(
             chips.filter((chip) => chip !== link),
             rest,
         );
         input.current?.focus();
+    };
+
+    const focusTyping = (event: MouseEvent<HTMLDivElement>) => {
+        if (event.target === event.currentTarget) input.current?.focus();
     };
 
     const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -118,79 +280,113 @@ export const LinkComposer = ({
             if (event.ctrlKey || event.metaKey) onCheck();
             else handleChange(event.currentTarget.value, true);
         }
-        // Backspace in an empty box takes the last chip away
         if (event.key === 'Backspace' && !event.currentTarget.value && chips.length) {
             remove(chips[chips.length - 1]);
         }
     };
 
     return (
-        <section data-tour="downloader-links">
-            {/* a click anywhere in the box, between chips too, goes on typing */}
-            <div
-                className={styles.linkBox}
-                onClick={(event) => {
-                    if (event.target === event.currentTarget) input.current?.focus();
-                }}
-            >
-                {chips.map((chip) => (
-                    <Pill
-                        className={styles.linkChip}
-                        key={`${chip.kind}:${chip.id}`}
-                        onRemove={() => remove(chip)}
-                        radius="sm"
-                        removeButtonProps={{
-                            'aria-label': t('mubox.downloader.check.removeLink'),
+        <section className={styles.composer} data-tour="downloader-links">
+            <div className={styles.composerBox} onClick={focusTyping}>
+                <div className={styles.linkBox} onClick={focusTyping}>
+                    {chips.map((chip, index) =>
+                        index === editing ? (
+                            <input
+                                aria-label={t('mubox.downloader.check.editLink')}
+                                autoFocus
+                                className={styles.linkChipEdit}
+                                key="editing"
+                                onBlur={() => finishEdit(true, false)}
+                                onChange={(event) => setDraft(event.currentTarget.value)}
+                                onKeyDown={handleEditKeyDown}
+                                value={draft}
+                            />
+                        ) : (
+                            <Pill
+                                className={styles.linkChip}
+                                data-failed={
+                                    (!isInvalidChip(chip) && Boolean(linkErrors[chip.url])) ||
+                                    undefined
+                                }
+                                data-invalid={isInvalidChip(chip) || undefined}
+                                key={
+                                    isInvalidChip(chip)
+                                        ? `invalid:${index}`
+                                        : `${chip.kind}:${chip.id}`
+                                }
+                                onDoubleClick={() => startEdit(index)}
+                                onRemove={() => remove(chip)}
+                                radius="sm"
+                                removeButtonProps={{
+                                    'aria-label': t('mubox.downloader.check.removeLink'),
+                                }}
+                                title={
+                                    isInvalidChip(chip)
+                                        ? t('mubox.downloader.check.invalidLink')
+                                        : linkErrors[chip.url] ||
+                                          `${chip.url}\n${t('mubox.downloader.check.editHint')}`
+                                }
+                                withRemoveButton
+                            >
+                                <span className={styles.linkChipKind}>
+                                    <Icon
+                                        color={isInvalidChip(chip) ? 'error' : undefined}
+                                        icon={iconOf(chip)}
+                                        size="sm"
+                                    />
+                                    {t(`mubox.downloader.check.kind.${kindOf(chip)}`)}
+                                </span>
+                                <span className={styles.linkChipId}>
+                                    {isInvalidChip(chip) ? chip.text : chip.id}
+                                </span>
+                                <ChipRange
+                                    chip={chip}
+                                    onChange={(change) => setRange(index, change)}
+                                />
+                            </Pill>
+                        ),
+                    )}
+                    <input
+                        aria-label={t('mubox.downloader.check.label')}
+                        className={styles.linkInput}
+                        data-empty={(chips.length > 0 && rest === '') || undefined}
+                        onBlur={(event) => handleChange(event.currentTarget.value, true)}
+                        onChange={(event) => handleChange(event.currentTarget.value)}
+                        onKeyDown={handleKeyDown}
+                        onPaste={() => {
+                            pasted.current = true;
                         }}
-                        title={chip.url}
-                        withRemoveButton
-                    >
-                        <span className={styles.linkChipKind}>
-                            {t(`mubox.downloader.check.kind.${kindOf(chip)}`)}
-                        </span>
-                        {chip.id}
-                    </Pill>
-                ))}
-                <input
-                    aria-label={t('mubox.downloader.check.label')}
-                    className={styles.linkInput}
-                    onBlur={(event) => handleChange(event.currentTarget.value, true)}
-                    onChange={(event) => handleChange(event.currentTarget.value)}
-                    onKeyDown={handleKeyDown}
-                    onPaste={() => {
-                        pasted.current = true;
-                    }}
-                    placeholder={chips.length ? '' : t('mubox.downloader.check.placeholder')}
-                    ref={input}
-                    value={rest}
-                />
-            </div>
-            <div className={styles.composerBar}>
-                <span aria-live="polite" className={styles.hint}>
-                    {status || t('mubox.downloader.check.hint')}
-                </span>
-                {/* the buttons stay together on the right */}
-                <Group gap="sm" wrap="nowrap">
+                        placeholder={chips.length ? '' : t('mubox.downloader.check.placeholder')}
+                        ref={input}
+                        value={rest}
+                    />
+                </div>
+                <div className={styles.composerButtons}>
                     {addFiles && (
                         <Button
-                            leftSection={<Icon icon="folder" />}
+                            aria-label={t('mubox.addFiles.hint')}
+                            className={styles.button}
+                            data-tour="downloader-files"
                             loading={addFiles.isAdding}
                             onClick={addFiles.onAdd}
+                            tooltip={{ label: t('mubox.addFiles.hint') }}
                             variant="default"
                         >
-                            {t('mubox.addFiles.button')}
+                            <Icon icon="paperclip" />
                         </Button>
                     )}
                     <Button
+                        aria-label={t('mubox.downloader.check.button')}
+                        className={styles.button}
                         disabled={!value.trim()}
-                        leftSection={<Icon icon="search" />}
                         loading={isChecking}
                         onClick={onCheck}
+                        tooltip={{ label: t('mubox.downloader.check.button') }}
                         variant="filled"
                     >
-                        {t('mubox.downloader.check.button')}
+                        <Icon icon="search" />
                     </Button>
-                </Group>
+                </div>
             </div>
         </section>
     );
