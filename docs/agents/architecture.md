@@ -10,7 +10,7 @@ Process and build boundaries. Read when work crosses main / preload / renderer /
 | `src/preload` | `contextBridge` → `window.api` (`src/preload/index.ts`) |
 | `src/renderer` | Full app UI (Electron renderer + web build root) |
 | `src/remote` | Remote-control SPA, served by the Electron remote feature |
-| `src/shared` | Cross-process UI, types, normalize, themes, utils — no process-specific imports |
+| `src/shared` | Cross-process UI, types, normalize, themes, utils - no process-specific imports |
 | `src/i18n` | Locales + i18n setup |
 
 ## Builds
@@ -35,13 +35,13 @@ Desktop-only surfaces (custom themes, mpv, MPRIS, many `window.api.*` modules) m
 | `/@/i18n` | `src/i18n` |
 | `/@/remote` | `src/remote` |
 
-## Import boundaries (culture — not ESLint)
+## Import boundaries (culture - not ESLint)
 
 - **main** → `/@/main`, `/@/shared` only.
 - **preload** → preload + shared (plus the existing relative main env exception).
 - **shared** → no `/@/renderer`, `/@/main`, `/@/remote`, `/@/preload`.
-- **renderer** → `/@/renderer`, `/@/shared`, `/@/i18n` — not `/@/main`.
-- **remote** → `/@/remote`, `/@/shared`; may reuse selected `/@/renderer` utilities (theme, logger) — do not grow that into a full renderer dependency.
+- **renderer** → `/@/renderer`, `/@/shared`, `/@/i18n` - not `/@/main`.
+- **remote** → `/@/remote`, `/@/shared`; may reuse selected `/@/renderer` utilities (theme, logger) - do not grow that into a full renderer dependency.
 
 Electron capabilities from the UI: `window.api.*` (typed in `src/preload/index.d.ts`), never direct main imports.
 

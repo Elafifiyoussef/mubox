@@ -31,9 +31,9 @@ Prefer `feat` / `fix` / `perf` for user-facing notes; keep chore/build/ci out of
 
 ## Scopes
 
-Scope = product area a release-note reader cares about — not Electron process (`main` / `preload`) and not “settings” (scope the feature the setting belongs to).
+Scope = product area a release-note reader cares about - not Electron process (`main` / `preload`) and not “settings” (scope the feature the setting belongs to).
 
-Scope is optional. When present, it must be one of (see `commitlint.config.mjs` — source of truth):
+Scope is optional. When present, it must be one of (see `commitlint.config.mjs` - source of truth):
 
 ### Product
 
@@ -68,6 +68,8 @@ Add a new scope in `commitlint.config.mjs` first, then document it here.
 
 - Imperative, present tense (“add”, not “added”)
 - No trailing period
+- One line is usually enough. Add a body only when the subject cannot say why
+- Write it the way the recent history does
 - Do not put agent attribution in the message (see `AGENTS.md`)
 
 ## Local check
