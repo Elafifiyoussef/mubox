@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { api } from '/@/renderer/api';
 import { queryKeys } from '/@/renderer/api/query-keys';
 import { getItemImageUrl } from '/@/renderer/components/item-image/item-image';
+import { eventEmitter } from '/@/renderer/events/event-emitter';
 import { albumQueries } from '/@/renderer/features/albums/api/album-api';
 import { usePlayer } from '/@/renderer/features/player/context/player-context';
 import { playlistsQueries } from '/@/renderer/features/playlists/api/playlists-api';
@@ -342,7 +343,9 @@ export const useRemoteLibrary = () => {
             // on) already happened on the phone, before it ever sent this
             // request — skip it here too, or the confirm modal would open
             // on the desktop screen with no way for the phone to answer it.
-            addToQueueByData([song], playType ?? Play.NOW, song.id, undefined, true);
+            addToQueueByData([song], playType ?? Play.NOW, song.id, undefined, true, {
+                type: 'remote',
+            });
             ackOperation(requestId);
         });
 
@@ -384,7 +387,11 @@ export const useRemoteLibrary = () => {
                 });
 
                 if (similarSongs && similarSongs.length > 0) {
-                    addToQueueByData([song, ...similarSongs], playType, song.id, undefined, true);
+                    addToQueueByData([song, ...similarSongs], playType, song.id, undefined, true, {
+                        id: song.id,
+                        name: song.name,
+                        type: 'radio',
+                    });
                 }
                 ackOperation(requestId);
             } catch {
@@ -400,6 +407,7 @@ export const useRemoteLibrary = () => {
             }
             addToQueueByFetch(server.id, [id], LibraryItem.PLAYLIST, playType ?? Play.NOW, {
                 skipConfirmation: true,
+                source: { id, type: 'remote' },
             });
             ackOperation(requestId);
         });
@@ -412,6 +420,7 @@ export const useRemoteLibrary = () => {
             }
             addToQueueByFetch(server.id, [id], LibraryItem.ALBUM, playType ?? Play.NOW, {
                 skipConfirmation: true,
+                source: { id, type: 'remote' },
             });
             ackOperation(requestId);
         });
@@ -428,6 +437,12 @@ export const useRemoteLibrary = () => {
                     apiClientProps: { serverId: server.id },
                     body: { songId: [songId] },
                     query: { id: playlistId },
+                });
+                eventEmitter.emit('PLAYLIST_SONGS_CHANGED', {
+                    change: 'add',
+                    playlistId,
+                    serverId: server.id,
+                    songId: [songId],
                 });
 
                 queryClient.invalidateQueries({

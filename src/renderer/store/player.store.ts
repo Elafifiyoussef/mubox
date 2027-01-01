@@ -7,6 +7,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { createWithEqualityFn } from 'zustand/traditional';
 
 import { eventEmitter } from '/@/renderer/events/event-emitter';
+import { PlaySourceHint } from '/@/renderer/features/mubox/lib/play-source';
 import { useRadioStore as useRadioPlayerStore } from '/@/renderer/features/radio/hooks/use-radio-player';
 import { createSelectors } from '/@/renderer/lib/zustand';
 import { useSettingsStore } from '/@/renderer/store/settings.store';
@@ -2093,6 +2094,7 @@ export type AddToQueueByUniqueId = {
 export type AddToQueueOptions = {
     filter?: (song: Song) => boolean;
     skipConfirmation?: boolean;
+    source?: PlaySourceHint;
 };
 
 export type AddToQueueType = AddToQueueByPlayType | AddToQueueByUniqueId;
@@ -2439,6 +2441,7 @@ export const updateQueueSong = (songId: string, updatedSong: Song) => {
                 state.queue.songs[song._uniqueId] = {
                     ...updatedSong,
                     _contextPlaylistId: song._contextPlaylistId,
+                    _playSource: song._playSource,
                     _uniqueId: uniqueId,
                 };
             }

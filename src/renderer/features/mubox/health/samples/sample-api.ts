@@ -7,7 +7,6 @@ import {
     sampleArtists,
     sampleDuplicates,
     sampleHistory,
-    sampleListening,
     sampleLocks,
     sampleMissing,
     sampleRepairs,
@@ -37,11 +36,7 @@ export type SampleResult =
     { error: 'refused' | 'unreachable'; message: string } | { value: unknown };
 
 /** Calls that are not Library Health screens: they go to the backend as usual. */
-const PASS = [
-    /^\/cleanup\/names$/,
-    /^\/cleanup\/artists\/[^/]+\/biography$/,
-    /^\/listening\/events$/,
-];
+const PASS = [/^\/cleanup\/names$/, /^\/cleanup\/artists\/[^/]+\/biography$/];
 
 const settingsChanges: Record<string, unknown> = {};
 const songsApart = new Set<string>();
@@ -65,7 +60,6 @@ const routes = (path: string, method: string, body: unknown, query: Record<strin
         '/cleanup/status': () => sampleSummary(scenario).status,
         '/cleanup/summary': () => sampleSummary(scenario),
         '/cleanup/uploaders': () => sampleUploaders(scenario),
-        '/listening/summary': () => sampleListening(),
     };
     if (method === 'GET') {
         const artist = path.match(/^\/cleanup\/search\/artist\/([^/]+)\/releases$/);
@@ -167,7 +161,6 @@ const routes = (path: string, method: string, body: unknown, query: Record<strin
     if (path === '/cleanup/uploaders') return { looking_again: method === 'DELETE' ? 7 : 12 };
     if (path === '/cleanup/locks') return { added: 1 };
     if (path === '/cleanup/selftest') return sampleSelfTest();
-    if (path === '/listening') return { deleted: 1834 };
     if (path.startsWith('/cleanup/')) return { ok: true, started: false, stopping: false };
     return undefined;
 };
@@ -191,7 +184,7 @@ export const sampleAnswer = (
     const fullQuery = { ...Object.fromEntries(new URLSearchParams(search ?? '')), ...query };
     if (PASS.some((pattern) => pattern.test(path))) return null;
 
-    const ours = path.startsWith('/cleanup') || path.startsWith('/listening');
+    const ours = path.startsWith('/cleanup');
     if (ours && sampleScenario() === 'unreachable' && method === 'GET') {
         return { error: 'unreachable', message: 'mubox is not reachable' };
     }
@@ -220,9 +213,6 @@ export const sampleBlob = (path: string): Blob | null => {
     const id = cover ? decodeURIComponent(cover[1]) : null;
     if (id?.startsWith(SAMPLE_PREFIX)) {
         return new Blob([sampleSongCover(id)], { type: 'image/svg+xml' });
-    }
-    if (path === '/listening/export') {
-        return new Blob(['time,event,song\n'], { type: 'text/csv' });
     }
     return null;
 };

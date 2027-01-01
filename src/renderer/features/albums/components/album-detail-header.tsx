@@ -114,7 +114,10 @@ export const AlbumDetailHeader = forwardRef<HTMLDivElement>((_props, ref) => {
                 queryKey: queryKeys.player.fetch({ albumId: albumId }),
             });
             if (albumRadioSongs && albumRadioSongs.length > 0) {
-                addToQueueByData(albumRadioSongs, Play.NOW);
+                addToQueueByData(albumRadioSongs, Play.NOW, undefined, undefined, undefined, {
+                    id: albumId,
+                    type: 'radio',
+                });
             }
         } catch (error) {
             console.error('Failed to load album radio:', error);

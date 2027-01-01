@@ -14,7 +14,6 @@ import type {
     CleanupValue,
     DuplicateGroup,
     HistoryRun,
-    ListeningSummary,
     MissingItem,
     RepairItem,
     SearchArtist,
@@ -1340,19 +1339,8 @@ export const sampleSettings = (scenario: SampleScenario): CleanupSettings => ({
     download_albums: true,
     keep_feat: false,
     keys: { acoustid_key: true, discogs_token: false, lastfm_key: true },
-    listening: true,
     review_at: 60,
     sources: Object.fromEntries(SOURCES.map((name) => [name, name !== 'discogs'])),
-});
-
-export const sampleListening = (): ListeningSummary => ({
-    completes: 1290,
-    events: 1834,
-    first: daysAgo(48),
-    last: minutesAgo(3),
-    on: true,
-    plays: 1502,
-    skips: 212,
 });
 
 export const sampleSelfTest = (): { checks: SelfTestCheck[] } => ({

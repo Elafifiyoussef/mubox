@@ -7,6 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { queryKeys } from '/@/renderer/api/query-keys';
 import { albumQueries } from '/@/renderer/features/albums/api/album-api';
 import { artistsQueries } from '/@/renderer/features/artists/api/artists-api';
+import { PlaySourceHint } from '/@/renderer/features/mubox/lib/play-source';
+import { tagQueuedSongs } from '/@/renderer/features/mubox/lib/queue-source';
 import {
     filterSongsByPlayerFilters,
     getAlbumArtistSongsById,
@@ -54,6 +56,8 @@ export interface PlayerContext {
         // before calling this, where the confirm modal this would otherwise
         // open has no way to reach whoever actually needs to answer it.
         skipConfirmation?: boolean,
+        // Where the songs come from, when the current page can't tell (Auto DJ, radio, search, remote)
+        source?: PlaySourceHint,
     ) => void;
     addToQueueByFetch: (
         serverId: string,
@@ -276,6 +280,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
             playSongId?: string,
             contextPlaylistId?: null | string,
             skipConfirmation?: boolean,
+            source?: PlaySourceHint,
         ) => {
             const filters = useSettingsStore.getState().playback.filters;
             let filteredData = filterSongsByPlayerFilters(data, filters);
@@ -287,6 +292,16 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
             }
 
             const addToQueue = () => {
+                const queued = tagQueuedSongs(queryClient, filteredData, {
+                    hint:
+                        source ??
+                        (contextPlaylistId
+                            ? { id: contextPlaylistId, type: 'playlist' }
+                            : undefined),
+                    playSongId,
+                    type,
+                });
+
                 if (typeof type === 'object' && 'edge' in type && type.edge !== null) {
                     const edge = type.edge === 'top' ? 'top' : 'bottom';
 
@@ -299,7 +314,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
                     });
 
                     storeActions.addToQueueByUniqueId(
-                        filteredData,
+                        queued,
                         type.uniqueId,
                         edge,
                         playSongId,
@@ -312,7 +327,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
                         type,
                     });
 
-                    storeActions.addToQueueByType(filteredData, type as Play, playSongId);
+                    storeActions.addToQueueByType(queued, type as Play, playSongId);
                 }
             };
 
@@ -322,7 +337,7 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
                 addToQueue();
             }
         },
-        [confirmQueueChange, storeActions],
+        [confirmQueueChange, queryClient, storeActions],
     );
 
     const addToQueueByFetch = useCallback(
@@ -410,17 +425,24 @@ export const PlayerProvider = ({ children }: { children: React.ReactNode }) => {
                 }
 
                 const addToQueue = () => {
+                    const queued = tagQueuedSongs(queryClient, filteredSongs, {
+                        hint: options?.source,
+                        itemIds: id,
+                        itemType,
+                        type,
+                    });
+
                     if (typeof type === 'object' && 'edge' in type && type.edge !== null) {
                         const edge = type.edge === 'top' ? 'top' : 'bottom';
                         storeActions.addToQueueByUniqueId(
-                            filteredSongs,
+                            queued,
                             type.uniqueId,
                             edge,
                             undefined,
                             type.pinAboveUpNext,
                         );
                     } else {
-                        storeActions.addToQueueByType(filteredSongs, type as Play);
+                        storeActions.addToQueueByType(queued, type as Play);
                     }
                 };
 

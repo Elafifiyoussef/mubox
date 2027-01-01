@@ -1,6 +1,6 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { muboxFetch, muboxFetchBlob } from '/@/renderer/features/mubox/api/client';
+import { muboxFetch } from '/@/renderer/features/mubox/api/client';
 import { muboxKeys } from '/@/renderer/features/mubox/api/mubox-api';
 import { MuboxTrack } from '/@/renderer/features/mubox/api/types';
 import { sampleSongSearch } from '/@/renderer/features/mubox/health/samples/sample-data';
@@ -229,7 +229,6 @@ export interface CleanupSettings {
     keep_feat: boolean;
     /** Which keys are set; the keys themselves never come back from the backend. */
     keys: { acoustid_key: boolean; discogs_token: boolean; lastfm_key: boolean };
-    listening: boolean;
     review_at: number;
     sources: Record<string, boolean>;
 }
@@ -331,16 +330,6 @@ export interface HistoryRun extends CleanupRun {
         title: null | string;
         video_id: string;
     }[];
-}
-
-export interface ListeningSummary {
-    completes: number;
-    events: number;
-    first: null | number;
-    last: null | number;
-    on: boolean;
-    plays: number;
-    skips: number;
 }
 
 export interface MissingItem {
@@ -452,7 +441,6 @@ export const cleanupKeys = {
         all
             ? ([...cleanupKeys.all(), 'history', 'all'] as const)
             : ([...cleanupKeys.all(), 'history'] as const),
-    listening: () => [...muboxKeys.all, 'listening'] as const,
     locks: () => [...cleanupKeys.all(), 'locks'] as const,
     missing: () => [...cleanupKeys.all(), 'missing'] as const,
     names: () => [...cleanupKeys.all(), 'names'] as const,
@@ -521,13 +509,6 @@ export const cleanupQueries = {
                     signal,
                 }),
             queryKey: cleanupKeys.history(all),
-            retry: false,
-        }),
-    listening: () =>
-        queryOptions({
-            queryFn: ({ signal }) => muboxFetch<ListeningSummary>('/listening/summary', { signal }),
-            queryKey: cleanupKeys.listening(),
-            refetchOnMount: 'always',
             retry: false,
         }),
     locks: () =>
@@ -769,32 +750,6 @@ export const useUpdateCleanupSettings = () => {
             queryClient.invalidateQueries({ queryKey: cleanupKeys.names() });
         },
     });
-};
-
-export type ListeningEvent = 'complete' | 'play' | 'skip';
-
-/** Local listening data: saved on this PC by the backend, never sent anywhere. */
-export const logListening = (event: {
-    artist?: null | string;
-    duration?: null | number;
-    event: ListeningEvent;
-    position?: number;
-    song_id: string;
-    title?: null | string;
-}) => muboxFetch<{ saved: boolean }>('/listening/events', { body: event, method: 'POST' });
-
-export const clearListening = () =>
-    muboxFetch<{ deleted: number }>('/listening', { method: 'DELETE' });
-
-/** Saves the listening data as a file through the browser's download. */
-export const exportListening = async (format: 'csv' | 'json') => {
-    const blob = await muboxFetchBlob('/listening/export', { format });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `mubox-listening.${format}`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
 };
 
 /** Songs moved off their YouTube album's release: put back (all, or these) as one History entry. */

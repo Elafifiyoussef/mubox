@@ -66,6 +66,7 @@
         "publish:win-arm64:alpha": "pnpm run build && electron-builder --config electron-builder-alpha.yml --publish always --win --arm64",
         "publish:win-arm64:beta": "pnpm run build && electron-builder --config electron-builder-beta.yml --publish always --win --arm64",
         "start": "electron-vite preview",
+        "test:listening": "node --test --experimental-strip-types src/renderer/features/mubox/lib/listening.test.ts src/renderer/features/mubox/lib/listening-outbox.test.ts src/renderer/features/mubox/lib/play-source.test.ts",
         "test:music-folder": "node --test scripts/tests/music-folder.test.mts",
         "test:runtime-check": "node --test scripts/tests/runtime-check.test.mjs",
         "test:tours": "node --test --experimental-strip-types src/renderer/features/tours/tour-logic.test.ts src/renderer/features/tours/startup-gate.test.ts src/renderer/features/tours/tours.test.ts",

@@ -1,16 +1,13 @@
 import { closeModal, openModal } from '@mantine/modals';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import i18n from 'i18next';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
-    cleanupKeys,
     cleanupQueries,
     CleanupSettingsChange,
     CleanupSettings as CleanupSettingsData,
-    clearListening,
-    exportListening,
     runSelfTest,
     SelfTestCheck,
     useUpdateCleanupSettings,
@@ -25,7 +22,6 @@ import {
 } from '/@/renderer/features/settings/components/settings-section';
 import { Button } from '/@/shared/components/button/button';
 import { Group } from '/@/shared/components/group/group';
-import { ConfirmModal } from '/@/shared/components/modal/modal';
 import { NumberInput } from '/@/shared/components/number-input/number-input';
 import { PasswordInput } from '/@/shared/components/password-input/password-input';
 import { Select } from '/@/shared/components/select/select';
@@ -35,8 +31,6 @@ import { Text } from '/@/shared/components/text/text';
 import { toast } from '/@/shared/components/toast/toast';
 
 const SELFTEST_MODAL = 'mubox-cleanup-selftest';
-const CLEAR_MODAL = 'mubox-cleanup-clear-listening';
-const LISTENING_REFRESH_MS = 15_000;
 
 type KeyName = 'acoustid_key' | 'discogs_token' | 'lastfm_key';
 
@@ -122,12 +116,7 @@ const KeyField = ({
 
 const CleanupOptions = ({ settings }: { settings: CleanupSettingsData }) => {
     const { t } = useTranslation();
-    const queryClient = useQueryClient();
     const update = useUpdateCleanupSettings();
-    const { data: listening } = useQuery({
-        ...cleanupQueries.listening(),
-        refetchInterval: LISTENING_REFRESH_MS,
-    });
     const [checking, setChecking] = useState(false);
     // an emptied number field takes its old value back: a new key starts it again
     const [numberResets, setNumberResets] = useState(0);
@@ -151,50 +140,8 @@ const CleanupOptions = ({ settings }: { settings: CleanupSettingsData }) => {
         setChecking(false);
     };
 
-    const confirmClear = () => {
-        let done = false;
-        openModal({
-            children: (
-                <ConfirmModal
-                    labels={{
-                        cancel: t('mubox.cleanup.uploaders.cancel'),
-                        confirm: t('mubox.cleanup.settings.listeningClear'),
-                    }}
-                    onCancel={() => closeModal(CLEAR_MODAL)}
-                    onConfirm={() => {
-                        if (done) return;
-                        done = true;
-                        closeModal(CLEAR_MODAL);
-                        void clear();
-                    }}
-                >
-                    <Text>
-                        {t('mubox.cleanup.settings.listeningClearConfirm', {
-                            count: listening?.events ?? 0,
-                        })}
-                    </Text>
-                </ConfirmModal>
-            ),
-            closeOnClickOutside: false,
-            modalId: CLEAR_MODAL,
-            title: t('mubox.cleanup.settings.listening'),
-        });
-    };
-
-    const clear = async () => {
-        try {
-            const { deleted } = await clearListening();
-            toast.success({
-                message: t('mubox.cleanup.settings.listeningCleared', { count: deleted }),
-            });
-            queryClient.invalidateQueries({ queryKey: cleanupKeys.listening() });
-        } catch (error) {
-            toast.error({ message: (error as Error).message });
-        }
-    };
-
     const toggle = (
-        key: 'auto_apply' | 'daily' | 'download_albums' | 'keep_feat' | 'listening',
+        key: 'auto_apply' | 'daily' | 'download_albums' | 'keep_feat',
         label: string,
     ) => (
         <Switch
@@ -344,37 +291,6 @@ const CleanupOptions = ({ settings }: { settings: CleanupSettingsData }) => {
             control: number('cover_log_mb', 10000),
             description: t('mubox.cleanup.settings.coverLogDescription'),
             title: t('mubox.cleanup.settings.coverLog'),
-        },
-        {
-            control: (
-                <Stack align="flex-end" gap="xs">
-                    {toggle('listening', t('mubox.cleanup.settings.listening'))}
-                    <Group gap="sm" wrap="nowrap">
-                        <Button
-                            disabled={!listening?.events}
-                            onClick={() =>
-                                exportListening('csv').catch((error: Error) =>
-                                    toast.error({ message: error.message }),
-                                )
-                            }
-                            variant="default"
-                        >
-                            {t('mubox.cleanup.settings.listeningExport')}
-                        </Button>
-                        <Button
-                            disabled={!listening?.events}
-                            onClick={confirmClear}
-                            variant="default"
-                        >
-                            {t('mubox.cleanup.settings.listeningClear')}
-                        </Button>
-                    </Group>
-                </Stack>
-            ),
-            description: t('mubox.cleanup.settings.listeningDescription', {
-                count: listening?.events ?? 0,
-            }),
-            title: t('mubox.cleanup.settings.listening'),
         },
         {
             control: <SampleSwitch />,

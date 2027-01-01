@@ -23,7 +23,7 @@ Branches: `feat/library-cleanup` in both repos. Start from a build of both.
     - With cards open, lock one field of a card's song (Edit Metadata), then **Accept all sure fixes**: that field stays on the card. A genre card that says "has genre" stays too.
     - A cover that can't be downloaded gives a warning toast and stays on its card.
 6. **Listening history keeps where a song stopped**
-    - Settings > Keep listening history on. Play a song to the end; play another and skip at about 60 s; play one, seek back to 0 after a while, then skip after 5 s; play one with repeat one for two rounds.
+    - Settings > General > Listening history on. Play a song to the end; play another and skip at about 60 s; play one, seek back to 0 after a while, then skip after 5 s; play one with repeat one for two rounds.
     - Settings > **Export**: the first is "complete", the second a "skip" at about 60, the third a "skip" at about 5, the repeat-one song has a "complete" after its first round. No two plays of one song in the same second.
 7. **The first run of 2.0 writes nothing until you answer** ⚠
     - On a fresh profile (or after removing `cleanup_settings` from the database), start the app. The daily run makes cards and changes no file (History is empty).

@@ -21,6 +21,8 @@ export type EventMap = {
     PLAYLIST_MOVE_TO_TOP: PlaylistMoveEventPayload;
     PLAYLIST_MOVE_UP: PlaylistMoveEventPayload;
     PLAYLIST_REORDER: PlaylistReorderEventPayload;
+    PLAYLIST_SONGS_CHANGED: PlaylistSongsChangedEventPayload;
+    QUEUE_ADDED: QueueAddedEventPayload;
     QUEUE_RESTORED: QueueRestoredEventPayload;
     TAG_EDITED: TagEditedEventPayload;
     USER_FAVORITE: UserFavoriteEventPayload;
@@ -84,6 +86,20 @@ export type PlaylistReorderEventPayload = {
     playlistId: string;
     sourceIds: string[];
     targetId: string;
+};
+
+export type PlaylistSongsChangedEventPayload = {
+    change: 'add' | 'remove';
+    playlistId: string;
+    serverId: string;
+    songId: string[];
+};
+
+export type QueueAddedEventPayload = {
+    id: string[];
+    itemType: LibraryItem;
+    queuedAs: 'last' | 'next';
+    serverId: string;
 };
 
 export type QueueRestoredEventPayload = {

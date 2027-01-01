@@ -1347,7 +1347,10 @@ export const AlbumArtistDetailContent = ({
                 queryKey: queryKeys.player.fetch({ artistId: routeId }),
             });
             if (artistRadioSongs && artistRadioSongs.length > 0) {
-                addToQueueByData(artistRadioSongs, Play.NOW);
+                addToQueueByData(artistRadioSongs, Play.NOW, undefined, undefined, undefined, {
+                    id: routeId,
+                    type: 'radio',
+                });
             }
         } catch (error) {
             console.error('Failed to load artist radio:', error);

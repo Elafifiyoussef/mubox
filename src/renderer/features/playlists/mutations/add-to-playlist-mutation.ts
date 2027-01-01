@@ -3,6 +3,7 @@ import { AxiosError } from 'axios';
 
 import { api } from '/@/renderer/api';
 import { queryKeys } from '/@/renderer/api/query-keys';
+import { eventEmitter } from '/@/renderer/events/event-emitter';
 import { useRecentPlaylists } from '/@/renderer/features/playlists/hooks/use-recent-playlists';
 import { MutationHookArgs } from '/@/renderer/lib/react-query';
 import { useCurrentServerId } from '/@/renderer/store';
@@ -40,6 +41,13 @@ export const useAddToPlaylist = (args: MutationHookArgs) => {
             });
 
             addRecentPlaylist(variables.query.id);
+
+            eventEmitter.emit('PLAYLIST_SONGS_CHANGED', {
+                change: 'add',
+                playlistId: variables.query.id,
+                serverId,
+                songId: variables.body.songId,
+            });
 
             options?.onSuccess?.(_data, variables, context);
         },

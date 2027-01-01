@@ -61,6 +61,16 @@ export interface PlayerData {
     status: PlayerStatus;
 }
 
+/** Where a queued song was played from: mubox/lib/play-source.ts */
+export interface PlaySource {
+    added: number;
+    clicked: boolean;
+    id: null | string;
+    name: null | string;
+    queued_as: 'last' | 'next' | 'now' | 'shuffle' | null;
+    type: string;
+}
+
 export interface QueueData {
     default: string[];
     // Up Next: _uniqueIds added with "Play next", kept in order directly after the current song
@@ -71,6 +81,7 @@ export interface QueueData {
 
 export type QueueSong = Song & {
     _contextPlaylistId?: null | string;
+    _playSource?: PlaySource;
     _uniqueId: string;
 };
 

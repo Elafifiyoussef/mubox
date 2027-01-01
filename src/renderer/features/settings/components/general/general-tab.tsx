@@ -7,6 +7,7 @@ import { ApplicationSettings } from '/@/renderer/features/settings/components/ge
 import { CleanupSettings } from '/@/renderer/features/settings/components/general/cleanup-settings';
 import { ControlSettings } from '/@/renderer/features/settings/components/general/control-settings';
 import { ExternalLinksSettings } from '/@/renderer/features/settings/components/general/external-links-settings';
+import { ListeningSettings } from '/@/renderer/features/settings/components/general/listening-settings';
 import { LocalAppSettings } from '/@/renderer/features/settings/components/general/local-app-settings';
 import { LyricSettings } from '/@/renderer/features/settings/components/general/lyric-settings';
 import { QueryBuilderSettings } from '/@/renderer/features/settings/components/general/query-builder-settings';
@@ -23,7 +24,7 @@ import { ServerFeature } from '/@/shared/types/features-types';
 export const GeneralTab = memo(() => {
     const server = useCurrentServer();
     const supportsSmartPlaylists = hasFeature(server, ServerFeature.PLAYLISTS_SMART);
-    const { isAdmin: isMuboxAdmin } = useMuboxAccess();
+    const { isAdmin: isMuboxAdmin, isSupported: isMuboxSupported } = useMuboxAccess();
 
     const sections = useMemo(() => {
         const baseSections = [
@@ -36,6 +37,10 @@ export const GeneralTab = memo(() => {
             { component: ScrobbleSettings, key: 'scrobble' },
             { component: LyricSettings, key: 'lyrics' },
         ];
+
+        if (isMuboxSupported) {
+            baseSections.push({ component: ListeningSettings, key: 'listening' });
+        }
 
         if (isLocalApp) {
             baseSections.splice(2, 0, { component: LocalAppSettings, key: 'localApp' });
@@ -50,7 +55,7 @@ export const GeneralTab = memo(() => {
         }
 
         return baseSections;
-    }, [isMuboxAdmin, supportsSmartPlaylists]);
+    }, [isMuboxAdmin, isMuboxSupported, supportsSmartPlaylists]);
 
     return (
         <Stack gap="md">

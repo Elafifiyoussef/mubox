@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 
+import { eventEmitter } from '/@/renderer/events/event-emitter';
 import { useRemoveFromPlaylist } from '/@/renderer/features/playlists/mutations/remove-from-playlist-mutation';
 import { useCurrentServerId } from '/@/renderer/store';
 import { ContextMenu } from '/@/shared/components/context-menu/context-menu';
@@ -38,6 +39,13 @@ export const RemoveFromPlaylistAction = ({ items }: RemoveFromPlaylistActionProp
                 },
             });
 
+            eventEmitter.emit('PLAYLIST_SONGS_CHANGED', {
+                change: 'remove',
+                playlistId,
+                serverId,
+                songId: items.map((item) => item.id),
+            });
+
             toast.success({
                 message: t('action.removeFromPlaylist'),
             });
@@ -49,7 +57,7 @@ export const RemoveFromPlaylistAction = ({ items }: RemoveFromPlaylistActionProp
         }
 
         closeAllModals();
-    }, [ids, playlistId, removeFromPlaylistMutation, serverId, t]);
+    }, [ids, items, playlistId, removeFromPlaylistMutation, serverId, t]);
 
     const openRemoveFromPlaylistModal = useCallback(() => {
         if (ids.length === 0 || !playlistId) return;

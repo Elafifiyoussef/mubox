@@ -50,7 +50,11 @@ export const PlayTrackRadioAction = ({
                     const shouldSkipFirstSong =
                         skipFirstSong && (playType === Play.NEXT || playType === Play.LAST);
                     const queueSongs = shouldSkipFirstSong ? similarSongs : [song, ...similarSongs];
-                    player.addToQueueByData(queueSongs, playType);
+                    player.addToQueueByData(queueSongs, playType, undefined, undefined, undefined, {
+                        id: song.id,
+                        name: song.name,
+                        type: 'radio',
+                    });
                 }
             } catch (error) {
                 console.error('Failed to load track radio:', error);
