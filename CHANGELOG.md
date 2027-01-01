@@ -11,7 +11,7 @@ Adding a version:
 - The app shows this file under View release notes.
 -->
 
-## 2.0.0 - not released yet
+## 2.0.0 - 2027-01-01
 
 ### New features
 
